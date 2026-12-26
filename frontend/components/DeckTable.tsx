@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
+import { CollectionChips } from "@/components/CollectionChips";
 import { ColorPips } from "@/components/ColorPips";
 import { DeckFilterBar } from "@/components/DeckFilterBar";
+import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { SortHeader } from "@/components/SortHeader";
 import type { DecklistListItem } from "@/lib/api";
 import { compareIdentity } from "@/lib/colors";
@@ -66,6 +68,18 @@ const ARCHETYPE_COLUMN: SortColumn<DecklistListItem> = {
     }),
 };
 
+// Collections is the answer to "why is this deck in my list": the cubes it is filed
+// under, or Standalone. Sorted by the first cube's name, standalone decks last.
+const COLLECTIONS_COLUMN: SortColumn<DecklistListItem> = {
+  key: "collections",
+  label: "Collections",
+  unknown: (d) => !d.collections?.length,
+  compare: (a, b) =>
+    (a.collections?.[0]?.name ?? "").localeCompare(b.collections?.[0]?.name ?? "", undefined, {
+      sensitivity: "base",
+    }),
+};
+
 // A sort named in a URL (`?sort=record&dir=desc`), which is how a stat elsewhere in the
 // app links to the view that explains it. An unknown column is dropped rather than
 // honoured as a dead sort key: the server's own order is the honest fallback.
@@ -79,9 +93,10 @@ function parseSort(columns: SortColumn<DecklistListItem>[], key?: string, dir?: 
 
 export function DeckTable({
   decks,
-  cubeId,
   showArchetype = false,
   showOwner = false,
+  showCollections = false,
+  showPrivacy = false,
   heading,
   actions,
   filterable = true,
@@ -91,14 +106,17 @@ export function DeckTable({
   emptyMessage = "No decklists yet.",
 }: {
   decks: DecklistListItem[];
-  // Deck links hang off this cube. A profile page listing one user's decks in a
-  // single cube passes that cube's id.
-  cubeId: string;
   // Show the Archetype column (a cube deck list). Off on a single-player profile.
   showArchetype?: boolean;
   // Show each deck's owner in small text by its name. On for a cube list where decks
   // have different owners; off on a profile, where they're all the same person.
   showOwner?: boolean;
+  // Show the Collections column (a user's own deck list, where decks come from many
+  // cubes or none). Off in a cube's list, where every deck is in that cube.
+  showCollections?: boolean;
+  // Mark private decks with a badge by their name. Off in a cube's list, whose
+  // privacy the cube's own badge already speaks for.
+  showPrivacy?: boolean;
   // The page's own title and buttons, hosted in the table's toolbar so the Filter
   // button costs no vertical space of its own — it joins a row that already exists.
   heading?: ReactNode;
@@ -125,13 +143,16 @@ export function DeckTable({
     [decks, compiled, filterable],
   );
 
-  // Archetype slots in after Colors when asked for; the body renders its <td> in the
-  // same position so headers and cells stay aligned.
+  // Archetype and Collections slot in after Colors when asked for; the body renders
+  // their <td>s in the same positions so headers and cells stay aligned.
   const columns = useMemo(() => {
-    if (!showArchetype) return COLUMNS;
+    const extra = [
+      ...(showArchetype ? [ARCHETYPE_COLUMN] : []),
+      ...(showCollections ? [COLLECTIONS_COLUMN] : []),
+    ];
     const i = COLUMNS.findIndex((c) => c.key === "colors");
-    return [...COLUMNS.slice(0, i + 1), ARCHETYPE_COLUMN, ...COLUMNS.slice(i + 1)];
-  }, [showArchetype]);
+    return [...COLUMNS.slice(0, i + 1), ...extra, ...COLUMNS.slice(i + 1)];
+  }, [showArchetype, showCollections]);
 
   // No initial sort unless one was asked for: the server returns most-recently-played
   // first, which is the default view — and matches what the Date column would give on
@@ -223,7 +244,12 @@ export function DeckTable({
                 return (
                 <tr key={d.id}>
                   <td>
-                    <Link href={`/cube/${cubeId}/decks/${d.id}`}>{d.name}</Link>
+                    <Link href={`/decks/${d.id}`}>{d.name}</Link>
+                    {showPrivacy && !d.is_public && (
+                      <span style={{ marginLeft: 6 }}>
+                        <PrivacyBadge isPublic={false} />
+                      </span>
+                    )}
                     {showOwner && item.user && (
                       <span className="muted" style={{ marginLeft: 6, fontSize: "0.85rem" }}>
                         {item.user.display_name}
@@ -234,6 +260,11 @@ export function DeckTable({
                     <ColorPips bits={d.color_identity} splash={d.splash_colors} showCode />
                   </td>
                   {showArchetype && <td>{d.archetype ?? "—"}</td>}
+                  {showCollections && (
+                    <td>
+                      <CollectionChips collections={item.collections} />
+                    </td>
+                  )}
                   <td style={{ whiteSpace: "nowrap" }}>{fmtDate(d.played_at)}</td>
                   <td className="num">{d.games_played > 0 ? `${d.wins}-${d.losses}` : "—"}</td>
                   <td className="num">{pct(d.winrate)}</td>
