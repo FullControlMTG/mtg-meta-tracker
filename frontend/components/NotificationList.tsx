@@ -20,7 +20,7 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ["minute", 60],
 ];
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
-export function relativeTime(iso: string, now = Date.now()): string {
+function relativeTime(iso: string, now = Date.now()): string {
   const secs = (new Date(iso).getTime() - now) / 1000;
   if (Number.isNaN(secs)) return "";
   for (const [unit, size] of UNITS) {

@@ -360,6 +360,8 @@ the cube's tab bar (Overview / Cards / Decks / Manage) is on the cube *layout*
   combos. *(client)*
 - `/users/[username]?cube=` — the player's stats and decks **within one cube** (radars,
   the 31-combination wheel, a deck list). Without `?cube=` it is just the profile.
+- `/inbox` — the caller's pending cube invites (accept/decline), then system messages
+  (newest first, mark read / mark all read). `/invites` redirects here. *(client)*
 - `/login`, `/settings` (change password), `/admin/users` (site admin: create users,
   reset passwords).
 
