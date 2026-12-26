@@ -69,8 +69,8 @@ func (s *Server) cubeReadable(ctx context.Context, cubeID uuid.UUID) (bool, erro
 }
 
 // requireCubeMember gates what only a cube's members may do whatever its visibility —
-// filing a deck under it. Being public opens a cube's pages,
-// not its membership. Admins bypass; anyone else gets the same 404 as a read.
+// filing a deck under it. Being public opens a cube's pages, not its membership.
+// Admins bypass; anyone else gets the same 404 as a read.
 func (s *Server) requireCubeMember(w http.ResponseWriter, r *http.Request, cubeID uuid.UUID) bool {
 	caller := appctx.From(r.Context())
 	if caller.IsAdmin() {
