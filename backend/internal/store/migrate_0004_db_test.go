@@ -10,21 +10,23 @@ import (
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 )
 
-// usernames maps each user's display_name to their username.
-func usernames(t *testing.T, pool *pgxpool.Pool) map[string]string {
+// userRows snapshots every user as id -> "username updated_at", so a test can
+// tell that a migration left the table exactly as it found it.
+func userRows(t *testing.T, pool *pgxpool.Pool) map[string]string {
 	t.Helper()
-	rows, err := pool.Query(context.Background(), `SELECT display_name, username FROM users`)
+	rows, err := pool.Query(context.Background(),
+		`SELECT id::text, username || ' ' || updated_at::text FROM users`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer rows.Close()
 	got := map[string]string{}
 	for rows.Next() {
-		var display, username string
-		if err := rows.Scan(&display, &username); err != nil {
+		var id, row string
+		if err := rows.Scan(&id, &row); err != nil {
 			t.Fatal(err)
 		}
-		got[display] = username
+		got[id] = row
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
@@ -84,17 +86,18 @@ func TestMigrate0004LeavesOtherwise(t *testing.T) {
 		{"no admin-user", `('alice', 'alice', 'user'), ('root', 'root', 'admin')`},
 		{"administrator taken", `('admin-user', 'admin', 'admin'), ('Administrator', 'other', 'user')`},
 		{"admin-user not an admin", `('admin-user', 'admin', 'user')`},
+		{"two admin-users", `('admin-user', 'admin', 'admin'), ('Admin-User', 'other', 'admin')`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			pool := migrateTo(t, 3)
 			mustExec(t, pool, `INSERT INTO users (username, display_name, role) VALUES `+c.users)
-			before := usernames(t, pool)
+			before := userRows(t, pool)
 			if err := Migrate(context.Background(), pool); err != nil {
 				t.Fatalf("migrate: %v", err)
 			}
-			if after := usernames(t, pool); !reflect.DeepEqual(after, before) {
-				t.Errorf("usernames changed: %v, want %v", after, before)
+			if after := userRows(t, pool); !reflect.DeepEqual(after, before) {
+				t.Errorf("users changed: %v, want %v", after, before)
 			}
 		})
 	}
