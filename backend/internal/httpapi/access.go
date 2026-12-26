@@ -38,24 +38,39 @@ func callerScope(c appctx.Caller) (*uuid.UUID, bool) {
 // requireCubeAccess gates a cube-scoped read. Anyone who can't read the cube gets 404 —
 // they aren't told it exists.
 func (s *Server) requireCubeAccess(w http.ResponseWriter, r *http.Request, cubeID uuid.UUID) bool {
-	caller := appctx.From(r.Context())
-	if caller.IsAdmin() {
-		return true
-	}
-	public, err := s.members.IsCubePublic(r.Context(), cubeID)
+	ok, err := s.cubeReadable(r.Context(), cubeID)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not check cube access")
 		return false
 	}
-	if public {
-		return true
+	if !ok {
+		writeErr(w, http.StatusNotFound, "cube not found")
+		return false
 	}
-	return s.requireCubeMember(w, r, cubeID)
+	return true
+}
+
+// cubeReadable is requireCubeAccess's rule without its response: the cube is public,
+// or the caller is an admin or one of its members. For a handler that degrades
+// rather than 404s when the cube is unreadable.
+func (s *Server) cubeReadable(ctx context.Context, cubeID uuid.UUID) (bool, error) {
+	caller := appctx.From(ctx)
+	if caller.IsAdmin() {
+		return true, nil
+	}
+	public, err := s.members.IsCubePublic(ctx, cubeID)
+	if err != nil || public {
+		return public, err
+	}
+	if !caller.IsAuthenticated() {
+		return false, nil
+	}
+	return s.members.IsCubeMember(ctx, cubeID, caller.UserID)
 }
 
 // requireCubeMember gates what only a cube's members may do whatever its visibility —
-// filing a deck under it, reading its member list. Being public opens a cube's pages,
-// not its membership. Admins bypass; anyone else gets the same 404 as a read.
+// filing a deck under it. Being public opens a cube's pages, not its membership.
+// Admins bypass; anyone else gets the same 404 as a read.
 func (s *Server) requireCubeMember(w http.ResponseWriter, r *http.Request, cubeID uuid.UUID) bool {
 	caller := appctx.From(r.Context())
 	if caller.IsAdmin() {

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -17,6 +18,7 @@ import (
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/config"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/decklist"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/scryfall"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/store"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/testdb"
 )
@@ -275,16 +277,33 @@ func TestWritesStillRequireAuth(t *testing.T) {
 	}
 }
 
-// A public cube opens its pages, not its membership: a non-member still can't list
-// its members or file a deck under it.
+// The member list is as readable as the cube (PWS-140 D17).
+func TestCubeMembersFollowCubeReadRule(t *testing.T) {
+	f := newReadFixture(t)
+	for _, tc := range []struct {
+		viewer string
+		cube   *domain.Cube
+		want   int
+	}{
+		{"", f.pubCube, http.StatusOK},
+		{"outsider", f.pubCube, http.StatusOK},
+		{"", f.privCube, http.StatusNotFound},
+		{"outsider", f.privCube, http.StatusNotFound},
+		{"deckuser", f.privCube, http.StatusNotFound},
+		{"member", f.privCube, http.StatusOK},
+		{"cubeowner", f.privCube, http.StatusOK},
+		{"admin", f.privCube, http.StatusOK},
+	} {
+		if w := f.get(tc.viewer, "/api/cubes/"+tc.cube.ID.String()+"/members"); w.Code != tc.want {
+			t.Errorf("%q on %s cube: %d, want %d: %s", tc.viewer, tc.cube.Name, w.Code, tc.want, w.Body)
+		}
+	}
+}
+
+// A public cube opens its pages and member list, not its membership: a non-member
+// still can't file a deck under it.
 func TestPublicCubeKeepsMembershipGates(t *testing.T) {
 	f := newReadFixture(t)
-	if w := f.get("outsider", "/api/cubes/"+f.pubCube.ID.String()+"/members"); w.Code != http.StatusNotFound {
-		t.Errorf("outsider listing members of a public cube: %d, want 404", w.Code)
-	}
-	if w := f.get("cubeowner", "/api/cubes/"+f.pubCube.ID.String()+"/members"); w.Code != http.StatusOK {
-		t.Errorf("owner listing members: %d: %s", w.Code, w.Body)
-	}
 	body := `{"cube_id":"` + f.pubCube.ID.String() + `","name":"x","decklist_raw":"1 Island"}`
 	req := httptest.NewRequest(http.MethodPost, "/api/decklists", strings.NewReader(body))
 	req.AddCookie(&http.Cookie{Name: "session", Value: f.sessions["outsider"]})
@@ -295,15 +314,34 @@ func TestPublicCubeKeepsMembershipGates(t *testing.T) {
 	}
 }
 
-// inferColors posts a list to /decklists/infer-colors for cubeID as the named viewer
-// ("" for signed out). It needs a real resolver; the list is all pool cards, so it
-// never reaches Scryfall.
-func (f *readFixture) inferColors(viewer string, cubeID uuid.UUID) *httptest.ResponseRecorder {
+// fakeScryfall answers every lookup with "not found" and counts the collection calls,
+// so a test can tell a pool resolution (no call) from a Scryfall-only one.
+func fakeScryfall(t *testing.T) (*scryfall.Client, *atomic.Int32) {
+	t.Helper()
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPost {
+			http.NotFound(w, r) // the search fallback: a miss
+			return
+		}
+		calls.Add(1)
+		_, _ = w.Write([]byte(`{"data":[],"not_found":[]}`))
+	}))
+	t.Cleanup(srv.Close)
+	return scryfall.NewWithBaseURL(srv.URL, "test", 0), &calls
+}
+
+// infer posts "1 Island" to /decklists/<endpoint> as the named viewer ("" for signed
+// out), with cubeID as cube_id ("" omits it). The resolver's Scryfall is fakeScryfall.
+func (f *readFixture) infer(endpoint, viewer, cubeID string, scry *scryfall.Client) *httptest.ResponseRecorder {
 	f.t.Helper()
 	h := New(f.st, config.Config{SessionCookieName: "session", SessionTTL: time.Hour, Timezone: time.UTC},
-		decklist.NewResolver(f.st, nil), nil, nil).Router()
-	body := `{"cube_id":"` + cubeID.String() + `","decklist_raw":"1 Island"}`
-	req := httptest.NewRequest(http.MethodPost, "/api/decklists/infer-colors", strings.NewReader(body))
+		decklist.NewResolver(f.st, scry), nil, nil).Router()
+	body := `{"decklist_raw":"1 Island"}`
+	if cubeID != "" {
+		body = `{"cube_id":"` + cubeID + `","decklist_raw":"1 Island"}`
+	}
+	req := httptest.NewRequest(http.MethodPost, "/api/decklists/"+endpoint, strings.NewReader(body))
 	if viewer != "" {
 		req.AddCookie(&http.Cookie{Name: "session", Value: f.sessions[viewer]})
 	}
@@ -312,11 +350,72 @@ func (f *readFixture) inferColors(viewer string, cubeID uuid.UUID) *httptest.Res
 	return w
 }
 
-// infer-colors reads the cube's pool and combos, so it takes the cube read rule
-// (PWS-140 §C2, D14): a private cube's ID gets a non-member 404; a public cube opens
-// to any signed-in user; signed out stays 401 (Authenticated tier).
-func TestInferColorsCubeReadRule(t *testing.T) {
+// comboOnIsland gives each cube a one-piece combo on the pool card, so any combo in
+// a response says which cube's combos it read.
+func (f *readFixture) comboOnIsland() {
+	f.t.Helper()
+	f.exec(`WITH c AS (INSERT INTO combos (cube_id, name) SELECT id, name FROM cubes RETURNING id)
+		INSERT INTO combo_cards (combo_id, card_id) SELECT id, $1 FROM c`, f.cardID)
+}
+
+type inferResult struct {
+	Resolved   []string          `json:"resolved"`
+	Unresolved []string          `json:"unresolved"`
+	Combos     []store.ComboView `json:"combos"`
+}
+
+// infer-colors exposes nothing stored, so it has no object check (PWS-140 D15/D16): a
+// readable cube's pool resolves first; an unreadable cube is treated as no cube —
+// Scryfall only, combos [] — rather than 404ing. Signed out is still 401 (tier).
+func TestInferColorsHasNoObjectCheck(t *testing.T) {
 	f := newReadFixture(t)
+	f.comboOnIsland()
+	priv, pub := f.privCube.ID.String(), f.pubCube.ID.String()
+	for _, tc := range []struct {
+		viewer, cube string
+		want         int
+		pool         bool // resolved from the cube's pool, with its combo
+	}{
+		{"", "", http.StatusUnauthorized, false},
+		{"", pub, http.StatusUnauthorized, false},
+		{"outsider", "", http.StatusOK, false},
+		{"outsider", priv, http.StatusOK, false},
+		{"deckuser", priv, http.StatusOK, false},
+		{"outsider", pub, http.StatusOK, true},
+		{"member", priv, http.StatusOK, true},
+		{"cubeowner", priv, http.StatusOK, true},
+		{"admin", priv, http.StatusOK, true},
+	} {
+		scry, calls := fakeScryfall(t)
+		w := f.infer("infer-colors", tc.viewer, tc.cube, scry)
+		if w.Code != tc.want {
+			t.Errorf("%q cube %q: %d, want %d: %s", tc.viewer, tc.cube, w.Code, tc.want, w.Body)
+			continue
+		}
+		if w.Code != http.StatusOK {
+			continue
+		}
+		var got inferResult
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if tc.pool {
+			if len(got.Resolved) != 1 || calls.Load() != 0 || len(got.Combos) != 1 {
+				t.Errorf("%q cube %q: want a pool resolution with its combo, got %+v (%d Scryfall calls)",
+					tc.viewer, tc.cube, got, calls.Load())
+			}
+		} else if len(got.Resolved) != 0 || calls.Load() == 0 || got.Combos == nil || len(got.Combos) != 0 {
+			t.Errorf("%q cube %q: want Scryfall-only and combos [], got %s (%d Scryfall calls)",
+				tc.viewer, tc.cube, w.Body, calls.Load())
+		}
+	}
+}
+
+// infer-combos exposes the cube's combos, so it takes the cube read rule: a private
+// cube's ID gets a non-member 404; a public cube opens to any signed-in user.
+func TestInferCombosCubeReadRule(t *testing.T) {
+	f := newReadFixture(t)
+	f.comboOnIsland()
 	for _, tc := range []struct {
 		viewer string
 		cube   *domain.Cube
@@ -332,9 +431,43 @@ func TestInferColorsCubeReadRule(t *testing.T) {
 		{"outsider", f.pubCube, http.StatusOK},
 		{"member", f.pubCube, http.StatusOK},
 	} {
-		if w := f.inferColors(tc.viewer, tc.cube.ID); w.Code != tc.want {
+		scry, _ := fakeScryfall(t)
+		w := f.infer("infer-combos", tc.viewer, tc.cube.ID.String(), scry)
+		if w.Code != tc.want {
 			t.Errorf("%q on %s cube: %d, want %d: %s", tc.viewer, tc.cube.Name, w.Code, tc.want, w.Body)
+			continue
 		}
+		if w.Code == http.StatusOK {
+			var got inferResult
+			if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil || len(got.Combos) != 1 ||
+				got.Combos[0].CubeID != tc.cube.ID {
+				t.Errorf("%q on %s cube: combos %s", tc.viewer, tc.cube.Name, w.Body)
+			}
+		}
+	}
+}
+
+// A card's own data is public: without ?cube= its page answers anyone, signed out
+// included, with no deck or stat section (PWS-140 D15).
+func TestCardWithoutCube(t *testing.T) {
+	f := newReadFixture(t)
+	for _, viewer := range []string{"", "outsider", "member"} {
+		w := f.get(viewer, "/api/cards/"+f.slug)
+		if w.Code != http.StatusOK {
+			t.Errorf("%q: %d: %s", viewer, w.Code, w.Body)
+			continue
+		}
+		var card CardDetail
+		if err := json.Unmarshal(w.Body.Bytes(), &card); err != nil {
+			t.Fatal(err)
+		}
+		if card.Card.ScryfallID != f.cardID || card.CubeID != uuid.Nil || card.InPool ||
+			len(card.Decks) != 0 || card.Stat != nil || len(card.Pairs) != 0 {
+			t.Errorf("%q: %+v", viewer, card)
+		}
+	}
+	if w := f.get("", "/api/cards/no-such-card"); w.Code != http.StatusNotFound {
+		t.Errorf("unknown slug: %d, want 404", w.Code)
 	}
 }
 
