@@ -139,6 +139,7 @@ func (s *Server) handleCreateCube(w http.ResponseWriter, r *http.Request) {
 		MoxfieldURL string `json:"moxfield_url"`
 		Description string `json:"description"`
 		CardList    string `json:"card_list"`
+		IsPublic    *bool  `json:"is_public"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body")
@@ -151,7 +152,8 @@ func (s *Server) handleCreateCube(w http.ResponseWriter, r *http.Request) {
 	}
 	// The creator owns the cube and is enrolled as its first member (in CreateCube).
 	owner := appctx.From(r.Context()).UserID
-	c := &domain.Cube{Name: req.Name, OwnerID: &owner}
+	// New cubes are public unless the creator says otherwise (PWS-140 D2).
+	c := &domain.Cube{Name: req.Name, OwnerID: &owner, IsPublic: req.IsPublic == nil || *req.IsPublic}
 	if pid := moxfield.ParsePublicID(strings.TrimSpace(req.MoxfieldURL)); pid != "" {
 		c.MoxfieldPublicID = &pid
 	}
