@@ -1,14 +1,20 @@
-# mtg-meta-tracker — agent entry point
+# FullControlMTG Deckbuilder — agent entry point
 
 ## Purpose
 
-Meta-analysis tool for a single local Magic: The Gathering cube playgroup. An
-admin pastes a cube's card list; players upload the decks they build from that
-pool and record win/loss results. The backend resolves every card name against
+**FullControlMTG Deckbuilder** ("Deckbuilder" informally; the repository is still
+`mtg-meta-tracker`) is a deck and cube manager for a local Magic: The Gathering
+playgroup. The **deck** is the base unit: a user owns their decks, each public or
+private, and may file one under any number of **cubes** — collections of decks
+built from a shared card pool — or leave it standalone. Every user has a public
+profile at `/<username>` with pinned decks and cubes.
+
+For a cube, an owner pastes its card list; members file the decks they build from
+that pool and record win/loss results. The backend resolves every card name against
 Scryfall, infers each deck's colors from its casting costs, and recomputes
-aggregate snapshots — color share, card popularity, card co-occurrence, deck
-metrics — which the frontend renders as a metagame dashboard. It is deployed for
-one playgroup at `cube.fullcontrolmtg.com`, not as a multi-tenant product.
+aggregate snapshots per cube — color share, card popularity, card co-occurrence,
+deck metrics — which the frontend renders as a metagame dashboard. It is deployed
+for one playgroup at `decks.fullcontrolmtg.com`, not as a multi-tenant product.
 
 ## Tech stack
 
@@ -113,8 +119,9 @@ are removed whatever the result. A failing test fails the build, which on `main`
 before anything is torn down.
 
 DB tests are scoped to the critical paths: migrations (empty database to latest,
-pre-migration schema upgraded), the cube access boundary, and decklist create →
-record → analytics run. New ones use `testdb.Pool`. Nothing in CI calls Scryfall,
+pre-migration schema upgraded, the `0003` triggers), the read and write access rules
+(visibility, filing and the pool check, the private-cube cascade, pins), and
+decklist create → record → analytics run. New ones use `testdb.Pool`. Nothing in CI calls Scryfall,
 and there are no frontend E2E tests.
 
 Then Prepare Environment. Only on `main`, the `Deploy` group follows: Build
@@ -162,7 +169,19 @@ carry a `Co-Authored-By:` trailer.
   `prefers-color-scheme: dark` block) and semantic classes; everything else is
   inline `style={{…}}`.
 - No chart library. Every chart is hand-rolled SVG.
-- Routes live only in `backend/internal/httpapi/server.go`.
+- Routes live only in `backend/internal/httpapi/server.go`, each in exactly one
+  of four tiers, pinned by `routes_test.go`:
+  - **Public** — no session and nothing per-object to gate (auth handshakes,
+    health, `/today`, card images and the card sampler).
+  - **Optional auth** — reads of cubes, decks, cards, analytics and profiles. No
+    session is required; the handler enforces the visibility rules
+    (`requireCubeAccess`, `requireDeckAccess`, `readableDecks`) and answers 404 to
+    anyone who can't read the object. Nothing here writes.
+  - **Authenticated** — every write, and reads of the caller's own things.
+  - **Admin** — site administration, on top of being authenticated.
+
+  A read checks exactly the objects its response exposes (I5,
+  `route_objects_test.go`); see [DESIGN.md](DESIGN.md#api-surface).
 - Frontend components are flat in `frontend/components/`, PascalCase, named
   exports.
 - One mobile breakpoint: `max-width: 640px`, at the bottom of `globals.css`.
@@ -185,6 +204,18 @@ carry a `Co-Authored-By:` trailer.
    decks are the ones whose `tags` hold its `deck_tag`. Filter with
    `store.deckInCube`, which also treats a deck in several cubes correctly. See
    [DESIGN.md](DESIGN.md#decks-are-the-unit-cubes-select-them-by-tag).
+5. **A public deck never carries a private cube's tag (I1).** Every write path
+   holds it: filing refuses a public deck into a private cube, a deck can't go
+   public while filed under one, and a cube going private makes its decks private.
+   A write that adds a cube tag without going through those paths (a migration, a
+   hand-written `UPDATE`) leaks a private cube's decks to signed-out visitors. See
+   [DESIGN.md](DESIGN.md#visibility-model).
+6. **`cubes.updated_at` is trigger-maintained.** Triggers from migration `0003`
+   bump it on cube edits, combo and membership changes, and deck inserts, deletes
+   and edits that set `decklists.updated_at` or move `tags`. Go code never sets it.
+   A deck write that should count must set `decklists.updated_at`; one that must
+   not (the analytics color recompute) must leave it and `tags` alone. See
+   [DESIGN.md](DESIGN.md#cubesupdated_at-is-trigger-maintained).
 
 ## Other files here
 

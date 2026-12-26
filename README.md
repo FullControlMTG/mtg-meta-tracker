@@ -1,8 +1,13 @@
-# mtg-meta-tracker
+# FullControlMTG Deckbuilder
 
-Meta analysis tool for your local playgroup. Supply your own cube decklist data
-and gain an understanding of what cards are picked the most, and which perform
-the best in your favorite format's metagame.
+A deck and cube manager for your local playgroup, at
+[decks.fullcontrolmtg.com](https://decks.fullcontrolmtg.com). Decks are the base
+unit: build and share your own, public or private, and file them under cubes —
+collections of decks built from a shared card pool. Each cube gets a metagame
+dashboard showing which cards are picked the most and which perform best, and every
+player gets a public profile with pinned decks and cubes.
+
+The repository is still named `mtg-meta-tracker`.
 
 ## Stack
 
@@ -56,8 +61,9 @@ make backend
 cd frontend && npm ci && cd .. && make frontend
 ```
 
-Then sign in at http://localhost:3000 as that admin and paste a cube list at
-`/admin/cubes`; the pool is built from it in the background by a Scryfall sync job.
+Then sign in at http://localhost:3000 as that admin, create a cube from the
+dashboard, and paste its card list under the cube's Manage tab; the pool is built
+from it in the background by a Scryfall sync job.
 
 ```sh
 make test                       # go vet ./... && go test ./... (no database needed)
@@ -79,8 +85,10 @@ stopped, or use the admin `POST /api/admin/db/restore` API (`.claude/DESIGN.md`,
 ## Auth
 
 Username/password only, with **no public signup**: the first admin comes from the
-`BOOTSTRAP_ADMIN_*` env vars above, and creates everyone else from `/admin/users`
-(`POST /api/admin/users`), handing over an initial password. Users change their own
+`BOOTSTRAP_ADMIN_*` env vars above, and creates everyone else from Admin → Add user
+(`/admin/users/add`, `POST /api/admin/users`), handing over an initial password.
+Usernames in `domain.ReservedUsernames` are refused, since profiles live at
+`/<username>`. Users change their own
 password under `/settings`; an admin can reset anyone's without knowing the old one.
 
 ## Conventions
@@ -95,7 +103,9 @@ House rules, so the codebase stays one thing rather than five:
 - **No chart library.** Every chart — `ColorWinrateChart`, `RadarChart`,
   `ColorTrendChart` — is hand-rolled SVG.
 - **Routes live in one place**: `backend/internal/httpapi/server.go` is the source
-  of truth for the API surface.
+  of truth for the API surface, with every route in one tier: Public, Optional auth
+  (readable signed out; the handler applies the visibility rules), Authenticated,
+  or Admin.
 - Frontend components are flat in `frontend/components/`, PascalCase, named
   exports.
 

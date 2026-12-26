@@ -7,10 +7,9 @@ This file absorbed the former `docs/DESIGN.md`, which has been removed.
 ```
                     ┌───────────────────────────────────────────┐
                     │            Next.js (App Router)            │
-  browser  ◀──────▶ │  /decks, /cubes, /analytics      dynamic   │
-                    │  /<username>                     dynamic   │
-                    │  /decks/[id]                     ISR       │
-                    │  /analytics/[cube]               ISR       │
+  browser  ◀──────▶ │  /, /<username>[/decks|/cubes]   dynamic   │
+                    │  /decks/[id], /inbox             dynamic   │
+                    │  /cube/[id], /cube/[id]/cards    ISR       │
                     │  /decks/new         live color inference   │
                     └──────────────┬──────────────┬─────────────┘
                      rewrites /api │              │ POST /api/revalidate
@@ -104,8 +103,9 @@ type Caller struct {
 
 Authorization lives in small predicates the handlers consult, e.g.
 `caller.CanMutateOwned(deck.UserID)` = `Role == Admin || deck.UserID == caller.UserID`.
-Read endpoints accept `Public`; create/update/delete require `Authenticated` plus
-an ownership or role check. One auditable place per rule.
+Reads of cubes, decks and profiles accept `Public` and apply the
+[visibility model](#visibility-model); create/update/delete require `Authenticated`
+plus an ownership, membership or role check. One auditable place per rule.
 
 ## Data model
 
@@ -114,10 +114,14 @@ colorless = 0.
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `users` | accounts | `id, username, email, display_name, bio, avatar_url, role, password_hash (nullable)` |
+| `users` | accounts; `username` is never one of `domain.ReservedUsernames` | `id, username, email, display_name, bio, avatar_url, role, password_hash (nullable)` |
+| `user_profiles` | profile fields not on `users` | `user_id (pk), pronouns (≤40), location (≤80), social_links jsonb array of {label, url}` |
+| `profile_pinned_decks` | a user's pinned decks, ordered | `user_id, decklist_id, position 0–14`, `UNIQUE (user_id, position)` deferred |
+| `profile_pinned_cubes` | a user's pinned cubes, ordered | `user_id, cube_id, position 0–2`, `UNIQUE (user_id, position)` deferred |
+| `notifications` | the inbox's system messages | `id, user_id, kind (pin_removed\|deck_made_private\|system), title, body, link, payload, read_at, created_at` |
 | `oauth_accounts` | Google links (table only — OAuth is unimplemented) | `user_id, provider, provider_account_id` |
 | `sessions` | server-side sessions, revocable | `id (token), user_id, expires_at` |
-| `cubes` | a card pool = one pasted list; selects its decks by tag | `id, name, owner_id (fk users, SET NULL), card_list (raw paste, source of truth), deck_tag (generated `cube:<id>`, unique), content_hash, moxfield_public_id (display only), last_synced_at` |
+| `cubes` | a card pool = one pasted list; selects its decks by tag | `id, name, owner_id (fk users, SET NULL), card_list (raw paste, source of truth), deck_tag (generated `cube:<id>`, unique), content_hash, moxfield_public_id (display only), last_synced_at, is_public, updated_at (trigger-maintained)` |
 | `cube_members` | who may see a cube (the read boundary) | `cube_id, user_id, joined_at`, PK `(cube_id, user_id)`; owner is always a member |
 | `cube_invites` | pending/answered cube-join invites | `id, cube_id, invitee_id, invited_by, status (pending\|accepted\|declined), UNIQUE (cube_id, invitee_id)` |
 | `cards` | Scryfall cache | `scryfall_id (pk), oracle_id, name, slug (generated), cmc, type_line, colors, color_identity, rarity, image_*, raw jsonb` |
@@ -147,6 +151,7 @@ other collections) by its tags, not by a foreign key — see
 id, user_id                     -- uploader; owner + admins get update/delete
 format            text null     -- game format, lower-case; 'cube' for every deck today
 tags              text[]        -- collections it is filed under, e.g. cubes.deck_tag; GIN-indexed
+is_public         boolean       -- default true; rows from before 0003 are false
 name, description
 color_identity    smallint      -- inferred bitset (splashes excluded)
 splash_colors     smallint      -- inferred bitset of sub-threshold colors
@@ -298,7 +303,9 @@ jobs worker ──▶ analytics recompute ──▶ new run promoted to is_curre
 
 ## API surface
 
-`backend/internal/httpapi/server.go` is the source of truth. Public (no session):
+`backend/internal/httpapi/server.go` is the source of truth. Every route sits in one
+of four tiers, and `routes_test.go` pins each one to its tier. Public (no session,
+nothing per-object to gate):
 
 ```
 GET  /api/health          GET /api/cards/{id}/image   (self-hosted cache)
@@ -306,44 +313,101 @@ GET  /api/cards/sample    GET /api/today              (server date, in APP_TIMEZ
 POST /api/auth/login      POST /api/auth/logout        GET /api/auth/me
 ```
 
-Authenticated — cube reads are membership-gated, writes owner/role-gated, inside the
-handlers (see `httpapi/access.go`: `requireCubeAccess` / `requireCubeOwner`):
+Optional auth — no session required; each handler applies the
+[visibility model](#visibility-model) to the object it exposes and 404s anyone who
+can't read it (`httpapi/access.go`: `requireCubeAccess`, `requireDeckAccess`;
+`readableDecks` filters lists). Nothing here writes:
+
+```
+GET  /api/cubes/{id}           GET /api/cubes/{id}/cards   GET /api/cubes/{id}/combos
+GET  /api/cubes/{id}/members   (anyone who can read the cube)
+GET  /api/cards/{slug}[?cube=] (the card is public; ?cube= adds that cube's readable decks)
+GET  /api/decklists?cube=&user=&sort=played|updated&limit=1-200   (one of cube/user required)
+GET  /api/decklists/{id}
+GET  /api/analytics/overview|colors|color-trend|cards|pairs   (?cube= required)
+GET  /api/profiles/{username}  GET /api/users/{username}/cubes?limit=
+```
+
+Authenticated — every write, and reads of the caller's own things. Cube
+administration is owner-or-admin inside the handlers (`requireCubeOwner`); filing a
+deck under a cube needs the deck owner's membership (`requireCubeMember`):
 
 ```
 GET    /api/users                  GET /api/users/{username}
 PATCH  /api/users/{id}             POST /api/users/{id}/password
+PUT    /api/me/profile             PUT /api/me/pins
 GET    /api/cubes                  (only the caller's cubes; admin sees all)
 POST   /api/cubes                  (any user; creator becomes owner + member)
-GET    /api/cubes/{id}             PATCH /api/cubes/{id}   DELETE /api/cubes/{id}   (owner/admin)
-GET    /api/cubes/{id}/cards       GET /api/cubes/{id}/combos
+PATCH  /api/cubes/{id}             DELETE /api/cubes/{id}   PUT /api/cubes/{id}/visibility   (owner/admin)
 POST   /api/cubes/{id}/sync        GET /api/cubes/{id}/sync-status                  (owner/admin)
 POST   /api/cubes/{id}/combos      PATCH /api/combos/{id}   DELETE /api/combos/{id} (owner/admin)
-GET    /api/cubes/{id}/members     DELETE /api/cubes/{id}/members/{userId}          (owner/admin)
+DELETE /api/cubes/{id}/members/{userId}                                             (owner/admin)
 GET    /api/cubes/{id}/invites     POST /api/cubes/{id}/invites                     (owner/admin)
 GET    /api/me/invites             POST /api/invites/{id}/accept|decline           (invitee)
-GET    /api/cards/{slug}?cube=     (membership-gated)
-GET    /api/decklists?cube=[&user=]   GET /api/decklists/{id}   (cube required + gated)
-POST   /api/decklists              PATCH /api/decklists/{id}
-PATCH  /api/decklists/{id}/record  DELETE /api/decklists/{id}   POST /api/decklists/infer-colors
+GET    /api/me/notifications       POST /api/me/notifications/{id}/read|read-all
+GET    /api/me/inbox/unread        ({invites, notifications} counts for the menu badge)
+POST   /api/decklists              PATCH /api/decklists/{id}   PUT /api/decklists/{id}/visibility
+PATCH  /api/decklists/{id}/record  DELETE /api/decklists/{id}
+POST   /api/decklists/infer-colors (no object check; optional cube_id only steers printings)
 POST   /api/decklists/infer-combos (cube read rule)
-GET    /api/analytics/overview|colors|color-trend|cards|pairs   (?cube= required + gated)
 ```
 
 Admin only (site administration): `DELETE /api/users/{id}`, `POST /api/admin/users`,
-`POST /api/admin/analytics/recompute`.
+`POST /api/admin/analytics/recompute`, and the `/api/admin/db/*` restore routes.
+
+**A read checks exactly what it exposes (I5).** Stored cube data — pool, combos,
+members, decks — needs the cube read rule; a deck needs the deck rule; computing over
+the caller's own input (a pasted list sent to `infer-colors`) needs no object check.
+`route_objects_test.go` pins each read route to the object it checks. That is why
+colors and combos are two endpoints: `infer-combos` returns stored cube data and
+`infer-colors` does not.
+
+Errors are `{"error": "<message>"}`. The filing, visibility, profile and pin rules
+answer with a structured error that adds `code` and `details`
+(`httpapi/coded_errors.go`): `privacy_conflict` and `confirm_required` (409),
+`not_in_pool`, `pin_limit`, `pin_invalid` and `invalid_field` (422), and
+`not_member` (403). The frontend's `ApiError` carries all three fields.
+
+After a profile, pin or visibility change the backend revalidates `/<username>` of
+every affected user.
 
 Google OAuth is **not implemented**: only the `oauth_accounts` table exists. The
 `GOOGLE_*` config and Jenkins credentials were removed until a route needs them.
 
 ## Frontend pages
 
-The app is scoped to a cube: everything cube-specific lives under `/cube/[id]/…`, and
-the cube's tab bar (Overview / Cards / Decks / Manage) is on the cube *layout*
-(`app/cube/[id]/layout.tsx`), not the global nav. The layout fetches the cube, which
-404s a non-member — that fetch is the access gate.
+Decks and profiles are first-party, top-level pages; everything cube-specific lives
+under `/cube/[id]/…`. The cube's tab bar (Overview / Cards / Decks / Manage) is on
+the cube *layout* (`app/cube/[id]/layout.tsx`), not the global nav. The layout fetches
+the cube, which 404s anyone who can't read it — that fetch is the access gate.
 
-- `/` — logged-in **dashboard**: the caller's cubes, pending invites (accept/decline),
-  and "new cube". Anonymous: the marketing landing. *(client)*
+The header shows only the site icon. Everything about the signed-in user is in the
+user dropdown (`UserMenu`): Profile, My decks, My cubes, Inbox (with an unread
+badge from `/me/inbox/unread`), Settings, Admin (admins only), Sign out.
+
+- `/` — signed-in **dashboard**: a link to the caller's profile, their latest 10 decks
+  and latest 5 cubes by last update, the pending-invite banner, and the new-cube form
+  (Public checked by default). An empty list shows muted text with a link to create
+  one. Signed out: the landing. *(client)*
+- `/[username]` — the public profile, readable signed out: header (avatar, bio,
+  pronouns, location, social links), pinned decks and cubes. With `?cube=` it adds the
+  player's stats and decks **within that cube** (radars, the 31-combination wheel, a
+  deck list). The owner edits it in place (`ProfileEditor`, `PinPicker`). Dynamic, not
+  ISR: the response is per-viewer. `/users/:username[/*]` 301s here, query string
+  kept; the names a user can't take because of this live in
+  `domain.ReservedUsernames`.
+- `/[username]/decks`, `/[username]/cubes` — everything of that user's the viewer can
+  read. Decks show `CollectionChips` ("Standalone" when filed under no cube); cubes
+  show `RoleBadge` and `PrivacyBadge`.
+- `/decks/[deckId]` — the deck page (card fan, combos, collections), with the
+  owner's privacy switch (`DeckPrivacyToggle`). *(dynamic: fetched per viewer, no
+  cache)* `/cube/[id]/decks/[deckId]`
+  redirects here, and `/decks` redirects to the caller's `/<username>/decks` (or
+  `/login`).
+- `/decks/new[?collection=<cube id>]`, `/decks/[deckId]/edit` — the deck form: list
+  with live color inference, a collection multi-select (`CollectionPicker`, the cubes
+  the caller is a member of), a Public checkbox, and inline rendering of the 409/422
+  filing errors (`ConflictNotice`). The cube-scoped new/edit routes redirect here.
 - `/cube/[id]` — the cube **overview** (color charts, the color trend, card table,
   headline `meta_snapshot` numbers). *(ISR 3600)*
 - `/cube/[id]/cards` + `/cube/[id]/cards/[slug]` — the pool (card-fan engine), and per-
@@ -354,39 +418,85 @@ the cube's tab bar (Overview / Cards / Decks / Manage) is on the cube *layout*
   neither in the URL. The pages pass the cards ungrouped, so the API response is the same
   whatever the reader picks — the seam a later card-level cache sits behind. The pool
   opens grouped by color, a deck by board; only a deck offers the board grouping.
-- `/cube/[id]/decks` + `/decks/new` + `/decks/[deckId]` + `/decks/[deckId]/edit` — the
-  filterable deck table (`?q=/?sort=/?dir=`), create, detail (card fan + combos), edit.
-  The owner picker lists the cube's **members**. *(list dynamic; detail ISR 3600)*
-- `/cube/[id]/manage` — owner/admin only: cube settings + pool sync, members + invites,
-  combos. *(client)*
-- `/[username]?cube=` — the public profile: header (avatar, bio, pronouns, location,
-  social links), pinned decks and cubes, then the player's stats and decks **within one
-  cube** (radars, the 31-combination wheel, a deck list). Without `?cube=` it is just the
-  profile. The owner edits it in place (`ProfileEditor`, `PinPicker`). Dynamic, not ISR:
-  the response is per-viewer. `/users/:username[/*]` 301s here, query string kept; the
-  names a user can't take because of this live in `domain.ReservedUsernames`.
+- `/cube/[id]/decks` — the cube's filterable deck table (`?q=/?sort=/?dir=`).
+  *(dynamic)*
+- `/cube/[id]/manage` — owner/admin only: cube settings + pool sync, visibility (with
+  the confirm-impact modal, `CubeVisibilityPanel`), members + invites, combos. *(client)*
 - `/inbox` — the caller's pending cube invites (accept/decline), then system messages
   (newest first, mark read / mark all read). `/invites` redirects here. *(client)*
-- `/login`, `/settings` (change password), `/admin/users` (site admin: create users,
-  reset passwords).
+- `/login`, `/settings` (change password), `/admin` (an index of admin pages), with
+  `/admin/users/manage` and `/admin/users/add` (site admin: roles, delete, create
+  users, reset passwords).
 
 ## Key decisions
 
-### The cube is the data boundary
+### Visibility model
 
-Every user is logged in (the app has no public read), but what they *see* is scoped
-to cube membership. `cubes.owner_id` is who administers a cube; `cube_members` is who
-may read it (owner included); site admins bypass both. A cube's decks, analytics,
-cards, and combos are all membership-gated — a non-member gets 404 (existence hidden),
-a member-non-owner gets 403 on owner actions. Gating is per-handler via
-`requireCubeAccess` / `requireCubeOwner` (`httpapi/access.go`), not middleware, because
-the cube id arrives variously in the path (`/cubes/{id}/…`) or a `?cube=` query.
+Cubes and decks each carry `is_public`. New ones default to public; everything that
+existed before migration `0003` landed private, so the deploy that introduced the flag
+exposed nothing. Public means anyone, signed out included. The read rules
+(`store/access.go`, applied by `httpapi/access.go`):
 
-Any logged-in user can create a cube (creator = owner + first member); owners manage
-their own cube's list/sync/combos/members. The `admin` role is now only site
-administration (users, manual recompute). Invites are in-app (there is no email and no
-public signup, so the invitee already has an account): owner invites by username →
-`cube_invites` pending row → the invitee accepts on their dashboard, which enrolls them.
+| Object | Who can read |
+|---|---|
+| Cube | `is_public`, **or** caller is admin, **or** caller is a member |
+| Deck | `is_public`, **or** admin, **or** owner, **or** a member of any cube whose tag the deck carries |
+| Profile | everyone, signed out included |
+| Pinned items | shown only if readable by the viewer — by I1/I2, always |
+
+An unreadable object is a 404, never a 403, so existence stays hidden. Writes keep
+their rules: owner or admin for a deck, cube owner or admin for cube administration.
+Three invariants hold the model together:
+
+- **I1:** a public deck never carries a private cube's tag. Otherwise a private
+  cube's members-only decks would be on a page anyone can open.
+- **I2:** a pinned deck is the pinner's own and public; a pinned cube is public and
+  the pinner is a member of it.
+- **I3:** removing a member from a cube deletes their pin of that cube
+  (`store.RemoveCubeMember`). It never deletes or untags their decks — decks belong to
+  the user, not the cube.
+
+Cube aggregates are the one place the deck rule doesn't apply per deck (**I4**):
+analytics, `decks_included`/`total_decks`, and the `deck_count` of a user's cubes
+count every active or archived deck filed under the cube, private ones included, and
+are as readable as the cube. They never name a deck. Anything that lists or links
+individual decks filters them by the deck rule, so a signed-out viewer of a public
+cube can see a total above the number of decks listed.
+
+**Conflicts are refused, not resolved.** A deck change that would break I1 or I2 —
+making a deck public while it sits in a private cube, filing a public deck into a
+private cube, making a pinned deck private — is rejected with 409
+`privacy_conflict` listing every blocking cube or pin (`store.SetDeckPublic`,
+`httpapi/deck_filing.go`). The user fixes those first, so the change goes in cleanly.
+`privateCollections` takes the cubes `FOR SHARE`, so a deck can't read a cube as
+public while that cube is going private.
+
+### A cube going private cascades
+
+The one exception to refusing is a cube going private (`PUT /cubes/{id}/visibility`,
+`store.SetCubePublic`). Without `confirm: true` and with anything at stake, it is a
+dry run: 409 `confirm_required` with the impact — the decks that would go private,
+the deck and cube pins that would go, the users who would be told — and nothing is
+written. Confirmed, one transaction sets the cube private, sets every deck carrying its
+tag private (I1), deletes pins of those decks and of the cube (I2), and writes **one
+notification per affected user**: `pin_removed` if any of their pins went, else
+`deck_made_private`. Going public changes only the cube; its decks stay as they are.
+
+### The cube is the write boundary
+
+`cubes.owner_id` is who administers a cube; `cube_members` is who may file decks
+under it and read it while it is private (owner included); site admins bypass both. A
+member-non-owner gets 403 on owner actions, a non-reader 404. Gating is per-handler
+via `requireCubeAccess` / `requireCubeOwner` / `requireCubeMember`
+(`httpapi/access.go`), not middleware, because the cube id arrives variously in the
+path (`/cubes/{id}/…`) or a `?cube=` query.
+
+Any signed-in user can create a cube (creator = owner + first member); owners manage
+their own cube's list/sync/combos/members/visibility. The `admin` role is now only
+site administration (users, manual recompute, restore). Invites are in-app (there is
+no email and no public signup, so the invitee already has an account): owner invites
+by username → `cube_invites` pending row → the invitee accepts in their inbox, which
+enrolls them. Being public opens a cube's pages, not its membership.
 
 Membership is opt-in: an invite is the only way in besides creating the cube.
 No migration may enroll users. The original backfill seeded every user into any
@@ -399,22 +509,95 @@ later keeps `owner_id` NULL; admins bypass the owner check anyway.
 ### Decks are the unit; cubes select them by tag
 
 Decks used to belong to one cube through `decklists.cube_id` and were deleted with
-it. Since migration `0002_decklist_centric` a deck is the base unit and a cube is
-metadata that *selects* decks: each cube has a generated, unique
+it. Since migration `0002_decklist_centric` a deck is the base unit and a cube is a
+**collection** that *selects* decks: each cube has a generated, unique
 `deck_tag = 'cube:' || id`, and its decks are `d.tags @> ARRAY[c.deck_tag]`
 (`store.deckInCube`, the one place that spells it). Everything else a cube has —
 pool, members, invites, combos, analytics runs — is still keyed by `cube_id`.
 
-- A deck can carry several cubes' tags and then appears in each. The API still
-  creates a deck into exactly one cube (`cube_id` in the body adds that cube's
-  tag), and serves `cube_id` as a derived field: the oldest cube whose tag the
-  deck carries, absent if none does.
-- Deleting a cube no longer deletes its decks. A deck under no cube is readable
-  only by its owner and admins (`requireDeckAccess`), and its list cannot be
-  re-resolved (409), since names resolve against a cube's pool.
+- A deck is **standalone** by default. On create or edit the owner files it under
+  any cubes they are a member of (`collection_ids`, a full replacement of the deck's
+  `cube:` tags; other tags are kept). The deprecated `cube_id` in a request body is
+  an alias for `collection_ids: [cube_id]`, and `cube_id` in a response is derived:
+  the oldest cube whose tag the deck carries, absent if none. Deck responses carry
+  `collections`, the cubes it is filed under that the caller can read, oldest first.
+- Filing needs the **deck owner** to be a member of each cube (admins bypass), and
+  the [pool subset check](#filing-a-deck-checks-it-against-the-pool).
+- A list resolves against the first chosen cube's pool, then Scryfall; a standalone
+  deck resolves against Scryfall alone.
+- Deleting a cube doesn't delete its decks; they become standalone.
 - `deck_tag` is generated so it cannot drift and needs no backfill, on migrate or
   restore. A collection that wants a richer filter than one tag should get its own
   column when it exists, not a reinterpretation of this one.
+
+### Filing a deck checks it against the pool
+
+A deck filed under a cube must be buildable from that cube (`store.CheckPoolSubset`).
+The check runs when a deck joins a cube it wasn't in, and when the list of a deck
+already in a cube changes:
+
+- The mainboard and sideboard are checked; the maybeboard is exempt, and so are the
+  basic lands (`Plains, Island, Swamp, Mountain, Forest, Wastes`, and Snow-Covered).
+- Each card must match an **active** `cube_cards` row by `oracle_id`, any printing.
+  Copies are summed across main and side and across printings, and must not exceed
+  the pool row's `quantity`. An unresolved card fails.
+- Cubes are checked in order. The first that fails answers 422 `not_in_pool` with
+  every violating card (`missing`, `quantity` or `unresolved`), and nothing is saved.
+
+Existing decks are grandfathered until their list or collections are edited, and a
+cube re-sync never revalidates decks.
+
+### Profiles and pins
+
+A profile lives at `/<username>` and is public. `display_name`, `bio` and
+`avatar_url` stay on `users`; `pronouns`, `location` and `social_links` live in
+`user_profiles`. `PUT /me/profile` validates them (`httpapi/profiles.go`): a social
+link takes any label but its URL must be https, on `archidekt.com`, `moxfield.com`,
+`youtube.com`, `youtu.be`, `x.com`, `twitter.com`, `instagram.com` or `facebook.com`
+(or a `www.`/`m.` subdomain), at most six links. Failures are 422 `invalid_field`
+naming the field.
+
+`PUT /me/pins` replaces the caller's pins in order: up to 15 of their own public
+decks and 3 public cubes they're a member of (I2), else 422 `pin_limit` or
+`pin_invalid`. Positions are rows with a deferred unique constraint, so a reorder
+swaps slots inside one transaction.
+
+Profiles at the top level mean a username could shadow a route. The names in
+`domain.ReservedUsernames` (mirrored in migration `0003`, which renamed any existing
+holder to `<name>-user`) can't be taken; `POST /admin/users` answers 422
+`invalid_field` `reason: "reserved"`. Matching is case-insensitive, like login. A new
+top-level route needs its segment added to both lists.
+
+### Inbox and notifications
+
+`/inbox` holds two things: pending cube invites (`cube_invites`) and system messages
+(`notifications`). A notification has a `kind` (`pin_removed`, `deck_made_private`,
+`system`), a title, an optional body, an app-relative `link`, a `payload`, and
+`read_at`. Today only the private-cube cascade writes them. The user dropdown's
+badge is `GET /me/inbox/unread`, pending invites plus unread notifications, re-read on
+every navigation.
+
+### `cubes.updated_at` is trigger-maintained
+
+"Latest cubes" sort by `cubes.updated_at`, which means *the last time anything a
+member would notice changed*. Triggers in migration `0003` keep it, so no Go code has
+to remember to:
+
+- `BEFORE UPDATE ON cubes` stamps it when `name, description, card_list, is_public,
+  last_synced_at, owner_id` or `moxfield_public_id` changes. `content_hash` alone
+  doesn't count.
+- `combos` and `combo_cards` inserts, updates and deletes bump the combo's cube;
+  `cube_members` inserts and deletes bump the cube.
+- `decklists` inserts and deletes bump every cube whose tag the deck carries, and an
+  update does too **only when** `updated_at` or `tags` changed — before and after, so
+  the cube a deck leaves moves as well as the one it joins.
+
+That last condition is the contract with Go: every owner edit and record update sets
+`decklists.updated_at`, while the analytics color recompute rewrites
+`color_identity`/`splash_colors` alone and must keep not touching it, or every cube
+would look freshly edited after each recompute. A bump skips a cube already bumped in
+the same transaction (`updated_at < now()`), so a bulk statement rewrites each cube
+once.
 
 ### Analytics are precomputed, not queried live
 
@@ -445,15 +628,16 @@ Pieces are matched on `oracle_id`, not `scryfall_id` (`store.comboKeyExpr`): a
 combo names one printing and a deck resolves its own, so matching on the printing
 would miss decks that genuinely run the combo. Only the mainboard counts, as with
 colors and card stats — a piece in the sideboard is not a combo the deck can
-assemble. Editing a definition revalidates every deck page in that cube, which is
-what keeps ISR from serving the old answer for an hour.
+assemble. Editing a definition revalidates the cube's deck pages
+(`revalidateCubeDecks`).
 
 ### Rendering is chosen per page
 
-Index pages (`/`, `/decks`, `/cubes`, `/analytics`) are `force-dynamic`. Detail
-pages are ISR: `revalidate = 3600` for decks, users, and cube analytics; `300` for
-cards and cube pools. After a recompute the backend calls the frontend's
-`/api/revalidate` with a shared secret.
+Index and per-viewer pages (`/`, `/<username>`, `/<username>/decks`,
+`/<username>/cubes`, `/decks/[deckId]`, `/cube/[id]/decks`) are dynamic. Cube pages
+are ISR: `revalidate = 3600` for cube analytics, `300` for cards and cube pools.
+After a recompute the backend calls the frontend's `/api/revalidate` with a shared
+secret.
 
 Rejected: making index pages static. They were prerendered during `next build`,
 where the backend does not exist, so they shipped empty and served that for a full

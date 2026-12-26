@@ -3,8 +3,10 @@
 ## Magic: The Gathering terms
 
 **Cube** — a hand-curated pool of cards, usually singleton, that a group drafts or
-builds decks from repeatedly. This app tracks one or more cubes; a cube's pool is
-the set of cards its decks may use.
+builds decks from repeatedly. In this app a cube is a **collection** of decks plus
+that pool: its decks must be buildable from it (the pool subset check, see
+[DESIGN.md](DESIGN.md#filing-a-deck-checks-it-against-the-pool)). Not a player's
+card collection — the app doesn't track those.
 
 **WUBRG** — the five colors of Magic, in their canonical order: White, Blue (U),
 Black, Red, Green. The app's bitset, its display order, and its color-pie sorting
@@ -84,22 +86,63 @@ land cares about are rarely in its cost.
 A cube's is `cubes.deck_tag`, generated as `cube:<cube id>`; a cube's decks are the
 ones carrying it. Tags are how decks reach cubes — there is no `decklists.cube_id`.
 
+**Collection** — something a deck is filed under, by a tag in `decklists.tags`.
+Today every collection is a cube. Deck responses list the readable ones as
+`collections`, and the deck form picks them with `collection_ids`. A deck in no
+collection is a **standalone deck**.
+
+**Standalone deck** — a deck filed under no cube, the default. It resolves its list
+against Scryfall only, and shows a "Standalone" chip where a filed deck shows its
+cubes.
+
+**Public / Private** — `is_public` on a cube or deck. Public: readable by anyone,
+signed out included. Private: a cube is readable by its members and admins; a deck
+by its owner, admins, and members of any cube it is filed under. New objects default
+to public; everything from before migration `0003` is private. See
+[DESIGN.md](DESIGN.md#visibility-model).
+
+**Pin** — a deck or cube a user chose to show on their profile, in their order: up
+to 15 of their own public decks and 3 public cubes they are a member of
+(`profile_pinned_decks`, `profile_pinned_cubes`). A pin that stops being valid is
+removed, never hidden.
+
+**Notification** — a `notifications` row: a system message in a user's inbox, with
+a `kind` (`pin_removed`, `deck_made_private`, `system`), a title, an optional body
+and link, and `read_at`. Distinct from an invite, which the inbox also shows.
+
+**Reserved username** — a name in `domain.ReservedUsernames` (mirrored in migration
+`0003`) that no user may take, compared case-insensitively, because profiles live
+at `/<username>` and such a name would shadow an app route (`admin`, `decks`,
+`inbox`, …).
+
 **Format** — `decklists.format`, the game format a deck was built for, lower-case.
 `cube` for every deck the app creates today.
 
 **Owner** — the user who created a cube (`cubes.owner_id`); administers it (edit list,
 sync, combos, invite, remove members). Distinct from a plain **member**.
 
-**Member** — a user in `cube_members` for a cube: who may *see* it (decks, analytics,
-cards). The read boundary. The owner is always also a member; everyone else gets in only by
-accepting an invite. Site admins bypass it.
+**Member** — a user in `cube_members` for a cube: who may file decks under it, and
+see it (decks, analytics, cards) while it is private. The owner is always also a
+member; everyone else gets in only by accepting an invite. Site admins bypass it.
 
 **Invite** — a `cube_invites` row inviting an existing user to join a cube. Owner/admin
-creates it (by username); the invitee accepts/declines from their dashboard. Accepting
-inserts the `cube_members` row. In-app only — there is no email.
+creates it (by username); the invitee accepts/declines in their inbox (`/inbox`).
+Accepting inserts the `cube_members` row. In-app only — there is no email.
 
-**Dashboard** — the logged-in root (`/`): the caller's cubes and pending invites. Has no
-cube tab bar (those tabs belong to a cube, at `/cube/[id]`).
+**Inbox** — `/inbox`: the caller's pending invites plus their notifications. The
+user dropdown badges the sum (`GET /me/inbox/unread`). `/invites` redirects here.
+
+**Dashboard** — the signed-in root (`/`): a profile link, the caller's latest 10
+decks and latest 5 cubes by last update, pending invites, and the new-cube form. Has
+no cube tab bar (those tabs belong to a cube, at `/cube/[id]`).
+
+**Profile** — a user's public page at `/<username>`: display name, bio, avatar,
+pronouns, location, social links, pins. Readable signed out. `/users/<username>`
+301s there.
+
+**Optional auth** — the `server.go` route tier for reads of cubes, decks, cards,
+analytics and profiles: no session required, and the handler applies the visibility
+rules itself.
 
 **Facet** — a slicing of `color_stats`. Four exist: `exact_identity` (the 0–31
 bitset), `single_color` (one color bit; decks *containing* it), `color_count`
@@ -160,7 +203,7 @@ printing the admin picked, which is what the previews under a deck render.
 `frontend/lib/deckQuery.ts`. Terms are ANDed, `-` negates one, a bare word searches
 the deck name. Its `FIELDS` table is the list of what a deck can be filtered by, and
 the panel's reference is generated from it. Any page can link into a filtered list
-with `/decks?q=…&sort=…&dir=…` (see `deckListHref`).
+with `/cube/<id>/decks?q=…&sort=…&dir=…` (see `deckListHref`).
 
 ## Deployment terms
 

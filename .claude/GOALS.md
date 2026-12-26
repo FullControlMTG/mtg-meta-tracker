@@ -2,12 +2,17 @@
 
 ## What the project does
 
-Tracks the metagame of one local MTG cube playgroup:
+**FullControlMTG Deckbuilder** manages the decks of one local MTG playgroup, with
+cubes as collections of those decks, and tracks each cube's metagame:
 
-- An admin registers a cube and pastes its card list. The list is resolved to
-  exact Scryfall printings and stored as the cube's pool.
-- Players upload decks built from that pool, and record games played / wins /
-  losses per deck.
+- Decks are the base unit. A user owns their decks, makes each public or private,
+  and files it under any cubes they are a member of — or none (a standalone deck).
+- Any user registers a cube and pastes its card list. The list is resolved to
+  exact Scryfall printings and stored as the cube's pool; a deck filed under the
+  cube must be buildable from it.
+- Cubes are public or private too. A private cube is members-only; members join by
+  invite.
+- Players record games played / wins / losses per deck.
 - The backend infers each deck's colors from the casting costs of its nonland
   cards, splitting off sub-threshold colors as splashes.
 - An admin can register named combos — sets of cards that play together — and
@@ -17,14 +22,16 @@ Tracks the metagame of one local MTG cube playgroup:
   color share over time, card popularity and record, card co-occurrence, and
   deck-level metrics.
 - The frontend renders those as a dashboard, plus browsable cube pools, deck
-  pages, card pages, and user profiles.
+  pages, card pages, an inbox, and public user profiles at `/<username>` with up
+  to 15 pinned decks and 3 pinned cubes.
 
 ## Who it is for
 
-One playgroup, self-hosted. Deployed at `cube.fullcontrolmtg.com` behind Traefik.
+One playgroup, self-hosted. Deployed at `decks.fullcontrolmtg.com` behind Traefik.
 
-Accounts are created by an admin; there is no public signup. Read endpoints accept
-an anonymous caller, so the site is publicly readable but only members can write.
+Accounts are created by an admin; there is no public signup. Profiles and public
+cubes and decks are readable signed out; private ones only by their owners and cube
+members, and every write needs an account.
 
 Scale is tens of decks and a handful of players. That figure drives design
 decisions throughout — see the non-goals below.
