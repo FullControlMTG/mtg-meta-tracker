@@ -104,8 +104,10 @@ func checkReimported(t *testing.T, dst *Store, report *ReimportReport) {
 		_ = rows.Scan(&u)
 		usernames = append(usernames, u)
 	}
-	if !reflect.DeepEqual(usernames, []string{"admin", "owner"}) {
-		t.Errorf("users after reimport = %v, want [admin owner]", usernames)
+	// The dump is upgraded through every migration before the copy, and 0003
+	// renames the reserved "admin" — so a restore keeps that rename too.
+	if !reflect.DeepEqual(usernames, []string{"admin-user", "owner"}) {
+		t.Errorf("users after reimport = %v, want [admin-user owner]", usernames)
 	}
 	var description *string
 	var slug string
@@ -177,5 +179,48 @@ func TestRestoreDumpFromPreMigrationSchema(t *testing.T) {
 	}
 	if scratch != 0 {
 		t.Errorf("%d scratch databases left behind", scratch)
+	}
+}
+
+// A reimport copies rows as they are. The cubes.updated_at triggers must not fire
+// during the copy — the decks, copied after their cube, would stamp it with the
+// restore time — and must be live again once the restore commits.
+func TestReimportKeepsCubeUpdatedAt(t *testing.T) {
+	ctx := context.Background()
+	src := testStore(t)
+	if _, err := src.pool.Exec(ctx, `
+		INSERT INTO users (username, display_name) VALUES ('owner', 'Owner');
+		INSERT INTO cubes (name) VALUES ('vintage');
+		INSERT INTO decklists (user_id, name, decklist_raw, tags)
+			SELECT u.id, 'Burn', '', ARRAY[c.deck_tag] FROM users u, cubes c;
+		UPDATE cubes SET updated_at = '2001-01-01Z';`); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	var schema string
+	if err := src.pool.QueryRow(ctx, `SELECT current_schema()`).Scan(&schema); err != nil {
+		t.Fatal(err)
+	}
+
+	dst := testStore(t)
+	if _, err := Reimport(ctx, src.pool, schema, dst.pool); err != nil {
+		t.Fatalf("reimport: %v", err)
+	}
+	var restored bool
+	if err := dst.pool.QueryRow(ctx, `SELECT updated_at = '2001-01-01Z' FROM cubes`).Scan(&restored); err != nil {
+		t.Fatal(err)
+	}
+	if !restored {
+		t.Error("reimport rewrote cubes.updated_at; want the dump's value")
+	}
+
+	if _, err := dst.pool.Exec(ctx, `UPDATE decklists SET updated_at = now()`); err != nil {
+		t.Fatal(err)
+	}
+	var bumped bool
+	if err := dst.pool.QueryRow(ctx, `SELECT updated_at > '2001-01-01Z' FROM cubes`).Scan(&bumped); err != nil {
+		t.Fatal(err)
+	}
+	if !bumped {
+		t.Error("a deck edit after the restore did not bump its cube; triggers left disabled")
 	}
 }

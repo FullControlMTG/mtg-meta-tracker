@@ -267,6 +267,16 @@ func copyTables(ctx context.Context, src *pgx.Conn, srcSchema string, srcCols ma
 		return nil, err
 	}
 
+	// A copy writes rows as the dump has them, so the schema's own triggers must not
+	// rewrite them on the way in: the deck rows, copied after the cubes, would
+	// otherwise stamp every restored cube's updated_at with the restore time.
+	// DISABLE TRIGGER USER leaves the foreign-key triggers on, so references are
+	// still checked. It is part of the restore transaction, so a failure part-way
+	// rolls it back with everything else.
+	if err := setUserTriggers(ctx, tx, schema, order, "DISABLE"); err != nil {
+		return nil, err
+	}
+
 	report := &ReimportReport{}
 	for _, table := range order {
 		tr := TableReport{Table: table}
@@ -305,6 +315,9 @@ func copyTables(ctx context.Context, src *pgx.Conn, srcSchema string, srcCols ma
 		}
 		report.Tables = append(report.Tables, tr)
 	}
+	if err := setUserTriggers(ctx, tx, schema, order, "ENABLE"); err != nil {
+		return nil, err
+	}
 
 	for table := range srcCols {
 		if _, ok := dstCols[table]; !ok && table != "schema_migrations" {
@@ -312,6 +325,18 @@ func copyTables(ctx context.Context, src *pgx.Conn, srcSchema string, srcCols ma
 		}
 	}
 	return report, nil
+}
+
+// setUserTriggers runs ALTER TABLE ... <action> TRIGGER USER on each table; action
+// is "DISABLE" or "ENABLE".
+func setUserTriggers(ctx context.Context, tx pgx.Tx, schema string, tables []string, action string) error {
+	for _, table := range tables {
+		if _, err := tx.Exec(ctx, "ALTER TABLE "+pgx.Identifier{schema, table}.Sanitize()+
+			" "+action+" TRIGGER USER"); err != nil {
+			return fmt.Errorf("%s triggers on %s: %w", strings.ToLower(action), table, err)
+		}
+	}
+	return nil
 }
 
 // copyTable moves rows as COPY text, which leaves type conversion to the server, so
