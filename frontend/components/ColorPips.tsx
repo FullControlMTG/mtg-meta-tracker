@@ -10,10 +10,14 @@ export function ColorPips({
   bits,
   splash = 0,
   showCode = false,
+  dense = false,
 }: {
   bits: number;
   splash?: number;
   showCode?: boolean;
+  // For a one-line table row: the pips never wrap, and the letter code drops on a
+  // phone (it stays on the deck's page) instead of falling under them.
+  dense?: boolean;
 }) {
   const cs = identityColors(bits);
   const ss = splash === 0 ? [] : identityColors(splash);
@@ -22,7 +26,12 @@ export function ColorPips({
     // pips instead of forcing the column wider than the card it sits in. The pips
     // themselves stay on one line — they are the identity, and half of WUBRG is a lie.
     <span
-      style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: 4 }}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        flexWrap: dense ? "nowrap" : "wrap",
+        gap: 4,
+      }}
     >
       <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
         {cs.map((c) => (
@@ -56,7 +65,10 @@ export function ColorPips({
         ))}
       </span>
       {showCode && (
-        <span style={{ fontSize: "0.85rem", fontVariantNumeric: "tabular-nums" }}>
+        <span
+          className={dense ? "hide-mobile" : undefined}
+          style={{ fontSize: "0.85rem", fontVariantNumeric: "tabular-nums" }}
+        >
           {cs.map((c) => c.code).join("")}
           {ss.length > 0 && (
             <span className="muted"> {identityString(splash).toLowerCase()}</span>

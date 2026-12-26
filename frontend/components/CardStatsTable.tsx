@@ -28,9 +28,6 @@ const COLUMNS: SortColumn<CardStat>[] = [
     key: "deck_count",
     label: "Decks",
     num: true,
-    // Dropped on a phone, where Incl. says the same as a share and the card's page
-    // shows the count. Its td below carries the same class.
-    className: "hide-mobile",
     descFirst: true,
     compare: (a, b) => a.deck_count - b.deck_count,
   },
@@ -113,7 +110,13 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
           <thead>
             <tr>
               {COLUMNS.map((col) => (
-                <SortHeader key={col.key} col={col} sort={sort} onSort={toggle} />
+                <SortHeader
+                  key={col.key}
+                  col={col}
+                  sort={sort}
+                  onSort={toggle}
+                  className={col.key === "deck_count" ? "hide-mobile" : undefined}
+                />
               ))}
             </tr>
           </thead>
@@ -143,6 +146,8 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
                     </span>
                   </Link>
                 </td>
+                {/* Dropped on a phone, header and cell alike: Incl. says the same as a
+                    share, and the card's page shows the count. */}
                 <td className="num hide-mobile">{c.deck_count}</td>
                 <td className="num">{pct(c.inclusion_rate, 0)}</td>
                 <td className="num">{pct(c.winrate)}</td>
