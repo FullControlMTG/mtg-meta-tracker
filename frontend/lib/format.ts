@@ -27,3 +27,21 @@ export function fmtDate(v: string | null | undefined): string {
   if (!month || !y || !d) return "—";
   return `${month} ${Number(d)}, ${y}`;
 }
+
+// How long ago a timestamp was, coarsely: "just now", "5m ago", "3h ago", "2d ago", and
+// past a month the calendar date. For "last updated" lines, where the exact minute is
+// noise. Client-rendered only: the answer depends on the clock, so a server render
+// would not rehydrate.
+export function relativeTime(v: string | null | undefined, now: number = Date.now()): string {
+  if (!v) return "—";
+  const t = Date.parse(v);
+  if (Number.isNaN(t)) return "—";
+  const mins = Math.floor((now - t) / 60_000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  return fmtDate(v);
+}

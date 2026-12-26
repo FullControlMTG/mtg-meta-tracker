@@ -1,20 +1,29 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  apiGetOptional,
+  getProfile,
+  listDecklists,
   type Decklist,
-  type DecklistListItem,
-  type PublicUser,
+  type Profile,
 } from "@/lib/api";
 import { COLORS, colorCount, identityString } from "@/lib/colors";
 import { UNDEFEATED_TERMS, deckListHref, quoteTerm } from "@/lib/deckQuery";
 import { num, pct } from "@/lib/format";
+import { cubePath } from "@/lib/cube";
+import { CollectionChips } from "@/components/CollectionChips";
 import { ColorPips } from "@/components/ColorPips";
 import { ColorWheelGrid } from "@/components/ColorWheelGrid";
 import { DeckTable } from "@/components/DeckTable";
+import { PinPicker } from "@/components/PinPicker";
+import { ProfileEditor } from "@/components/ProfileEditor";
+import { ProfileHeader } from "@/components/ProfileHeader";
 import { RadarChart, type RadarAxis } from "@/components/RadarChart";
+import { RoleBadge } from "@/components/RoleBadge";
 import { StatTile } from "@/components/StatTile";
 
-export const revalidate = 3600;
+// No ISR: the profile is per-viewer (is_self, and which pinned items they can read),
+// and an owner's edit has to show on the refresh right after it.
+export const dynamic = "force-dynamic";
 
 // One player's meta, computed here from their own decklists rather than from the
 // analytics snapshots: those are per-cube aggregates over everybody, and a player
@@ -75,9 +84,9 @@ function combos(decks: Decklist[]): Combo[] {
   return [...by.values()].sort((a, b) => b.decks - a.decks || b.games - a.games);
 }
 
-// A player's decks are cube-scoped now, so the profile shows them within one cube —
-// the ?cube= it was linked from (a deck's "by X", a cube's member list). Without a cube
-// the page is just the profile header; there is no cross-cube deck view.
+// The public profile: header, pinned decks and cubes, then the player's stats within
+// one cube — the ?cube= it was linked from (a deck's "by X", a cube's member list).
+// Without a cube the stats section is just a hint; there is no cross-cube stats view.
 export default async function UserPage({
   params,
   searchParams,
@@ -85,13 +94,12 @@ export default async function UserPage({
   params: { username: string };
   searchParams: { cube?: string };
 }) {
-  const user = await apiGetOptional<PublicUser>(`/users/${params.username}`, 3600);
-  if (!user) notFound();
+  const profile = await getProfile(params.username);
+  if (!profile) notFound();
+  const { user } = profile;
 
   const cubeId = searchParams.cube;
-  const items = cubeId
-    ? (await apiGetOptional<DecklistListItem[]>(`/decklists?cube=${cubeId}&user=${user.id}`, 3600)) ?? []
-    : [];
+  const items = cubeId ? ((await listDecklists({ cube: cubeId, user: user.id })) ?? []) : [];
   const decks = items.map((i) => i.decklist);
 
   const games = decks.reduce((n, d) => n + d.games_played, 0);
@@ -107,16 +115,19 @@ export default async function UserPage({
 
   return (
     <main className="container">
-      <h1>{user.display_name}</h1>
-      <p className="muted">
-        @{user.username}
-        {user.role === "admin" && (
-          <span className="pill" style={{ marginLeft: 8 }}>
-            admin
-          </span>
-        )}
-      </p>
-      {user.bio && <p>{user.bio}</p>}
+      <ProfileHeader
+        profile={profile}
+        actions={
+          profile.is_self && (
+            <>
+              <ProfileEditor profile={profile} />
+              <PinPicker profile={profile} />
+            </>
+          )
+        }
+      />
+      <PinnedDecks profile={profile} />
+      <PinnedCubes profile={profile} />
 
       {!cubeId ? (
         <p className="muted" style={{ marginTop: "1.5rem" }}>
@@ -238,11 +249,96 @@ export default async function UserPage({
           {/* No syncUrl: this page's address is the player, not a deck query. */}
           <DeckTable
             decks={items}
-            cubeId={cubeId}
             heading={<h2 style={{ marginTop: "1.5rem" }}>Decklists</h2>}
           />
         </>
       )}
     </main>
+  );
+}
+
+// A visitor sees nothing for an empty pin section; the owner gets a nudge instead,
+// since an empty profile is otherwise indistinguishable from a broken one.
+function PinnedDecks({ profile }: { profile: Profile }) {
+  const pins = profile.pinned_decks;
+  if (pins.length === 0 && !profile.is_self) return null;
+  return (
+    <section style={{ marginTop: "1.5rem" }}>
+      <h2>Pinned decks</h2>
+      {pins.length === 0 ? (
+        <p className="empty-prompt">
+          No pinned decks yet. Use Edit pins to show up to 15 of your public decks.
+        </p>
+      ) : (
+        <div
+          className="grid"
+          style={{ gap: "0.6rem", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}
+        >
+          {pins.map(({ decklist: d, collections }) => (
+            <div key={d.id} className="card" style={{ padding: "0.7rem 0.85rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <ColorPips bits={d.color_identity} />
+                <Link
+                  href={`/decks/${d.id}`}
+                  style={{
+                    fontWeight: 600,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {d.name}
+                </Link>
+              </div>
+              <div style={{ marginTop: "0.4rem" }}>
+                <CollectionChips collections={collections} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PinnedCubes({ profile }: { profile: Profile }) {
+  const pins = profile.pinned_cubes;
+  if (pins.length === 0 && !profile.is_self) return null;
+  return (
+    <section style={{ marginTop: "1.5rem" }}>
+      <h2>Pinned cubes</h2>
+      {pins.length === 0 ? (
+        <p className="empty-prompt">
+          No pinned cubes yet. Use Edit pins to show up to 3 public cubes you belong to.
+        </p>
+      ) : (
+        <div
+          className="grid"
+          style={{ gap: "0.6rem", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}
+        >
+          {pins.map(({ cube, role, deck_count }) => (
+            <div key={cube.id} className="card" style={{ padding: "0.7rem 0.85rem" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <Link
+                  href={cubePath(cube.id)}
+                  style={{
+                    fontWeight: 600,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {cube.name}
+                </Link>
+                <RoleBadge role={role} />
+              </div>
+              <p className="muted" style={{ margin: "0.4rem 0 0", fontSize: "0.85rem" }}>
+                {deck_count} {deck_count === 1 ? "deck" : "decks"}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
