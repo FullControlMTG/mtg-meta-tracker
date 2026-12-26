@@ -134,12 +134,15 @@ export default async function CardPage({ params }: { params: { id: string; slug:
                   <thead>
                     <tr>
                       <th>Card</th>
+                      {/* Short labels, as in CardStatsTable: a dense header doesn't wrap,
+                          so the long ones pushed the table past a phone's width. The
+                          hints keep the full meaning. */}
                       <th className="num">
-                        Shared decks
+                        Shared
                         <InfoHint text="Number of decks sharing both cards." />
                       </th>
                       <th className="num">
-                        Winrate together
+                        WR
                         <InfoHint text="Winrate when played in the same deck." />
                       </th>
                     </tr>
