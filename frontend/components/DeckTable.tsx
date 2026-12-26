@@ -255,20 +255,34 @@ export function DeckTable({
                 return (
                 <tr key={d.id}>
                   <td className="cell-truncate cell-fill" title={d.name}>
-                    <Link href={`/decks/${d.id}`}>{d.name}</Link>
-                    {showPrivacy && !d.is_public && (
-                      <span style={{ marginLeft: 6 }}>
-                        <PrivacyBadge isPublic={false} />
-                      </span>
-                    )}
-                    {showOwner && item.user && (
-                      <span
-                        className="muted hide-mobile"
-                        style={{ marginLeft: 6, fontSize: "0.85rem" }}
+                    {/* Only the name and owner truncate; an ellipsis on the cell itself
+                        would cut off the private badge with a long name. */}
+                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                      <Link
+                        href={`/decks/${d.id}`}
+                        style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
                       >
-                        {item.user.display_name}
-                      </span>
-                    )}
+                        {d.name}
+                      </Link>
+                      {showPrivacy && !d.is_public && (
+                        <span style={{ flexShrink: 0 }}>
+                          <PrivacyBadge isPublic={false} />
+                        </span>
+                      )}
+                      {showOwner && item.user && (
+                        <span
+                          className="muted hide-mobile"
+                          style={{
+                            minWidth: 0,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            fontSize: "0.85rem",
+                          }}
+                        >
+                          {item.user.display_name}
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <ColorPips bits={d.color_identity} splash={d.splash_colors} showCode dense />

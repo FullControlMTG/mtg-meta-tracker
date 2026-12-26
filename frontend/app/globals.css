@@ -1477,12 +1477,8 @@ table.table-dense td.cell-fill {
   .show-mobile {
     display: inline-flex;
   }
-  /* Every dense table has one truncating name cell; on a phone it takes whatever the
-     other columns leave, as .cell-fill does, rather than a fixed cap that overflowed
-     the card stats table by a few pixels at 375px. */
-  table.table-dense td.cell-truncate {
-    max-width: 0;
-    width: 100%;
+  td.cell-truncate {
+    max-width: 8rem;
   }
 
   /* A long display name is one unbreakable word as far as the layout is concerned,
@@ -1567,7 +1563,8 @@ table.table-dense td.cell-fill {
     inset: -10px -6px;
   }
   .invite-banner-close,
-  .modal-close {
+  .modal-close,
+  .mark-read {
     min-width: 2rem;
     min-height: 2rem;
   }
@@ -1575,6 +1572,10 @@ table.table-dense td.cell-fill {
   button.button,
   .ghost-button {
     min-height: 2rem;
+  }
+  .mark-read {
+    justify-content: center;
+    padding-inline: 0;
   }
   label:has(> input[type="checkbox"]) {
     min-height: 2rem;

@@ -124,15 +124,21 @@ export function NotificationList() {
                 </div>
                 {isUnread && (
                   <span className="row-meta">
+                    {/* Icon-only on a phone, where the label squeezed the title. */}
                     <button
                       type="button"
-                      className="ghost-button"
+                      className="ghost-button mark-read"
+                      aria-label="Mark read"
+                      title="Mark read"
                       onClick={(e) => {
                         e.stopPropagation();
                         void markRead(n);
                       }}
                     >
-                      Mark read
+                      <span className="hide-mobile">Mark read</span>
+                      <span className="show-mobile" aria-hidden="true">
+                        ✓
+                      </span>
                     </button>
                   </span>
                 )}
