@@ -8,10 +8,14 @@ export function SortHeader<T>({
   col,
   sort,
   onSort,
+  className,
 }: {
   col: SortColumn<T>;
   sort: Sort | null;
   onSort: (key: string) => void;
+  // Extra classes for the th, such as .hide-mobile, which must match the column's td
+  // so headings and cells stay aligned.
+  className?: string;
 }) {
   const active = sort?.key === col.key;
   // Idle, the caret previews the direction a first click would give (see .sort-caret).
@@ -19,7 +23,7 @@ export function SortHeader<T>({
   return (
     <th
       scope="col"
-      className={[col.num ? "num" : "", "sortable", active ? "active" : ""]
+      className={[col.num ? "num" : "", "sortable", active ? "active" : "", className]
         .filter(Boolean)
         .join(" ")}
       aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}
