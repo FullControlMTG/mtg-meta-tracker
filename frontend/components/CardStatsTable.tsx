@@ -29,7 +29,7 @@ const COLUMNS: SortColumn<CardStat>[] = [
     label: "Decks",
     num: true,
     // Dropped on a phone, where Incl. says the same as a share and the card's page
-    // shows the count. Sorting by it still works on a wider screen.
+    // shows the count. Its td below carries the same class.
     className: "hide-mobile",
     descFirst: true,
     compare: (a, b) => a.deck_count - b.deck_count,

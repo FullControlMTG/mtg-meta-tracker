@@ -19,8 +19,8 @@ export interface SortColumn<T> {
   label: string;
   num?: boolean; // a right-aligned numeric column
   hint?: string; // an InfoHint (i) beside the label
-  // Extra classes for the column's th. Set on the column, not the header, so its cells
-  // can read the same value — `hide-mobile` must drop both or the columns misalign.
+  // Extra classes for the column's th. The table writes its own cells, so a class like
+  // `hide-mobile` must be repeated on each td too, or the columns misalign.
   className?: string;
 
   // Always written ascending — "worst"/"first" to "best"/"last". A descending sort negates
