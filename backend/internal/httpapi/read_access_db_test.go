@@ -366,7 +366,8 @@ type inferResult struct {
 
 // infer-colors exposes nothing stored, so it has no object check (PWS-140 D15/D16): a
 // readable cube's pool resolves first; an unreadable cube is treated as no cube —
-// Scryfall only, combos [] — rather than 404ing. Signed out is still 401 (tier).
+// Scryfall only — rather than 404ing. Signed out is still 401 (tier). It carries no
+// combos field at all: combos are stored, so only infer-combos may expose them.
 func TestInferColorsHasNoObjectCheck(t *testing.T) {
 	f := newReadFixture(t)
 	f.comboOnIsland()
@@ -374,7 +375,7 @@ func TestInferColorsHasNoObjectCheck(t *testing.T) {
 	for _, tc := range []struct {
 		viewer, cube string
 		want         int
-		pool         bool // resolved from the cube's pool, with its combo
+		pool         bool // resolved from the cube's pool
 	}{
 		{"", "", http.StatusUnauthorized, false},
 		{"", pub, http.StatusUnauthorized, false},
@@ -396,16 +397,23 @@ func TestInferColorsHasNoObjectCheck(t *testing.T) {
 			continue
 		}
 		var got inferResult
+		var fields map[string]json.RawMessage
 		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 			t.Fatal(err)
 		}
+		if err := json.Unmarshal(w.Body.Bytes(), &fields); err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := fields["combos"]; ok {
+			t.Errorf("%q cube %q: response carries combos: %s", tc.viewer, tc.cube, w.Body)
+		}
 		if tc.pool {
-			if len(got.Resolved) != 1 || calls.Load() != 0 || len(got.Combos) != 1 {
-				t.Errorf("%q cube %q: want a pool resolution with its combo, got %+v (%d Scryfall calls)",
+			if len(got.Resolved) != 1 || calls.Load() != 0 {
+				t.Errorf("%q cube %q: want a pool resolution, got %+v (%d Scryfall calls)",
 					tc.viewer, tc.cube, got, calls.Load())
 			}
-		} else if len(got.Resolved) != 0 || calls.Load() == 0 || got.Combos == nil || len(got.Combos) != 0 {
-			t.Errorf("%q cube %q: want Scryfall-only and combos [], got %s (%d Scryfall calls)",
+		} else if len(got.Resolved) != 0 || calls.Load() == 0 {
+			t.Errorf("%q cube %q: want Scryfall-only, got %s (%d Scryfall calls)",
 				tc.viewer, tc.cube, w.Body, calls.Load())
 		}
 	}

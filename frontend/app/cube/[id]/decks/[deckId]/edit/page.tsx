@@ -5,13 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   apiGetOptional,
-  apiPost,
   apiPatch,
   apiDelete,
   type CubeView,
   type DecklistDetail,
   type PublicUser,
-  type InferResult,
+  inferColors,
+  inferCombos,
+  type Combo,
+  type InferColorsResult,
 } from "@/lib/api";
 import { cubePath } from "@/lib/cube";
 import { ARCHETYPES, STATUSES } from "@/lib/decklist";
@@ -36,7 +38,8 @@ export default function EditDeckPage({ params }: { params: { id: string; deckId:
   const [members, setMembers] = useState<PublicUser[]>([]);
   const [canAssign, setCanAssign] = useState(false);
   const [userId, setUserId] = useState("");
-  const [infer, setInfer] = useState<InferResult | null>(null);
+  const [infer, setInfer] = useState<InferColorsResult | null>(null);
+  const [combos, setCombos] = useState<Combo[]>([]);
   const [deckErr, setDeckErr] = useState<string | null>(null);
   const [deckBusy, setDeckBusy] = useState(false);
   const [deckMsg, setDeckMsg] = useState<string | null>(null);
@@ -89,8 +92,20 @@ export default function EditDeckPage({ params }: { params: { id: string; deckId:
     }
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      apiPost<InferResult>("/decklists/infer-colors", { cube_id: cubeId, decklist_raw: raw })
-        .then(setInfer)
+      const req = { cube_id: cubeId, decklist_raw: raw };
+      // The combo preview is best-effort: a cube the caller can't read (404), a
+      // backend without combos (501), or any other failure shows no combos rather
+      // than hiding the colors.
+      Promise.all([
+        inferColors(req),
+        inferCombos(req)
+          .then((r) => r.combos ?? [])
+          .catch(() => [] as Combo[]),
+      ])
+        .then(([colors, cs]) => {
+          setInfer(colors);
+          setCombos(cs);
+        })
         .catch(() => setInfer(null));
     }, 400);
     return () => clearTimeout(timer.current);
@@ -240,9 +255,9 @@ export default function EditDeckPage({ params }: { params: { id: string; deckId:
                 )}
               </span>
             </div>
-            {infer.combos?.length > 0 && (
+            {combos.length > 0 && (
               <p className="muted" style={{ margin: "0.5rem 0 0", fontSize: "0.85rem" }}>
-                Combos: {infer.combos.map((c) => c.name).join(", ")}
+                Combos: {combos.map((c) => c.name).join(", ")}
               </p>
             )}
           </div>

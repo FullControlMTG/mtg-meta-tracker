@@ -516,16 +516,28 @@ export interface CardDetail {
   decks: DeckBrief[];
 }
 
-export interface InferResult {
+export interface InferColorsResult {
   color_identity: number;
   color_string: string;
   splash_colors: number;
   splash_string: string;
   resolved: string[] | null;
   unresolved: string[] | null;
-  // Combos the list assembles as typed — the same match the saved deck reports.
+}
+
+// Combos the list assembles as typed — the same match the saved deck reports.
+export interface InferCombosResult {
   combos: Combo[];
 }
+
+// inferColors exposes nothing stored, so any signed-in caller may use it; a cube_id
+// the caller can read resolves against that cube's pool first.
+export const inferColors = (req: { decklist_raw: string; cube_id?: string }) =>
+  apiPost<InferColorsResult>("/decklists/infer-colors", req);
+
+// inferCombos takes the cube read rule: a cube the caller can't read is a 404.
+export const inferCombos = (req: { cube_id: string; decklist_raw: string }) =>
+  apiPost<InferCombosResult>("/decklists/infer-combos", req);
 
 // --- profiles, inbox, visibility (parent contract §C5) ---
 
