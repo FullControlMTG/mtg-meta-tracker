@@ -270,32 +270,19 @@ function PinnedDecks({ profile }: { profile: Profile }) {
           No pinned decks yet. Use Edit pins to show up to 15 of your public decks.
         </p>
       ) : (
-        <div
-          className="grid"
-          style={{ gap: "0.6rem", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}
-        >
+        <ul className="row-list">
           {pins.map(({ decklist: d, collections }) => (
-            <div key={d.id} className="card" style={{ padding: "0.7rem 0.85rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <li key={d.id} className="row">
+              <Link href={`/decks/${d.id}`} className="row-title" title={d.name}>
+                {d.name}
+              </Link>
+              <span className="row-meta">
                 <ColorPips bits={d.color_identity} />
-                <Link
-                  href={`/decks/${d.id}`}
-                  style={{
-                    fontWeight: 600,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {d.name}
-                </Link>
-              </div>
-              <div style={{ marginTop: "0.4rem" }}>
-                <CollectionChips collections={collections} />
-              </div>
-            </div>
+                <CollectionChips collections={collections} max={2} mobileMax={1} />
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );
@@ -312,32 +299,21 @@ function PinnedCubes({ profile }: { profile: Profile }) {
           No pinned cubes yet. Use Edit pins to show up to 3 public cubes you belong to.
         </p>
       ) : (
-        <div
-          className="grid"
-          style={{ gap: "0.6rem", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}
-        >
+        <ul className="row-list">
           {pins.map(({ cube, role, deck_count }) => (
-            <div key={cube.id} className="card" style={{ padding: "0.7rem 0.85rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <Link
-                  href={cubePath(cube.id)}
-                  style={{
-                    fontWeight: 600,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {cube.name}
-                </Link>
+            <li key={cube.id} className="row">
+              <Link href={cubePath(cube.id)} className="row-title" title={cube.name}>
+                {cube.name}
+              </Link>
+              <span className="row-meta">
                 <RoleBadge role={role} />
-              </div>
-              <p className="muted" style={{ margin: "0.4rem 0 0", fontSize: "0.85rem" }}>
+              </span>
+              <span className="row-aside">
                 {deck_count} {deck_count === 1 ? "deck" : "decks"}
-              </p>
-            </div>
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </section>
   );
