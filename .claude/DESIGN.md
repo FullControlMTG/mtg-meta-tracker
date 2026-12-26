@@ -408,6 +408,10 @@ badge from `/me/inbox/unread`), Settings, Admin (admins only), Sign out.
   with live color inference, a collection multi-select (`CollectionPicker`, the cubes
   the caller is a member of), a Public checkbox, and inline rendering of the 409/422
   filing errors (`ConflictNotice`). The cube-scoped new/edit routes redirect here.
+- `/collections/new[?type=<key>]` — the create-collection form (`CollectionForm`): a
+  Type select fed by `COLLECTION_TYPES` in `lib/collections.ts` (Cube only; an unknown
+  `type` falls back to it), name, invites when the type takes them, a Public checkbox.
+  Creating a cube sends the invites and lands on its Manage page. *(client)*
 - `/cube/[id]` — the cube **overview** (color charts, the color trend, card table,
   headline `meta_snapshot` numbers). *(ISR 3600)*
 - `/cube/[id]/cards` + `/cube/[id]/cards/[slug]` — the pool (card-fan engine), and per-
