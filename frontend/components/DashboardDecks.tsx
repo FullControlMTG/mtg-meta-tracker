@@ -45,7 +45,10 @@ export function DashboardDecks({
             {item.decklist.name}
           </Link>
           <span className="row-meta">
-            <ColorPips bits={item.decklist.color_identity} splash={item.decklist.splash_colors} />
+            <ColorPips
+              bits={item.decklist.color_identity}
+              splash={item.decklist.splash_colors}
+            />
             <CollectionChips collections={item.collections} max={2} mobileMax={1} />
             {!item.decklist.is_public && <PrivacyBadge isPublic={false} />}
           </span>
