@@ -106,7 +106,7 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
       </div>
 
       <div style={{ overflowX: "auto" }}>
-        <table>
+        <table className="table-dense">
           <thead>
             <tr>
               {COLUMNS.map((col) => (
@@ -117,11 +117,13 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
           <tbody>
             {rows.map((c) => (
               <tr key={c.card_id} className="stat-row" {...rowHover(c)}>
-                <td>
+                <td className="cell-truncate" title={c.name}>
+                  {/* A block-level flex, so the name — the only part that shrinks — has
+                      the cell's width to ellipsize against; the pips never truncate. */}
                   <Link
                     href={`/cube/${cubeId}/cards/${c.slug}`}
                     style={{
-                      display: "inline-flex",
+                      display: "flex",
                       alignItems: "center",
                       gap: 6,
                       color: "var(--text)",
@@ -133,7 +135,9 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
                     onBlur={() => setPreview(null)}
                   >
                     <ColorPips bits={c.color_identity} />
-                    {c.name}
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                      {c.name}
+                    </span>
                   </Link>
                 </td>
                 <td className="num">{c.deck_count}</td>

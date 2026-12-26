@@ -130,7 +130,7 @@ export default async function CardPage({ params }: { params: { id: string; slug:
               <p className="muted">No co-occurring cards yet (needs ≥2 shared decks).</p>
             ) : (
               <div style={{ overflowX: "auto" }}>
-                <table>
+                <table className="table-dense">
                   <thead>
                     <tr>
                       <th>Card</th>
@@ -147,13 +147,16 @@ export default async function CardPage({ params }: { params: { id: string; slug:
                   <tbody>
                     {pairs.map((p) => (
                       <tr key={p.card_b_id}>
-                        <td>
+                        <td className="cell-truncate" title={p.name}>
+                          {/* Block-level flex: see CardStatsTable, the same cell. */}
                           <Link
                             href={cubePath(cubeId, `/cards/${p.slug}`)}
-                            style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--text)" }}
+                            style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--text)" }}
                           >
                             <ColorPips bits={p.color_identity} />
-                            {p.name}
+                            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                              {p.name}
+                            </span>
                           </Link>
                         </td>
                         <td className="num">{p.co_count}</td>
@@ -172,7 +175,7 @@ export default async function CardPage({ params }: { params: { id: string; slug:
         <section className="card" style={{ marginTop: "1.5rem" }}>
           <h2>Decks playing this card</h2>
           <div style={{ overflowX: "auto" }}>
-            <table>
+            <table className="table-dense">
               <thead>
                 <tr>
                   <th>Deck</th>
@@ -185,7 +188,10 @@ export default async function CardPage({ params }: { params: { id: string; slug:
               <tbody>
                 {decks.map((d) => (
                   <tr key={d.id}>
-                    <td>
+                    <td
+                      className="cell-truncate"
+                      title={d.owner ? `${d.name} · ${d.owner}` : d.name}
+                    >
                       <Link href={cubePath(cubeId, `/decks/${d.id}`)}>{d.name}</Link>
                       {d.owner && <span className="muted"> · {d.owner}</span>}
                     </td>
