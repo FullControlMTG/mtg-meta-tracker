@@ -104,10 +104,11 @@ func checkReimported(t *testing.T, dst *Store, report *ReimportReport) {
 		_ = rows.Scan(&u)
 		usernames = append(usernames, u)
 	}
-	// The dump is upgraded through every migration before the copy, and 0003
-	// renames the reserved "admin" — so a restore keeps that rename too.
-	if !reflect.DeepEqual(usernames, []string{"admin-user", "owner"}) {
-		t.Errorf("users after reimport = %v, want [admin-user owner]", usernames)
+	// The dump is upgraded through every migration before the copy: 0003 renames
+	// the reserved "admin" to admin-user and 0004 renames that admin account to
+	// administrator — so a restore keeps both renames.
+	if !reflect.DeepEqual(usernames, []string{"administrator", "owner"}) {
+		t.Errorf("users after reimport = %v, want [administrator owner]", usernames)
 	}
 	var description *string
 	var slug string
