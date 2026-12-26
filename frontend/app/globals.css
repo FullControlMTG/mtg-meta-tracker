@@ -1326,6 +1326,78 @@ a.chip:hover {
   text-decoration: underline;
 }
 
+/* --- compact lists ---
+   Every list in the app is one line per item. A row never wraps: the title is the one
+   thing allowed to shrink, and it gives way with an ellipsis rather than pushing the
+   pips and chips onto a second line. Truncation is CSS-only, so the DOM keeps the full
+   text for screen readers and copy-paste; whatever may truncate also carries a `title`
+   for the hover reveal, and since touch devices never show that, every row links to an
+   item page that shows it in full. */
+.row-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+  min-height: 2rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.row-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+}
+.row-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.row-aside {
+  margin-left: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+/* The same one-line rule for sortable tables, which stay tables because sorting is the
+   feature. Separate from .table-compact, which is about fitting a chart card's width. */
+table.table-dense th,
+table.table-dense td {
+  padding: 0.35rem 0.5rem;
+  white-space: nowrap;
+}
+td.cell-truncate {
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The "+N" that stands in for collection chips past a list's limit. Not a link: the
+   names it hides are in its title and aria-label, and on the deck's own page. */
+.chip-more {
+  color: var(--muted);
+  cursor: default;
+}
+
+/* The desktop half of a mobile-only element; the 640px block turns it back on. It
+   comes back as inline-flex, what every chip and badge uses — anything else that
+   needs it wants its own rule. */
+.show-mobile {
+  display: none;
+}
+
 /* --- mobile ---
    The app's one width breakpoint. Everything above is written for a desktop; this is the
    whole of what a phone changes. Keep it that way — a second number to remember is a
@@ -1384,5 +1456,18 @@ a.chip:hover {
 
   h1 {
     font-size: 1.6rem;
+  }
+
+  /* What a phone drops to keep a row on one line. A plain display: none on purpose,
+     not a visually-hidden trick: assistive tech should get what the screen shows, and
+     whatever is dropped here stays reachable on the item's own page. */
+  .hide-mobile {
+    display: none;
+  }
+  .show-mobile {
+    display: inline-flex;
+  }
+  td.cell-truncate {
+    max-width: 10rem;
   }
 }

@@ -185,6 +185,11 @@ carry a `Co-Authored-By:` trailer.
 - Frontend components are flat in `frontend/components/`, PascalCase, named
   exports.
 - One mobile breakpoint: `max-width: 640px`, at the bottom of `globals.css`.
+- Lists are one line per item: `.row-list`/`.row` (with `.row-title`, `.row-meta`,
+  `.row-aside`) for lists, `table.table-dense` with `td.cell-truncate` for sortable
+  tables. Truncation is CSS-only, anything that truncates carries `title`, and a
+  phone drops things only with `.hide-mobile` when they stay reachable on the item's
+  page. `CollectionChips` takes `max`/`mobileMax` to collapse extras into a `+N`.
 
 ## Constraints that break things silently
 
