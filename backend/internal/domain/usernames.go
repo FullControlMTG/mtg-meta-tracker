@@ -4,12 +4,12 @@ import "strings"
 
 // ReservedUsernames are the names a user may not take, because a profile lives at
 // /<username> and these are already app routes or static files there (PWS-140 D5).
-// Migration 0003 renamed any existing account holding one; keep the two lists in
-// step.
+// Migrations 0003 and 0005 renamed any existing account holding one; a new name
+// needs a migration that renames its holder, the way 0005 does for collections.
 var ReservedUsernames = []string{
-	"admin", "api", "cube", "cubes", "deck", "decks", "decklists", "inbox", "invites",
-	"login", "logout", "settings", "users", "profile", "_next", "static", "public",
-	"favicon.ico", "icon.png", "logo.png", "robots.txt",
+	"admin", "api", "collections", "cube", "cubes", "deck", "decks", "decklists", "inbox",
+	"invites", "login", "logout", "settings", "users", "profile", "_next", "static",
+	"public", "favicon.ico", "icon.png", "logo.png", "robots.txt",
 }
 
 var reservedUsernames = func() map[string]bool {

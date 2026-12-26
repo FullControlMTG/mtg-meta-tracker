@@ -110,10 +110,10 @@ removed, never hidden.
 a `kind` (`pin_removed`, `deck_made_private`, `system`), a title, an optional body
 and link, and `read_at`. Distinct from an invite, which the inbox also shows.
 
-**Reserved username** — a name in `domain.ReservedUsernames` (mirrored in migration
-`0003`) that no user may take, compared case-insensitively, because profiles live
-at `/<username>` and such a name would shadow an app route (`admin`, `decks`,
-`inbox`, …).
+**Reserved username** — a name in `domain.ReservedUsernames` (whose existing
+holders migrations `0003` and `0005` renamed) that no user may take, compared
+case-insensitively, because profiles live at `/<username>` and such a name would
+shadow an app route (`admin`, `collections`, `decks`, `inbox`, …).
 
 **Format** — `decklists.format`, the game format a deck was built for, lower-case.
 `cube` for every deck the app creates today.
