@@ -365,6 +365,8 @@ the cube's tab bar (Overview / Cards / Decks / Manage) is on the cube *layout*
   profile. The owner edits it in place (`ProfileEditor`, `PinPicker`). Dynamic, not ISR:
   the response is per-viewer. `/users/:username[/*]` 301s here, query string kept; the
   names a user can't take because of this live in `domain.ReservedUsernames`.
+- `/inbox` — the caller's pending cube invites (accept/decline), then system messages
+  (newest first, mark read / mark all read). `/invites` redirects here. *(client)*
 - `/login`, `/settings` (change password), `/admin/users` (site admin: create users,
   reset passwords).
 
