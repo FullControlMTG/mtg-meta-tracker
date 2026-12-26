@@ -181,7 +181,7 @@ function PinSection({
       {options.length === 0 && pinned.length === 0 && (
         <p className="empty-prompt">Nothing to pin yet.</p>
       )}
-      <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+      <ul className="row-list">
         {pinned.map((o, i) => (
           <Row
             key={o.id}
@@ -237,15 +237,9 @@ function Row({
   children?: React.ReactNode;
 }) {
   return (
-    <li
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "0.5rem",
-        padding: "0.3rem 0",
-        borderBottom: "1px solid var(--border)",
-      }}
-    >
+    <li className="row">
+      {/* The badge and the private note stay inside the label so they toggle too; the
+          up/down buttons stay outside it so pressing one never flips the checkbox. */}
       <label
         style={{
           display: "flex",
@@ -266,17 +260,27 @@ function Row({
           onChange={onToggle}
           style={{ width: "auto" }}
         />
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        <span className="row-title" title={option.name}>
           {option.name}
         </span>
-        {option.role && <RoleBadge role={option.role} />}
-        {!option.isPublic && (
-          <span className="muted" style={{ fontSize: "0.78rem", whiteSpace: "nowrap" }}>
-            Private — make it public to pin
+        {(option.role || !option.isPublic) && (
+          <span className="row-meta">
+            {option.role && <RoleBadge role={option.role} />}
+            {!option.isPublic && (
+              // A phone keeps just "Private": the full note would squeeze the name to
+              // nothing, and the deck's own page is where it gets made public.
+              <span
+                className="muted"
+                style={{ fontSize: "0.78rem" }}
+                title="Private — make it public to pin"
+              >
+                Private<span className="hide-mobile"> — make it public to pin</span>
+              </span>
+            )}
           </span>
         )}
       </label>
-      {children}
+      {children && <span className="row-meta">{children}</span>}
     </li>
   );
 }
