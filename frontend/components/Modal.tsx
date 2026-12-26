@@ -23,10 +23,15 @@ export function Modal({
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  // Read through a ref so the effect below depends on `open` alone. Callers pass an
+  // inline onClose, and re-running the effect on every parent render would pull focus
+  // out of whatever field inside the dialog the user is typing in.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onCloseRef.current();
     document.addEventListener("keydown", onKey);
     // Move focus in, so a keyboard user's next Tab lands inside the dialog rather than
     // behind it, and put it back where it was on close.
@@ -36,7 +41,7 @@ export function Modal({
       document.removeEventListener("keydown", onKey);
       prev?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (
