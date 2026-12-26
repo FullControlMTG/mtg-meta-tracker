@@ -108,6 +108,21 @@ Every deploy of `main` takes a `pg_dump -Fc` before Teardown; `server restore`
 and the admin restore API flash any dump into the latest schema. The Jenkins
 Integration Tests stage runs the DB tests against a throwaway Postgres.
 
+**Decklist-centric redesign (PWS-140, PRs #14–#28).** Migration
+`0003_profiles_privacy` added `is_public` to cubes and decks (existing rows private,
+new ones public), a trigger-maintained `cubes.updated_at`, `user_profiles`, the two
+pin tables, `notifications`, and renamed users holding a reserved name. The backend
+gained the Optional-auth route tier with the visibility read rules, object-scoped
+read checks (`route_objects_test.go`), the `infer-colors`/`infer-combos` split,
+standalone decks filed by `collection_ids` with the pool subset check, deck and cube
+visibility writes with the private-cube cascade, the notifications API, and public
+profiles with pins. The frontend was rebranded "FullControlMTG Deckbuilder" with an
+icon-only header and a user dropdown holding every per-user link (Admin included);
+it gained the dashboard, `/<username>` profiles, `/<username>/decks|cubes`,
+first-party `/decks/<id>` pages and forms, the cube visibility panel, and `/inbox`.
+Old routes redirect: `/users/<name>` → `/<name>`, `/invites` → `/inbox`,
+`/cube/<id>/decks/<deck>` → `/decks/<deck>`.
+
 ## Known limitations and tech debt
 
 **Per-deck records are the ceiling on analytics.** A card inherits its deck's
@@ -117,8 +132,10 @@ root cause behind the removed statistics and the top roadmap item.
 **Database tests cover only the critical paths.** They need a Postgres and skip
 unless `TEST_DATABASE_URL` is set, so `make test` still requires none; `make
 test-db` and the Jenkins Integration Tests stage set it. They cover migrations, the
-cube access boundary (`store/membership_db_test.go`), and decklist create → record →
-analytics run (`analytics/engine_db_test.go`). Most other SQL — combos, card
+cube access boundary (`store/membership_db_test.go`), decklist create → record →
+analytics run (`analytics/engine_db_test.go`), and the PWS-140 rules: read access,
+deck filing and the pool check, visibility and the cascade, notifications, profiles
+and pins, and the `0003` triggers. Most other SQL — combos, card
 lookups, cube sync, the analytics read views — is still only exercised by hand.
 HTTP handlers beyond the access helpers have no tests. Dump/restore round-trips
 are not tested yet; that belongs with the restore tool.
