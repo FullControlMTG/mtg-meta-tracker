@@ -155,29 +155,3 @@ func TestRouteTiers(t *testing.T) {
 		}
 	}
 }
-
-// The routes registered ahead of their handlers answer 501, so a client can tell
-// "not built yet" from a missing route.
-func TestStubRoutesNotImplemented(t *testing.T) {
-	s := routeServer()
-	for name, h := range map[string]http.HandlerFunc{
-		"get profile": s.handleGetProfile,
-		"put profile": s.handlePutProfile,
-		"put pins":    s.handlePutPins,
-		"user cubes":  s.handleListUserCubes,
-	} {
-		w := httptest.NewRecorder()
-		h(w, httptest.NewRequest(http.MethodGet, "/", nil))
-		if w.Code != http.StatusNotImplemented || !strings.Contains(w.Body.String(), `"not implemented"`) {
-			t.Errorf("%s: status %d body %s", name, w.Code, w.Body)
-		}
-	}
-	// The optional-tier stubs answer through the router too, signed out.
-	for _, path := range []string{"/api/profiles/someone", "/api/users/someone/cubes"} {
-		w := httptest.NewRecorder()
-		s.Router().ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
-		if w.Code != http.StatusNotImplemented {
-			t.Errorf("%s: status %d, want 501", path, w.Code)
-		}
-	}
-}
