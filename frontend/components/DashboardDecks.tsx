@@ -4,11 +4,7 @@ import { relativeTime } from "@/lib/format";
 import { ColorPips } from "@/components/ColorPips";
 import { CollectionChips } from "@/components/CollectionChips";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
-import {
-  DashboardSection,
-  dashboardRowStyle,
-  dashboardTimeStyle,
-} from "@/components/DashboardSection";
+import { DashboardSection } from "@/components/DashboardSection";
 
 // The backend serves the deck's last edit as `updated_at`; the shared Decklist type
 // doesn't declare it yet, so read it here and fall back to the creation time.
@@ -40,16 +36,23 @@ export function DashboardDecks({
       }
     >
       {decks?.map((item) => (
-        <li key={item.decklist.id} style={dashboardRowStyle}>
-          <Link href={`/decks/${item.decklist.id}`} style={{ fontWeight: 550 }}>
+        <li key={item.decklist.id} className="row">
+          <Link
+            href={`/decks/${item.decklist.id}`}
+            className="row-title"
+            title={item.decklist.name}
+          >
             {item.decklist.name}
           </Link>
-          <ColorPips bits={item.decklist.color_identity} splash={item.decklist.splash_colors} />
-          <CollectionChips collections={item.collections} />
-          {!item.decklist.is_public && <PrivacyBadge isPublic={false} />}
-          <span className="muted" style={dashboardTimeStyle}>
-            {relativeTime(updatedAt(item))}
+          <span className="row-meta">
+            <ColorPips
+              bits={item.decklist.color_identity}
+              splash={item.decklist.splash_colors}
+            />
+            <CollectionChips collections={item.collections} max={2} mobileMax={1} />
+            {!item.decklist.is_public && <PrivacyBadge isPublic={false} />}
           </span>
+          <span className="row-aside hide-mobile">{relativeTime(updatedAt(item))}</span>
         </li>
       ))}
     </DashboardSection>
