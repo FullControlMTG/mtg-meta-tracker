@@ -294,7 +294,7 @@ h3 {
 }
 
 /* Shared user typeahead (UserSearch) + picked-user rows (MemberRow), used by both the
-   create-cube form and the Manage-cube members panel. */
+   CollectionForm and the Manage-cube members panel. */
 .user-search {
   position: relative;
 }
