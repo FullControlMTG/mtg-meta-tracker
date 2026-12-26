@@ -12,14 +12,15 @@ import (
 )
 
 // handleListCubeMembers returns a cube's members — the pool the deck-owner picker
-// draws from. Any member may read it.
+// draws from. It is as readable as the cube (PWS-140 D17): anyone for a public cube,
+// signed out included; members and admins for a private one.
 func (s *Server) handleListCubeMembers(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if !s.requireCubeMember(w, r, id) {
+	if !s.requireCubeAccess(w, r, id) {
 		return
 	}
 	members, err := s.store.ListCubeMembers(r.Context(), id)

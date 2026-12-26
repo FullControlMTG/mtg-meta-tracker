@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -476,46 +477,57 @@ func (s *Server) handleDeleteDecklist(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// inferRequest is the body of both infer endpoints.
+type inferRequest struct {
+	CubeID      string `json:"cube_id"`
+	DecklistRaw string `json:"decklist_raw"`
+}
+
+// handleInferColors resolves a list's cards and infers its colors while the deck form
+// is being typed. The response exposes nothing stored, so there is no object check
+// (PWS-140 D15/D16): a cube_id the caller can read resolves against that cube's pool
+// first; any other cube_id — or none — resolves against Scryfall alone, so a private
+// cube's pool never leaks through it.
+//
+// combos is deprecated (PWS-158 removes it; use /decklists/infer-combos): the readable
+// cube's matched combos, or [] when no readable cube was given.
 func (s *Server) handleInferColors(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		CubeID      string `json:"cube_id"`
-		DecklistRaw string `json:"decklist_raw"`
-	}
+	var req inferRequest
 	if err := decodeJSON(r, &req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body")
 		return
 	}
-	cubeID, err := uuid.Parse(strings.TrimSpace(req.CubeID))
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, "invalid cube id")
-		return
+	poolCube := uuid.Nil // no pool: Scryfall only
+	if raw := strings.TrimSpace(req.CubeID); raw != "" {
+		cubeID, err := uuid.Parse(raw)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, "invalid cube id")
+			return
+		}
+		readable, err := s.cubeReadable(r.Context(), cubeID)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, "could not check cube access")
+			return
+		}
+		if readable {
+			poolCube = cubeID
+		}
 	}
-	// Not stateless: it resolves against the cube's pool and returns the cube's combos,
-	// so it takes the cube read rule (PWS-140 §C2, D14). A read, not membership — a
-	// public cube stays open to any signed-in user.
-	if !s.requireCubeAccess(w, r, cubeID) {
-		return
-	}
-	parsed := decklist.ParseList(req.DecklistRaw)
-	resolved, err := s.resolver.Resolve(r.Context(), cubeID, parsed)
+	resolved, mainIDs, err := s.resolveList(r.Context(), poolCube, req.DecklistRaw)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "could not resolve cards: "+err.Error())
 		return
 	}
 	var resolvedNames []string
-	var mainIDs []uuid.UUID
 	for _, c := range resolved.Cards {
-		if !c.IsResolved {
-			continue
-		}
-		resolvedNames = append(resolvedNames, c.CardName)
-		if c.Board == domain.BoardMain && c.CardID != nil {
-			mainIDs = append(mainIDs, *c.CardID)
+		if c.IsResolved {
+			resolvedNames = append(resolvedNames, c.CardName)
 		}
 	}
-	// The same match the saved deck will report, so the form can name the combos
-	// a list assembles while it is still being typed.
-	combos, _ := s.store.MatchCombos(r.Context(), cubeID, mainIDs)
+	combos := []store.ComboView{}
+	if poolCube != uuid.Nil {
+		combos = s.matchCombos(r.Context(), poolCube, mainIDs)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"color_identity": resolved.ColorIdentity,
 		"color_string":   domain.ColorIdentity(resolved.ColorIdentity).String(),
@@ -525,6 +537,57 @@ func (s *Server) handleInferColors(w http.ResponseWriter, r *http.Request) {
 		"unresolved":     resolved.Unresolved,
 		"combos":         combos,
 	})
+}
+
+// handleInferCombos names the cube's combos a list assembles, so the deck form can show
+// them while it is still being typed — the same match the saved deck will report. It
+// exposes the cube's combos, so it takes the cube read rule (PWS-140 §C2).
+func (s *Server) handleInferCombos(w http.ResponseWriter, r *http.Request) {
+	var req inferRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid body")
+		return
+	}
+	cubeID, err := uuid.Parse(strings.TrimSpace(req.CubeID))
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, "invalid cube id")
+		return
+	}
+	if !s.requireCubeAccess(w, r, cubeID) {
+		return
+	}
+	_, mainIDs, err := s.resolveList(r.Context(), cubeID, req.DecklistRaw)
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, "could not resolve cards: "+err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"combos": s.matchCombos(r.Context(), cubeID, mainIDs)})
+}
+
+// resolveList parses and resolves a raw list against poolCube's pool (none for
+// uuid.Nil) then Scryfall, and returns the resolved main-board card IDs alongside.
+func (s *Server) resolveList(ctx context.Context, poolCube uuid.UUID, raw string) (*decklist.Resolved, []uuid.UUID, error) {
+	resolved, err := s.resolver.Resolve(ctx, poolCube, decklist.ParseList(raw))
+	if err != nil {
+		return nil, nil, err
+	}
+	var mainIDs []uuid.UUID
+	for _, c := range resolved.Cards {
+		if c.IsResolved && c.Board == domain.BoardMain && c.CardID != nil {
+			mainIDs = append(mainIDs, *c.CardID)
+		}
+	}
+	return resolved, mainIDs, nil
+}
+
+// matchCombos is best-effort: a lookup failure shows no combos rather than failing the
+// preview, as before the split.
+func (s *Server) matchCombos(ctx context.Context, cubeID uuid.UUID, mainIDs []uuid.UUID) []store.ComboView {
+	combos, err := s.store.MatchCombos(ctx, cubeID, mainIDs)
+	if err != nil || combos == nil {
+		return []store.ComboView{}
+	}
+	return combos
 }
 
 // today is the current calendar day in the playgroup's timezone (config.Timezone,

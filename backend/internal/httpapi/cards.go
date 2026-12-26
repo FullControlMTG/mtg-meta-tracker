@@ -56,12 +56,25 @@ func (s *Server) handleSampleCards(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"card_ids": ids})
 }
 
+// handleGetCard serves a card's page. The card itself is public, so without ?cube= it
+// returns the card alone, with no object check and empty cube sections (CubeID is
+// uuid.Nil). With ?cube= the cube read rule applies and the cube's readable decks
+// and stats fill in (PWS-140 D15).
 func (s *Server) handleGetCard(w http.ResponseWriter, r *http.Request) {
+	slug := chi.URLParam(r, "slug")
+	if r.URL.Query().Get("cube") == "" {
+		card, _, err := s.store.GetCardBySlug(r.Context(), uuid.Nil, slug)
+		if err != nil {
+			writeErr(w, statusForStoreErr(err), "card not found")
+			return
+		}
+		writeJSON(w, http.StatusOK, emptyCardDetail(*card))
+		return
+	}
 	cubeID, ok := s.cubeParamAccess(w, r)
 	if !ok {
 		return
 	}
-	slug := chi.URLParam(r, "slug")
 	card, inPool, err := s.store.GetCardBySlug(r.Context(), cubeID, slug)
 	if err != nil {
 		writeErr(w, statusForStoreErr(err), "card not found")
@@ -103,6 +116,17 @@ func (s *Server) handleGetCard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, out)
+}
+
+// emptyCardDetail is a card with no cube around it: no decks, stats or pairs.
+func emptyCardDetail(card store.CardView) CardDetail {
+	return CardDetail{
+		Card:            card,
+		Decks:           []store.DeckBrief{},
+		ColorSplit:      colorSplit(nil),
+		ColorCountSplit: colorCountSplit(nil),
+		Pairs:           []store.CardPair{},
+	}
 }
 
 var wubrg = []int{

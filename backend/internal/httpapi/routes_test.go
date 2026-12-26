@@ -39,6 +39,7 @@ var routeTiers = map[string]tier{
 	"GET /api/cubes/{id}":                     tierOptional,
 	"GET /api/cubes/{id}/cards":               tierOptional,
 	"GET /api/cubes/{id}/combos":              tierOptional,
+	"GET /api/cubes/{id}/members":             tierOptional,
 	"GET /api/cards/{slug}":                   tierOptional,
 	"GET /api/decklists":                      tierOptional,
 	"GET /api/decklists/{id}":                 tierOptional,
@@ -65,7 +66,6 @@ var routeTiers = map[string]tier{
 	"POST /api/cubes/{id}/combos":             tierAuth,
 	"PATCH /api/combos/{id}":                  tierAuth,
 	"DELETE /api/combos/{id}":                 tierAuth,
-	"GET /api/cubes/{id}/members":             tierAuth,
 	"DELETE /api/cubes/{id}/members/{userId}": tierAuth,
 	"GET /api/cubes/{id}/invites":             tierAuth,
 	"POST /api/cubes/{id}/invites":            tierAuth,
@@ -82,6 +82,7 @@ var routeTiers = map[string]tier{
 	"PUT /api/decklists/{id}/visibility":      tierAuth,
 	"DELETE /api/decklists/{id}":              tierAuth,
 	"POST /api/decklists/infer-colors":        tierAuth,
+	"POST /api/decklists/infer-combos":        tierAuth,
 
 	"DELETE /api/users/{id}":              tierAdmin,
 	"POST /api/admin/users":               tierAdmin,

@@ -102,9 +102,10 @@ func (s *Server) Router() http.Handler {
 			r.Get("/cubes/{id}", s.handleGetCube)
 			r.Get("/cubes/{id}/cards", s.handleGetCubeCards)
 			r.Get("/cubes/{id}/combos", s.handleListCombos)
+			r.Get("/cubes/{id}/members", s.handleListCubeMembers)
 
-			// Per-card detail is cube-scoped: it names the cube's decks that
-			// play the card, filtered to the ones the caller can read.
+			// Per-card detail. The card itself is public; with ?cube= it also
+			// names the cube's decks that play it, filtered to the readable ones.
 			r.Get("/cards/{slug}", s.handleGetCard)
 
 			r.Get("/decklists", s.handleListDecklists)
@@ -152,7 +153,6 @@ func (s *Server) Router() http.Handler {
 			r.Delete("/combos/{id}", s.handleDeleteCombo)
 
 			// Membership + invites.
-			r.Get("/cubes/{id}/members", s.handleListCubeMembers)
 			r.Delete("/cubes/{id}/members/{userId}", s.handleRemoveCubeMember)
 			r.Get("/cubes/{id}/invites", s.handleListCubeInvites)
 			r.Post("/cubes/{id}/invites", s.handleInviteToCube)
@@ -174,6 +174,7 @@ func (s *Server) Router() http.Handler {
 			r.Put("/decklists/{id}/visibility", s.handlePutDecklistVisibility)
 			r.Delete("/decklists/{id}", s.handleDeleteDecklist)
 			r.Post("/decklists/infer-colors", s.handleInferColors)
+			r.Post("/decklists/infer-combos", s.handleInferCombos)
 		})
 
 		// --- Admin ---
