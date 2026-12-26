@@ -8,7 +8,10 @@ import {
   apiPost,
   type CubeView,
   type PublicUser,
-  type InferResult,
+  inferColors,
+  inferCombos,
+  type Combo,
+  type InferColorsResult,
   type DecklistDetail,
   type Today,
 } from "@/lib/api";
@@ -31,7 +34,8 @@ export default function NewDeckPage({ params }: { params: { id: string } }) {
   const [raw, setRaw] = useState("");
   const [wins, setWins] = useState("");
   const [losses, setLosses] = useState("");
-  const [infer, setInfer] = useState<InferResult | null>(null);
+  const [infer, setInfer] = useState<InferColorsResult | null>(null);
+  const [combos, setCombos] = useState<Combo[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -58,8 +62,20 @@ export default function NewDeckPage({ params }: { params: { id: string } }) {
     }
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      apiPost<InferResult>("/decklists/infer-colors", { cube_id: cubeId, decklist_raw: raw })
-        .then(setInfer)
+      const req = { cube_id: cubeId, decklist_raw: raw };
+      // The combo preview is best-effort: a cube the caller can't read (404), a
+      // backend without combos (501), or any other failure shows no combos rather
+      // than hiding the colors.
+      Promise.all([
+        inferColors(req),
+        inferCombos(req)
+          .then((r) => r.combos ?? [])
+          .catch(() => [] as Combo[]),
+      ])
+        .then(([colors, cs]) => {
+          setInfer(colors);
+          setCombos(cs);
+        })
         .catch(() => setInfer(null));
     }, 400);
     return () => clearTimeout(timer.current);
@@ -160,9 +176,9 @@ export default function NewDeckPage({ params }: { params: { id: string } }) {
                 )}
               </span>
             </div>
-            {infer.combos?.length > 0 && (
+            {combos.length > 0 && (
               <p className="muted" style={{ margin: "0.5rem 0 0", fontSize: "0.85rem" }}>
-                Combos: {infer.combos.map((c) => c.name).join(", ")}
+                Combos: {combos.map((c) => c.name).join(", ")}
               </p>
             )}
           </div>

@@ -16,6 +16,7 @@ import (
 type fakeMembers struct {
 	members, owners map[uuid.UUID]bool
 	public          bool
+	missing         bool // the cube doesn't exist
 	err             error
 	// deckReadable answers DeckReadable; the rule itself is store.DeckReadable's and
 	// is tested against a database in store/access_db_test.go. gotCaller records
@@ -34,6 +35,10 @@ func (f fakeMembers) IsCubeOwner(_ context.Context, _, userID uuid.UUID) (bool, 
 
 func (f fakeMembers) IsCubePublic(context.Context, uuid.UUID) (bool, error) {
 	return f.public, f.err
+}
+
+func (f fakeMembers) CubeExists(context.Context, uuid.UUID) (bool, error) {
+	return !f.missing, f.err
 }
 
 func (f fakeMembers) DeckReadable(_ context.Context, _ *domain.Decklist, callerID *uuid.UUID, _ bool) (bool, error) {
@@ -103,6 +108,27 @@ func TestRequireCubeAccess(t *testing.T) {
 		}
 		if ok != tc.ok || w.Code != want {
 			t.Errorf("%s: ok=%v status=%d, want ok=%v status=%d", tc.name, ok, w.Code, tc.ok, want)
+		}
+	}
+}
+
+// An admin reads any cube that exists, but a made-up ID is still a 404 for them —
+// as it is for everyone else — rather than an empty 200.
+func TestRequireCubeAccessUnknownCube(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		req  *http.Request
+	}{
+		{"anonymous", anonymous("/")},
+		{"user", asCaller(outsiderID, appctx.RoleUser, "/")},
+		{"admin", asCaller(adminID, appctx.RoleAdmin, "/")},
+	} {
+		m := testMembers(nil)
+		m.missing = true
+		w := httptest.NewRecorder()
+		if ok := (&Server{members: m}).requireCubeAccess(w, tc.req, uuid.New()); ok ||
+			w.Code != http.StatusNotFound {
+			t.Errorf("%s: ok=%v status=%d, want 404", tc.name, ok, w.Code)
 		}
 	}
 }

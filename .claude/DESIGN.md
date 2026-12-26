@@ -324,6 +324,7 @@ GET    /api/cards/{slug}?cube=     (membership-gated)
 GET    /api/decklists?cube=[&user=]   GET /api/decklists/{id}   (cube required + gated)
 POST   /api/decklists              PATCH /api/decklists/{id}
 PATCH  /api/decklists/{id}/record  DELETE /api/decklists/{id}   POST /api/decklists/infer-colors
+POST   /api/decklists/infer-combos (cube read rule)
 GET    /api/analytics/overview|colors|color-trend|cards|pairs   (?cube= required + gated)
 ```
 
@@ -423,8 +424,9 @@ run is ever visible.
 
 A deck's colors are inferred once and written to its row; its combos are not.
 `store.MatchCombos` runs the match every time a deck is read, against the cube's
-current definitions — the same call the live inference preview makes while a list
-is being typed, so the form and the saved page cannot disagree.
+current definitions — the same call `POST /api/decklists/infer-combos` makes for
+the deck form's live preview while a list is being typed, so the form and the saved
+page cannot disagree.
 
 The reason is that combos are configured after the fact. An admin adds "Thoracle"
 long after the decks that play it were uploaded, and a stored answer would leave

@@ -487,10 +487,8 @@ type inferRequest struct {
 // is being typed. The response exposes nothing stored, so there is no object check
 // (PWS-140 D15/D16): a cube_id the caller can read resolves against that cube's pool
 // first; any other cube_id — or none — resolves against Scryfall alone, so a private
-// cube's pool never leaks through it.
-//
-// combos is deprecated (PWS-158 removes it; use /decklists/infer-combos): the readable
-// cube's matched combos, or [] when no readable cube was given.
+// cube's pool never leaks through it. Combos are /decklists/infer-combos's: they are
+// stored, so they take the cube read rule.
 func (s *Server) handleInferColors(w http.ResponseWriter, r *http.Request) {
 	var req inferRequest
 	if err := decodeJSON(r, &req); err != nil {
@@ -513,7 +511,7 @@ func (s *Server) handleInferColors(w http.ResponseWriter, r *http.Request) {
 			poolCube = cubeID
 		}
 	}
-	resolved, mainIDs, err := s.resolveList(r.Context(), poolCube, req.DecklistRaw)
+	resolved, _, err := s.resolveList(r.Context(), poolCube, req.DecklistRaw)
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, "could not resolve cards: "+err.Error())
 		return
@@ -524,10 +522,6 @@ func (s *Server) handleInferColors(w http.ResponseWriter, r *http.Request) {
 			resolvedNames = append(resolvedNames, c.CardName)
 		}
 	}
-	combos := []store.ComboView{}
-	if poolCube != uuid.Nil {
-		combos = s.matchCombos(r.Context(), poolCube, mainIDs)
-	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"color_identity": resolved.ColorIdentity,
 		"color_string":   domain.ColorIdentity(resolved.ColorIdentity).String(),
@@ -535,7 +529,6 @@ func (s *Server) handleInferColors(w http.ResponseWriter, r *http.Request) {
 		"splash_string":  domain.ColorIdentity(resolved.SplashColors).String(),
 		"resolved":       resolvedNames,
 		"unresolved":     resolved.Unresolved,
-		"combos":         combos,
 	})
 }
 
@@ -581,7 +574,7 @@ func (s *Server) resolveList(ctx context.Context, poolCube uuid.UUID, raw string
 }
 
 // matchCombos is best-effort: a lookup failure shows no combos rather than failing the
-// preview, as before the split.
+// preview.
 func (s *Server) matchCombos(ctx context.Context, cubeID uuid.UUID, mainIDs []uuid.UUID) []store.ComboView {
 	combos, err := s.store.MatchCombos(ctx, cubeID, mainIDs)
 	if err != nil || combos == nil {

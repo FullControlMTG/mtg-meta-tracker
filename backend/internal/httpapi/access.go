@@ -22,6 +22,7 @@ type memberStore interface {
 	IsCubeMember(ctx context.Context, cubeID, userID uuid.UUID) (bool, error)
 	IsCubeOwner(ctx context.Context, cubeID, userID uuid.UUID) (bool, error)
 	IsCubePublic(ctx context.Context, cubeID uuid.UUID) (bool, error)
+	CubeExists(ctx context.Context, cubeID uuid.UUID) (bool, error)
 	DeckReadable(ctx context.Context, d *domain.Decklist, callerID *uuid.UUID, isAdmin bool) (bool, error)
 }
 
@@ -53,10 +54,15 @@ func (s *Server) requireCubeAccess(w http.ResponseWriter, r *http.Request, cubeI
 // cubeReadable is requireCubeAccess's rule without its response: the cube is public,
 // or the caller is an admin or one of its members. For a handler that degrades
 // rather than 404s when the cube is unreadable.
+//
+// The admin bypass still asks whether the cube exists: without that an admin's read
+// of a made-up ID passed, and a handler that never loads the cube row (infer-combos,
+// the combo list) answered 200 with nothing instead of 404. Everyone else is already
+// refused an unknown cube, since it is neither public nor theirs.
 func (s *Server) cubeReadable(ctx context.Context, cubeID uuid.UUID) (bool, error) {
 	caller := appctx.From(ctx)
 	if caller.IsAdmin() {
-		return true, nil
+		return s.members.CubeExists(ctx, cubeID)
 	}
 	public, err := s.members.IsCubePublic(ctx, cubeID)
 	if err != nil || public {

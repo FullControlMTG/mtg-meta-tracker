@@ -19,6 +19,13 @@ const deckReadableBy = `($3::boolean OR d.is_public OR d.user_id = $2::uuid OR E
 	SELECT 1 FROM cubes c JOIN cube_members m ON m.cube_id = c.id
 	WHERE m.user_id = $2::uuid AND c.deck_tag = ANY(d.tags)))`
 
+// CubeExists reports whether a cube with this ID exists.
+func (s *Store) CubeExists(ctx context.Context, cubeID uuid.UUID) (bool, error) {
+	var ok bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM cubes WHERE id=$1)`, cubeID).Scan(&ok)
+	return ok, err
+}
+
 // IsCubePublic reports whether a cube is public. An unknown cube is not.
 func (s *Store) IsCubePublic(ctx context.Context, cubeID uuid.UUID) (bool, error) {
 	var ok bool
