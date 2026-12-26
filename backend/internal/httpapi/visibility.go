@@ -146,9 +146,13 @@ func (s *Server) requireCubeVisibilityOwner(w http.ResponseWriter, r *http.Reque
 // profilePaths are the public profile pages (/<username>) of the given users, which
 // show their pins and public decks and so go stale when either changes.
 func (s *Server) profilePaths(r *http.Request, userIDs []uuid.UUID) []string {
-	var paths []string
+	users, err := s.store.GetUsersByIDs(r.Context(), userIDs)
+	if err != nil {
+		return nil
+	}
+	paths := make([]string, 0, len(users))
 	for _, id := range userIDs {
-		if u, err := s.store.GetUserByID(r.Context(), id); err == nil {
+		if u, ok := users[id]; ok {
 			paths = append(paths, "/"+u.Username)
 		}
 	}

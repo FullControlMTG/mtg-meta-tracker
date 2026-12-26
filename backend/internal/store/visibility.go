@@ -146,14 +146,14 @@ func (s *Store) SetCubePublic(ctx context.Context, cubeID uuid.UUID, public, con
 
 	// Locking the cube serializes this against a concurrent deck going public, which
 	// takes the same row FOR SHARE (privateCollections).
-	var name, tag string
-	if err := tx.QueryRow(ctx, `SELECT name, deck_tag FROM cubes WHERE id=$1 FOR UPDATE`, cubeID).
-		Scan(&name, &tag); err != nil {
+	var name string
+	if err := tx.QueryRow(ctx, `SELECT name FROM cubes WHERE id=$1 FOR UPDATE`, cubeID).
+		Scan(&name); err != nil {
 		return nil, normErr(err)
 	}
 	impact := &CubePrivacyImpact{Decks: []ImpactDeck{}, AffectedUsers: []uuid.UUID{}}
 	if !public {
-		if impact, err = cubePrivacyImpact(ctx, tx, cubeID, tag); err != nil {
+		if impact, err = cubePrivacyImpact(ctx, tx, cubeID); err != nil {
 			return nil, err
 		}
 		if !impact.Empty() && !confirm {
@@ -171,7 +171,7 @@ func (s *Store) SetCubePublic(ctx context.Context, cubeID uuid.UUID, public, con
 
 // cubePrivacyImpact reads, and locks, what making the cube private would change. The
 // deck rows are locked so the decks made private are exactly the ones reported.
-func cubePrivacyImpact(ctx context.Context, tx pgx.Tx, cubeID uuid.UUID, tag string) (*CubePrivacyImpact, error) {
+func cubePrivacyImpact(ctx context.Context, tx pgx.Tx, cubeID uuid.UUID) (*CubePrivacyImpact, error) {
 	impact := &CubePrivacyImpact{Decks: []ImpactDeck{}, notices: map[uuid.UUID]*userImpact{}}
 	notice := func(u uuid.UUID) *userImpact {
 		if impact.notices[u] == nil {
@@ -184,8 +184,8 @@ func cubePrivacyImpact(ctx context.Context, tx pgx.Tx, cubeID uuid.UUID, tag str
 	rows, err := tx.Query(ctx, `
 		SELECT d.id, d.name, u.username, d.user_id
 		FROM decklists d JOIN users u ON u.id = d.user_id
-		WHERE d.is_public AND $1 = ANY(d.tags)
-		ORDER BY u.username, d.name, d.id FOR UPDATE OF d`, tag)
+		WHERE d.is_public AND `+deckInCube+`
+		ORDER BY u.username, d.name, d.id FOR UPDATE OF d`, cubeID)
 	if err != nil {
 		return nil, err
 	}
@@ -209,7 +209,7 @@ func cubePrivacyImpact(ctx context.Context, tx pgx.Tx, cubeID uuid.UUID, tag str
 	// its deck landing in a private cube.
 	rows, err = tx.Query(ctx, `
 		SELECT p.user_id FROM profile_pinned_decks p JOIN decklists d ON d.id = p.decklist_id
-		WHERE $1 = ANY(d.tags) ORDER BY p.user_id`, tag)
+		WHERE `+deckInCube+` ORDER BY p.user_id`, cubeID)
 	if err != nil {
 		return nil, err
 	}
@@ -259,8 +259,8 @@ func applyCubePrivate(ctx context.Context, tx pgx.Tx, cubeID uuid.UUID, cubeName
 		return err
 	}
 	if _, err := tx.Exec(ctx, `
-		DELETE FROM profile_pinned_decks p USING decklists d, cubes c
-		WHERE d.id = p.decklist_id AND c.id = $1 AND c.deck_tag = ANY(d.tags)`, cubeID); err != nil {
+		DELETE FROM profile_pinned_decks p USING decklists d
+		WHERE d.id = p.decklist_id AND `+deckInCube, cubeID); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM profile_pinned_cubes WHERE cube_id=$1`, cubeID); err != nil {
