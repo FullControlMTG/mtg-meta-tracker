@@ -4,11 +4,7 @@ import { cubePath } from "@/lib/cube";
 import { relativeTime } from "@/lib/format";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { RoleBadge } from "@/components/RoleBadge";
-import {
-  DashboardSection,
-  dashboardRowStyle,
-  dashboardTimeStyle,
-} from "@/components/DashboardSection";
+import { DashboardSection } from "@/components/DashboardSection";
 
 // The dashboard's "Latest cubes": cubes the caller owns or belongs to, most recently
 // updated first. `cubes` is null while loading; the empty state links to
@@ -34,15 +30,15 @@ export function DashboardCubes({
       }
     >
       {cubes?.map((uc) => (
-        <li key={uc.cube.id} style={dashboardRowStyle}>
-          <Link href={cubePath(uc.cube.id)} style={{ fontWeight: 550 }}>
+        <li key={uc.cube.id} className="row">
+          <Link href={cubePath(uc.cube.id)} className="row-title" title={uc.cube.name}>
             {uc.cube.name}
           </Link>
-          <RoleBadge role={uc.role} />
-          {!uc.cube.is_public && <PrivacyBadge isPublic={false} />}
-          <span className="muted" style={dashboardTimeStyle}>
-            {relativeTime(uc.cube.updated_at)}
+          <span className="row-meta">
+            <RoleBadge role={uc.role} />
+            {!uc.cube.is_public && <PrivacyBadge isPublic={false} />}
           </span>
+          <span className="row-aside hide-mobile">{relativeTime(uc.cube.updated_at)}</span>
         </li>
       ))}
     </DashboardSection>
