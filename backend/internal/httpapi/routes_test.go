@@ -161,16 +161,10 @@ func TestRouteTiers(t *testing.T) {
 func TestStubRoutesNotImplemented(t *testing.T) {
 	s := routeServer()
 	for name, h := range map[string]http.HandlerFunc{
-		"decklist visibility": s.handlePutDecklistVisibility,
-		"cube visibility":     s.handlePutCubeVisibility,
-		"notifications":       s.handleListNotifications,
-		"read notification":   s.handleReadNotification,
-		"read all":            s.handleReadAllNotifications,
-		"inbox unread":        s.handleInboxUnread,
-		"get profile":         s.handleGetProfile,
-		"put profile":         s.handlePutProfile,
-		"put pins":            s.handlePutPins,
-		"user cubes":          s.handleListUserCubes,
+		"get profile": s.handleGetProfile,
+		"put profile": s.handlePutProfile,
+		"put pins":    s.handlePutPins,
+		"user cubes":  s.handleListUserCubes,
 	} {
 		w := httptest.NewRecorder()
 		h(w, httptest.NewRequest(http.MethodGet, "/", nil))
