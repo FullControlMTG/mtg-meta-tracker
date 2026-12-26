@@ -490,6 +490,12 @@ func (s *Server) handleInferColors(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid cube id")
 		return
 	}
+	// Not stateless: it resolves against the cube's pool and returns the cube's combos,
+	// so it takes the cube read rule (PWS-140 §C2, D14). A read, not membership — a
+	// public cube stays open to any signed-in user.
+	if !s.requireCubeAccess(w, r, cubeID) {
+		return
+	}
 	parsed := decklist.ParseList(req.DecklistRaw)
 	resolved, err := s.resolver.Resolve(r.Context(), cubeID, parsed)
 	if err != nil {

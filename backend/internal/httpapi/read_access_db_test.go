@@ -12,8 +12,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/analytics"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/auth"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/config"
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/decklist"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/store"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/testdb"
@@ -290,5 +292,91 @@ func TestPublicCubeKeepsMembershipGates(t *testing.T) {
 	f.h.ServeHTTP(w, req)
 	if w.Code != http.StatusNotFound {
 		t.Errorf("outsider filing into a public cube: %d, want 404: %s", w.Code, w.Body)
+	}
+}
+
+// inferColors posts a list to /decklists/infer-colors for cubeID as the named viewer
+// ("" for signed out). It needs a real resolver; the list is all pool cards, so it
+// never reaches Scryfall.
+func (f *readFixture) inferColors(viewer string, cubeID uuid.UUID) *httptest.ResponseRecorder {
+	f.t.Helper()
+	h := New(f.st, config.Config{SessionCookieName: "session", SessionTTL: time.Hour, Timezone: time.UTC},
+		decklist.NewResolver(f.st, nil), nil, nil).Router()
+	body := `{"cube_id":"` + cubeID.String() + `","decklist_raw":"1 Island"}`
+	req := httptest.NewRequest(http.MethodPost, "/api/decklists/infer-colors", strings.NewReader(body))
+	if viewer != "" {
+		req.AddCookie(&http.Cookie{Name: "session", Value: f.sessions[viewer]})
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	return w
+}
+
+// infer-colors reads the cube's pool and combos, so it takes the cube read rule
+// (PWS-140 §C2, D14): a private cube's ID gets a non-member 404; a public cube opens
+// to any signed-in user; signed out stays 401 (Authenticated tier).
+func TestInferColorsCubeReadRule(t *testing.T) {
+	f := newReadFixture(t)
+	for _, tc := range []struct {
+		viewer string
+		cube   *domain.Cube
+		want   int
+	}{
+		{"", f.privCube, http.StatusUnauthorized},
+		{"", f.pubCube, http.StatusUnauthorized},
+		{"outsider", f.privCube, http.StatusNotFound},
+		{"deckuser", f.privCube, http.StatusNotFound},
+		{"member", f.privCube, http.StatusOK},
+		{"cubeowner", f.privCube, http.StatusOK},
+		{"admin", f.privCube, http.StatusOK},
+		{"outsider", f.pubCube, http.StatusOK},
+		{"member", f.pubCube, http.StatusOK},
+	} {
+		if w := f.inferColors(tc.viewer, tc.cube.ID); w.Code != tc.want {
+			t.Errorf("%q on %s cube: %d, want %d: %s", tc.viewer, tc.cube.Name, w.Code, tc.want, w.Body)
+		}
+	}
+}
+
+// Invariant I4 (PWS-140 §C2): a cube's aggregates count every filed deck whatever its
+// is_public, while listings still hide the private ones. The public cube holds one
+// public and one private filed deck.
+func TestAnalyticsCountPrivateFiledDecks(t *testing.T) {
+	f := newReadFixture(t)
+	ctx := context.Background()
+	if err := analytics.NewEngine(f.st, config.Config{}).Recompute(ctx, f.pubCube.ID, "test"); err != nil {
+		t.Fatal(err)
+	}
+	run, err := f.st.GetCurrentRun(ctx, f.pubCube.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if run.DecksIncluded != 2 {
+		t.Errorf("decks_included = %d, want 2", run.DecksIncluded)
+	}
+
+	w := f.get("", "/api/analytics/overview?cube="+f.pubCube.ID.String())
+	if w.Code != http.StatusOK {
+		t.Fatalf("signed out overview: %d: %s", w.Code, w.Body)
+	}
+	var overview struct {
+		Meta store.MetaSnapshot `json:"meta"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &overview); err != nil {
+		t.Fatal(err)
+	}
+	if overview.Meta.TotalDecks != 2 {
+		t.Errorf("signed out total_decks = %d, want 2", overview.Meta.TotalDecks)
+	}
+
+	var items []struct {
+		Decklist domain.Decklist `json:"decklist"`
+	}
+	w = f.get("", "/api/decklists?cube="+f.pubCube.ID.String())
+	if err := json.Unmarshal(w.Body.Bytes(), &items); err != nil {
+		t.Fatalf("%v: %s", err, w.Body)
+	}
+	if len(items) != 1 || items[0].Decklist.ID != f.pubInPub.ID {
+		t.Errorf("signed out listing: %+v, want only the public deck", items)
 	}
 }
