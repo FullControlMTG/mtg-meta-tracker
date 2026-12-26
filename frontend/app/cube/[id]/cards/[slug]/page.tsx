@@ -182,8 +182,9 @@ export default async function CardPage({ params }: { params: { id: string; slug:
               <thead>
                 <tr>
                   <th>Deck</th>
-                  <th>Colors</th>
-                  <th className="num">Copies</th>
+                  {/* Colors and Copies drop on a phone; both are on the deck's page. */}
+                  <th className="hide-mobile">Colors</th>
+                  <th className="num hide-mobile">Copies</th>
                   <th className="num">Record</th>
                   <th className="num">Winrate</th>
                 </tr>
@@ -198,10 +199,10 @@ export default async function CardPage({ params }: { params: { id: string; slug:
                       <Link href={cubePath(cubeId, `/decks/${d.id}`)}>{d.name}</Link>
                       {d.owner && <span className="muted"> · {d.owner}</span>}
                     </td>
-                    <td>
+                    <td className="hide-mobile">
                       <ColorPips bits={d.color_identity} splash={d.splash_colors} />
                     </td>
-                    <td className="num">{d.quantity}</td>
+                    <td className="num hide-mobile">{d.quantity}</td>
                     <td className="num">
                       {d.wins}-{d.losses}
                     </td>

@@ -19,7 +19,7 @@ export function SortHeader<T>({
   return (
     <th
       scope="col"
-      className={[col.num ? "num" : "", "sortable", active ? "active" : ""]
+      className={[col.num ? "num" : "", "sortable", active ? "active" : "", col.className]
         .filter(Boolean)
         .join(" ")}
       aria-sort={active ? (dir === "asc" ? "ascending" : "descending") : "none"}

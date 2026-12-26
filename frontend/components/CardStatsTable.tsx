@@ -28,6 +28,9 @@ const COLUMNS: SortColumn<CardStat>[] = [
     key: "deck_count",
     label: "Decks",
     num: true,
+    // Dropped on a phone, where Incl. says the same as a share and the card's page
+    // shows the count. Sorting by it still works on a wider screen.
+    className: "hide-mobile",
     descFirst: true,
     compare: (a, b) => a.deck_count - b.deck_count,
   },
@@ -140,7 +143,7 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
                     </span>
                   </Link>
                 </td>
-                <td className="num">{c.deck_count}</td>
+                <td className="num hide-mobile">{c.deck_count}</td>
                 <td className="num">{pct(c.inclusion_rate, 0)}</td>
                 <td className="num">{pct(c.winrate)}</td>
               </tr>
