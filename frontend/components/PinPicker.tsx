@@ -183,7 +183,12 @@ function PinSection({
       )}
       <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
         {pinned.map((o, i) => (
-          <Row key={o.id} option={o} checked onToggle={() => onChange(selected.filter((x) => x !== o.id))}>
+          <Row
+            key={o.id}
+            option={o}
+            checked
+            onToggle={() => onChange(selected.filter((x) => x !== o.id))}
+          >
             <button
               type="button"
               className="ghost-button"
