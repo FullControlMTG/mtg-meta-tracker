@@ -59,7 +59,7 @@ export default function ManageUsersPage() {
           <div key={u.id} className="card">
             <div style={{ display: "flex", alignItems: "baseline", gap: "0.75rem", flexWrap: "wrap" }}>
               <strong style={{ fontSize: "1.05rem" }}>
-                <Link href={`/users/${u.username}`}>{u.display_name}</Link>
+                <Link href={`/${u.username}`}>{u.display_name}</Link>
               </strong>
               <span className="muted">@{u.username}</span>
               {u.id === me?.id && <span className="pill">you</span>}

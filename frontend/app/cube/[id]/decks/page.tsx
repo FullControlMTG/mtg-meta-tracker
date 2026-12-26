@@ -20,7 +20,6 @@ export default async function CubeDecksPage({
     <div style={{ marginTop: "1rem" }}>
       <DeckTable
         decks={decks}
-        cubeId={params.id}
         showArchetype
         showOwner
         syncUrl
