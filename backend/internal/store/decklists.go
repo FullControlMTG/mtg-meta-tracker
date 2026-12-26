@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"strconv"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -39,7 +41,34 @@ func scanDecklist(row pgx.Row) (*domain.Decklist, error) {
 type DecklistFilter struct {
 	CubeID *uuid.UUID
 	UserID *uuid.UUID
+	// ReadableBy keeps only the decks that viewer may read. It is applied in SQL, so
+	// Limit counts readable decks rather than coming up short after filtering.
+	ReadableBy *DeckViewer
+	// Limit caps the rows returned; 0 means all.
+	Limit int
+	// Sort is SortPlayed (the default) or SortUpdated.
+	Sort string
 }
+
+// DeckViewer is a caller as the deck read rule takes it: a nil ID when anonymous.
+type DeckViewer struct {
+	ID      *uuid.UUID
+	IsAdmin bool
+}
+
+const (
+	// SortPlayed lists the most recently played first. played_at is the deck's own
+	// date and the column the tables show, so ordering by it keeps the unsorted view
+	// and the Date column telling the same story; created_at breaks ties within a day.
+	SortPlayed = "played"
+	// SortUpdated lists the most recently edited first, for "latest decks".
+	SortUpdated = "updated"
+)
+
+// deckReadableAfterFilter is deckReadableBy with its caller parameters moved to $3
+// and $4, after the filter's own two, so the rule keeps a single definition.
+var deckReadableAfterFilter = strings.NewReplacer("$2::uuid", "$3::uuid", "$3::boolean", "$4::boolean").
+	Replace(deckReadableBy)
 
 // ListCubeDecklistIDs returns the IDs of every decklist in a cube. Used to
 // target on-demand revalidation of the affected deck detail pages.
@@ -70,19 +99,20 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 
 	// played_at is NOT NULL DEFAULT CURRENT_DATE, but the caller always supplies it —
 	// the server's today is not the uploader's today once they are timezones apart.
-	// d.CubeID files the deck under that cube: its deck_tag joins d.Tags.
+	// d.CubeID files the deck under that cube: its deck_tag joins d.Tags. is_public is
+	// always written: the column's default is the API's, not every caller's.
 	tags := d.Tags
 	if tags == nil {
 		tags = []string{}
 	}
 	err = tx.QueryRow(ctx, `
 		INSERT INTO decklists (tags, format, user_id, name, description, color_identity,
-			splash_colors, archetype, source_url, decklist_raw, card_count, status, played_at)
+			splash_colors, archetype, source_url, decklist_raw, card_count, status, played_at, is_public)
 		VALUES ($2::text[] || coalesce((SELECT ARRAY[deck_tag] FROM cubes WHERE id=$1), '{}'),
-			$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+			$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		RETURNING id, tags, is_public, played_at, winrate, created_at, updated_at`,
 		d.CubeID, tags, d.Format, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors,
-		d.Archetype, d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt,
+		d.Archetype, d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, d.IsPublic,
 	).Scan(&d.ID, &d.Tags, &d.IsPublic, &d.PlayedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
 	if err != nil {
 		return err
@@ -91,6 +121,14 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// tagsOrEmpty keeps a nil slice from writing NULL into the NOT NULL tags column.
+func tagsOrEmpty(tags []string) []string {
+	if tags == nil {
+		return []string{}
+	}
+	return tags
 }
 
 func insertDecklistCards(ctx context.Context, tx pgx.Tx, decklistID uuid.UUID, cards []domain.DecklistCard) error {
@@ -112,12 +150,23 @@ func (s *Store) GetDecklist(ctx context.Context, id uuid.UUID) (*domain.Decklist
 }
 
 func (s *Store) ListDecklists(ctx context.Context, f DecklistFilter) ([]domain.Decklist, error) {
-	// Most recently played first. played_at is the deck's own date and the column the
-	// tables show, so ordering by it keeps the unsorted view and the Date column
-	// telling the same story; created_at breaks ties within a day.
 	q := `SELECT ` + decklistCols + ` FROM decklists d WHERE ($1::uuid IS NULL OR ` + deckInCube + `)
-		AND ($2::uuid IS NULL OR d.user_id=$2) ORDER BY d.played_at DESC, d.created_at DESC`
-	rows, err := s.pool.Query(ctx, q, f.CubeID, f.UserID)
+		AND ($2::uuid IS NULL OR d.user_id=$2)`
+	args := []any{f.CubeID, f.UserID}
+	if f.ReadableBy != nil {
+		q += ` AND ` + deckReadableAfterFilter
+		args = append(args, f.ReadableBy.ID, f.ReadableBy.IsAdmin)
+	}
+	if f.Sort == SortUpdated {
+		q += ` ORDER BY d.updated_at DESC, d.created_at DESC, d.id`
+	} else {
+		q += ` ORDER BY d.played_at DESC, d.created_at DESC, d.id`
+	}
+	if f.Limit > 0 {
+		args = append(args, f.Limit)
+		q += ` LIMIT $` + strconv.Itoa(len(args))
+	}
+	rows, err := s.pool.Query(ctx, q, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -204,8 +253,10 @@ func (s *Store) GetDecklistCards(ctx context.Context, decklistID uuid.UUID) ([]d
 	return out, rows.Err()
 }
 
-// UpdateDecklist rewrites metadata; when cards is non-nil the card rows are
-// fully replaced (used when the raw list changed).
+// UpdateDecklist rewrites metadata and tags (which file the deck under its cubes);
+// when cards is non-nil the card rows are fully replaced (used when the raw list
+// changed). is_public is deliberately not written: visibility has its own write
+// path, and saving a stale copy here would undo a cube's cascade to private.
 func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []domain.DecklistCard) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -216,10 +267,10 @@ func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []
 	ct, err := tx.Exec(ctx, `
 		UPDATE decklists SET user_id=$2, name=$3, description=$4, color_identity=$5, splash_colors=$6,
 			archetype=$7, source_url=$8, decklist_raw=$9, card_count=$10, status=$11, played_at=$12,
-			updated_at=now()
+			tags=$13, updated_at=now()
 		WHERE id=$1`,
 		d.ID, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors, d.Archetype,
-		d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt)
+		d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, tagsOrEmpty(d.Tags))
 	if err != nil {
 		return err
 	}
