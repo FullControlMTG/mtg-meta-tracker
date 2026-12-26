@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getProfile, listDecklists } from "@/lib/api";
+import { DeckTable } from "@/components/DeckTable";
+
+export const dynamic = "force-dynamic";
+
+// Every deck of this user's that the viewer can read, newest edit first. The profile
+// fetch is the username lookup (404 → notFound) and says whether the viewer is the
+// owner; both it and the deck list are optional-auth, so the page works signed out.
+// ?q/?sort/?dir are read server-side so a linked filter renders on first paint.
+export default async function UserDecksPage({
+  params,
+  searchParams,
+}: {
+  params: { username: string };
+  searchParams: { q?: string; sort?: string; dir?: string };
+}) {
+  const profile = await getProfile(params.username);
+  if (!profile) notFound();
+  const { user, is_self } = profile;
+
+  // Null is an unavailable list (backend down, or a stub): render it as empty.
+  const decks = (await listDecklists({ user: user.id, sort: "updated" })) ?? [];
+
+  const heading = (
+    <div>
+      <p className="muted" style={{ margin: "0 0 0.15rem" }}>
+        <Link href={`/${user.username}`}>{user.display_name}</Link>
+      </p>
+      <h1 style={{ margin: 0 }}>Decks</h1>
+    </div>
+  );
+  const newDeck = is_self && (
+    <Link href="/decks/new" className="button">
+      New deck
+    </Link>
+  );
+
+  return (
+    <main className="container">
+      {decks.length === 0 ? (
+        <>
+          <div className="table-toolbar">
+            {heading}
+            <div className="toolbar-actions">{newDeck}</div>
+          </div>
+          <p className="empty-prompt">
+            {is_self ? (
+              <>
+                You have no decks yet. <Link href="/decks/new">Create one</Link>.
+              </>
+            ) : (
+              "No decks to show."
+            )}
+          </p>
+        </>
+      ) : (
+        <DeckTable
+          decks={decks}
+          showCollections
+          showPrivacy
+          syncUrl
+          initialQuery={searchParams.q ?? ""}
+          initialSort={{ key: searchParams.sort, dir: searchParams.dir }}
+          heading={heading}
+          actions={newDeck}
+        />
+      )}
+    </main>
+  );
+}

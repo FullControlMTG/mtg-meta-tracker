@@ -57,7 +57,7 @@ export default function SettingsPage() {
     <main className="container" style={{ maxWidth: 420 }}>
       <h1>Settings</h1>
       <p className="muted">
-        Signed in as <Link href={`/users/${me.username}`}>@{me.username}</Link>.
+        Signed in as <Link href={`/${me.username}`}>@{me.username}</Link>.
       </p>
 
       <form onSubmit={submit} className="card">

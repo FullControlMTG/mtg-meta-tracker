@@ -1,13 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { apiGetOptional, type CubeView, type PublicUser } from "@/lib/api";
-import { cubePath } from "@/lib/cube";
+import { apiGetOptional, type CubeView } from "@/lib/api";
 import { CubeTabs } from "@/components/CubeTabs";
+import { CubeManageLink } from "@/components/CubeManageLink";
+import { PrivacyBadge } from "@/components/PrivacyBadge";
 
-// The chrome shared by every page inside a cube: the cube's name, a Manage button (for
-// owner/admin), and the tab bar. Switching cubes is done from the dashboard now, not a
-// header dropdown. Fetching the cube here is also the access gate — the backend 404s a
-// non-member, so apiGetOptional returns null and we notFound().
+// The chrome shared by every page inside a cube: the cube's name and privacy badge, a
+// Manage button (for owner/admin), and the tab bar. Switching cubes is done from the
+// dashboard now, not a header dropdown. Fetching the cube here is also the access gate —
+// the backend 404s a private cube to a non-member (signed out included), so
+// apiGetOptional returns null and we notFound(). A public cube renders for anyone; the
+// layout deliberately doesn't fetch /auth/me, whose 401 would bounce a signed-out
+// visitor to the landing.
 export default async function CubeLayout({
   children,
   params,
@@ -15,13 +19,8 @@ export default async function CubeLayout({
   children: React.ReactNode;
   params: { id: string };
 }) {
-  const [view, me] = await Promise.all([
-    apiGetOptional<CubeView>(`/cubes/${params.id}`, 0),
-    apiGetOptional<PublicUser>("/auth/me", 0),
-  ]);
+  const view = await apiGetOptional<CubeView>(`/cubes/${params.id}`, 0);
   if (!view) notFound();
-
-  const showManage = me?.role === "admin" || (me?.id != null && me.id === view.cube.owner_id);
 
   return (
     <div className="container">
@@ -38,13 +37,11 @@ export default async function CubeLayout({
           <p className="muted" style={{ margin: "0 0 0.15rem" }}>
             <Link href="/">← Dashboard</Link>
           </p>
-          <h1 style={{ margin: 0 }}>{view.cube.name}</h1>
+          <h1 style={{ margin: 0 }}>
+            {view.cube.name} <PrivacyBadge isPublic={view.cube.is_public} />
+          </h1>
         </div>
-        {showManage && (
-          <Link href={cubePath(params.id, "/manage")} className="button">
-            Manage cube
-          </Link>
-        )}
+        <CubeManageLink cubeId={params.id} ownerId={view.cube.owner_id} />
       </div>
 
       <CubeTabs cubeId={params.id} />

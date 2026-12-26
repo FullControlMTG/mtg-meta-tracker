@@ -19,6 +19,7 @@ import {
 import { cubePath } from "@/lib/cube";
 import { useSession } from "@/components/SessionProvider";
 import { UserSearch, MemberRow } from "@/components/UserSearch";
+import { CubeVisibilityPanel } from "@/components/CubeVisibilityPanel";
 
 // The owner's control panel for one cube: its settings + pool sync, its members and
 // invites, and its combos. Owner-or-admin only — the backend gates every action, and
@@ -52,6 +53,7 @@ export default function ManageCubePage({ params }: { params: { id: string } }) {
   return (
     <div style={{ maxWidth: 820, marginTop: "1rem" }}>
       <SettingsPanel cubeId={cubeId} onSaved={refreshSession} />
+      <CubeVisibilityPanel cubeId={cubeId} initialPublic={view.cube.is_public} />
       <MembersPanel cubeId={cubeId} />
       <CombosPanel cubeId={cubeId} />
       <DangerZonePanel cubeId={cubeId} cubeName={view.cube.name} />

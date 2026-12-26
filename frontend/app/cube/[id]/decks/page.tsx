@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { apiGetOptional, type DecklistListItem } from "@/lib/api";
-import { cubePath } from "@/lib/cube";
 import { DeckTable } from "@/components/DeckTable";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +20,6 @@ export default async function CubeDecksPage({
     <div style={{ marginTop: "1rem" }}>
       <DeckTable
         decks={decks}
-        cubeId={params.id}
         showArchetype
         showOwner
         syncUrl
@@ -29,7 +27,7 @@ export default async function CubeDecksPage({
         initialSort={{ key: searchParams.sort, dir: searchParams.dir }}
         heading={<h2 style={{ margin: 0 }}>Decklists</h2>}
         actions={
-          <Link href={cubePath(params.id, "/decks/new")} className="button">
+          <Link href={`/decks/new?collection=${params.id}`} className="button">
             New deck
           </Link>
         }
