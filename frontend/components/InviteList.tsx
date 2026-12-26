@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { apiGetOptional, apiPost, type CubeInvite } from "@/lib/api";
 
 // The caller's pending cube invites, with accept/decline. Shared by the dashboard and
-// the dedicated /invites page. onChange fires after a response so a host can refresh a
+// the /inbox page. onChange fires after a response so a host can refresh a
 // count or a cube list.
 export function InviteList({ onChange }: { onChange?: () => void }) {
   const [invites, setInvites] = useState<CubeInvite[] | null>(null);
@@ -27,7 +27,7 @@ export function InviteList({ onChange }: { onChange?: () => void }) {
   }
 
   if (invites === null) return <p className="muted">Loading…</p>;
-  if (invites.length === 0) return <p className="muted">No pending invites.</p>;
+  if (invites.length === 0) return <p className="empty-prompt">No pending invites.</p>;
 
   return (
     <div>

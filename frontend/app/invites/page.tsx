@@ -1,18 +1,6 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { InviteList } from "@/components/InviteList";
-
-// Reached from the account menu. The full accept/decline view for cube invites.
+// The invites page became the inbox (cube invites plus system messages).
 export default function InvitesPage() {
-  return (
-    <main className="container" style={{ maxWidth: 640 }}>
-      <h1>Invites</h1>
-      <p className="muted" style={{ marginTop: "-0.5rem" }}>
-        Cubes you&apos;ve been invited to. Accepting adds you as a member.
-      </p>
-      <div className="card" style={{ marginTop: "1rem" }}>
-        <InviteList />
-      </div>
-    </main>
-  );
+  redirect("/inbox");
 }
