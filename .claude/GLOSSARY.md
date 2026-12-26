@@ -133,7 +133,7 @@ Accepting inserts the `cube_members` row. In-app only — there is no email.
 user dropdown badges the sum (`GET /me/inbox/unread`). `/invites` redirects here.
 
 **Dashboard** — the signed-in root (`/`): a profile link, the caller's latest 10
-decks and latest 5 cubes by last update, pending invites, and the new-cube form. Has
+decks and latest 5 cubes by last update, and pending invites. Has
 no cube tab bar (those tabs belong to a cube, at `/cube/[id]`).
 
 **Profile** — a user's public page at `/<username>`: display name, bio, avatar,

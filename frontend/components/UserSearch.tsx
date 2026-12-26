@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { PublicUser } from "@/lib/api";
 
-// A typeahead for picking a user to invite. Shared by the create-cube form and the
+// A typeahead for picking a user to invite. Shared by `CollectionForm` and the
 // Manage-cube members panel so the two read the same. The parent passes the candidate
 // list (already minus whoever's chosen/a member) and handles what a pick means —
 // staging it, or inviting immediately.
