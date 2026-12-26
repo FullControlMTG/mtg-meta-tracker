@@ -190,6 +190,9 @@ carry a `Co-Authored-By:` trailer.
   tables. Truncation is CSS-only, anything that truncates carries `title`, and a
   phone drops things only with `.hide-mobile` when they stay reachable on the item's
   page. `CollectionChips` takes `max`/`mobileMax` to collapse extras into a `+N`.
+- On a phone every control is a 32px touch target. Grow the hit area, not the row: an
+  invisible `::after`, or padding with a matching negative margin (`.tap-target` for a
+  standalone link). See the end of the 640px block.
 
 ## Constraints that break things silently
 

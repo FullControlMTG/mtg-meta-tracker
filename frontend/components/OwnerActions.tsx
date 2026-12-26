@@ -26,7 +26,7 @@ export function OwnerActions({
         Edit deck
       </Link>
       {gamesPlayed === 0 && (
-        <Link href={`${edit}#record`} className="muted">
+        <Link href={`${edit}#record`} className="muted tap-target">
           + Add a win/loss record
         </Link>
       )}

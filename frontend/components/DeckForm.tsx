@@ -261,7 +261,11 @@ export function DeckForm(props: Props) {
           <label>Privacy</label>
           <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
             <PrivacyBadge isPublic={v.isPublic} />
-            <Link href={`/decks/${props.deckId}`} style={{ fontSize: "0.85rem" }}>
+            <Link
+              href={`/decks/${props.deckId}`}
+              className="tap-target"
+              style={{ fontSize: "0.85rem" }}
+            >
               Change it on the deck page
             </Link>
           </div>

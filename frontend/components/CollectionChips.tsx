@@ -34,13 +34,13 @@ export function CollectionChips({
           key={c.id}
           href={cubePath(c.id)}
           className={i < mobileShown ? "chip" : "chip hide-mobile"}
-          title={c.is_public ? undefined : "Private cube"}
+          // The name can truncate on a phone, so the full one is always in the title.
+          title={c.is_public ? c.name : `${c.name} (private cube)`}
         >
-          {c.name}
+          <span className="chip-name">{c.name}</span>
           {!c.is_public && (
             <span className="chip-private" aria-label="private">
-              {" "}
-              ·&nbsp;private
+              &nbsp;·&nbsp;private
             </span>
           )}
         </Link>
