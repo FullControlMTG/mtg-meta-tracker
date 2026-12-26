@@ -130,16 +130,19 @@ export default async function CardPage({ params }: { params: { id: string; slug:
               <p className="muted">No co-occurring cards yet (needs ≥2 shared decks).</p>
             ) : (
               <div style={{ overflowX: "auto" }}>
-                <table>
+                <table className="table-dense">
                   <thead>
                     <tr>
                       <th>Card</th>
+                      {/* Short labels, as in CardStatsTable: a dense header doesn't wrap,
+                          so the long ones pushed the table past a phone's width. The
+                          hints keep the full meaning. */}
                       <th className="num">
-                        Shared decks
+                        Shared
                         <InfoHint text="Number of decks sharing both cards." />
                       </th>
                       <th className="num">
-                        Winrate together
+                        WR
                         <InfoHint text="Winrate when played in the same deck." />
                       </th>
                     </tr>
@@ -147,13 +150,16 @@ export default async function CardPage({ params }: { params: { id: string; slug:
                   <tbody>
                     {pairs.map((p) => (
                       <tr key={p.card_b_id}>
-                        <td>
+                        <td className="cell-truncate" title={p.name}>
+                          {/* Block-level flex: see CardStatsTable, the same cell. */}
                           <Link
                             href={cubePath(cubeId, `/cards/${p.slug}`)}
-                            style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "var(--text)" }}
+                            style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--text)" }}
                           >
                             <ColorPips bits={p.color_identity} />
-                            {p.name}
+                            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                              {p.name}
+                            </span>
                           </Link>
                         </td>
                         <td className="num">{p.co_count}</td>
@@ -172,12 +178,13 @@ export default async function CardPage({ params }: { params: { id: string; slug:
         <section className="card" style={{ marginTop: "1.5rem" }}>
           <h2>Decks playing this card</h2>
           <div style={{ overflowX: "auto" }}>
-            <table>
+            <table className="table-dense">
               <thead>
                 <tr>
                   <th>Deck</th>
-                  <th>Colors</th>
-                  <th className="num">Copies</th>
+                  {/* Colors and Copies drop on a phone; both are on the deck's page. */}
+                  <th className="hide-mobile">Colors</th>
+                  <th className="num hide-mobile">Copies</th>
                   <th className="num">Record</th>
                   <th className="num">Winrate</th>
                 </tr>
@@ -185,14 +192,17 @@ export default async function CardPage({ params }: { params: { id: string; slug:
               <tbody>
                 {decks.map((d) => (
                   <tr key={d.id}>
-                    <td>
+                    <td
+                      className="cell-truncate"
+                      title={d.owner ? `${d.name} · ${d.owner}` : d.name}
+                    >
                       <Link href={cubePath(cubeId, `/decks/${d.id}`)}>{d.name}</Link>
                       {d.owner && <span className="muted"> · {d.owner}</span>}
                     </td>
-                    <td>
+                    <td className="hide-mobile">
                       <ColorPips bits={d.color_identity} splash={d.splash_colors} />
                     </td>
-                    <td className="num">{d.quantity}</td>
+                    <td className="num hide-mobile">{d.quantity}</td>
                     <td className="num">
                       {d.wins}-{d.losses}
                     </td>

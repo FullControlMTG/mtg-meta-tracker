@@ -39,30 +39,31 @@ export default async function UserCubesPage({ params }: { params: { username: st
         </p>
       ) : (
         <div className="card" style={{ marginTop: "1rem", overflowX: "auto" }}>
-          <table>
+          <table className="table-dense">
             <thead>
               <tr>
                 <th>Cube</th>
                 <th>Role</th>
-                <th>Visibility</th>
+                {/* Visibility and Updated drop on a phone; both are on the cube's page. */}
+                <th className="hide-mobile">Visibility</th>
                 <th className="num">Decks</th>
-                <th>Updated</th>
+                <th className="hide-mobile">Updated</th>
               </tr>
             </thead>
             <tbody>
               {cubes.map(({ cube, role, deck_count }) => (
                 <tr key={cube.id}>
-                  <td>
+                  <td className="cell-truncate" title={cube.name}>
                     <Link href={cubePath(cube.id)}>{cube.name}</Link>
                   </td>
                   <td>
                     <RoleBadge role={role} />
                   </td>
-                  <td>
+                  <td className="hide-mobile">
                     <PrivacyBadge isPublic={cube.is_public} />
                   </td>
                   <td className="num">{deck_count}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{fmtDate(cube.updated_at)}</td>
+                  <td className="hide-mobile">{fmtDate(cube.updated_at)}</td>
                 </tr>
               ))}
             </tbody>
