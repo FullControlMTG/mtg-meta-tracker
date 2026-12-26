@@ -407,7 +407,12 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		// changes never untag a deck (PWS-140 I3).
 		next = requested
 		for _, c := range current {
-			if ok, err := s.cubeReadable(ctx, c.ID); err == nil && !ok {
+			ok, err := s.cubeReadable(ctx, c.ID)
+			if err != nil {
+				writeErr(w, http.StatusInternalServerError, "could not check cube access")
+				return
+			}
+			if !ok {
 				next = append(next, c)
 			}
 		}

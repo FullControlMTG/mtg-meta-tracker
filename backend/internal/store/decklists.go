@@ -3,7 +3,6 @@ package store
 import (
 	"context"
 	"strconv"
-	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -65,11 +64,6 @@ const (
 	SortUpdated = "updated"
 )
 
-// deckReadableAfterFilter is deckReadableBy with its caller parameters moved to $3
-// and $4, after the filter's own two, so the rule keeps a single definition.
-var deckReadableAfterFilter = strings.NewReplacer("$2::uuid", "$3::uuid", "$3::boolean", "$4::boolean").
-	Replace(deckReadableBy)
-
 // ListCubeDecklistIDs returns the IDs of every decklist in a cube. Used to
 // target on-demand revalidation of the affected deck detail pages.
 func (s *Store) ListCubeDecklistIDs(ctx context.Context, cubeID uuid.UUID) ([]uuid.UUID, error) {
@@ -101,17 +95,13 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 	// the server's today is not the uploader's today once they are timezones apart.
 	// d.CubeID files the deck under that cube: its deck_tag joins d.Tags. is_public is
 	// always written: the column's default is the API's, not every caller's.
-	tags := d.Tags
-	if tags == nil {
-		tags = []string{}
-	}
 	err = tx.QueryRow(ctx, `
 		INSERT INTO decklists (tags, format, user_id, name, description, color_identity,
 			splash_colors, archetype, source_url, decklist_raw, card_count, status, played_at, is_public)
 		VALUES ($2::text[] || coalesce((SELECT ARRAY[deck_tag] FROM cubes WHERE id=$1), '{}'),
 			$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
 		RETURNING id, tags, is_public, played_at, winrate, created_at, updated_at`,
-		d.CubeID, tags, d.Format, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors,
+		d.CubeID, tagsOrEmpty(d.Tags), d.Format, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors,
 		d.Archetype, d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, d.IsPublic,
 	).Scan(&d.ID, &d.Tags, &d.IsPublic, &d.PlayedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
 	if err != nil {
@@ -150,13 +140,14 @@ func (s *Store) GetDecklist(ctx context.Context, id uuid.UUID) (*domain.Decklist
 }
 
 func (s *Store) ListDecklists(ctx context.Context, f DecklistFilter) ([]domain.Decklist, error) {
-	q := `SELECT ` + decklistCols + ` FROM decklists d WHERE ($1::uuid IS NULL OR ` + deckInCube + `)
-		AND ($2::uuid IS NULL OR d.user_id=$2)`
-	args := []any{f.CubeID, f.UserID}
+	// deckReadableBy reads the viewer from $2 and $3; no viewer passes it as an admin.
+	viewer := DeckViewer{IsAdmin: true}
 	if f.ReadableBy != nil {
-		q += ` AND ` + deckReadableAfterFilter
-		args = append(args, f.ReadableBy.ID, f.ReadableBy.IsAdmin)
+		viewer = *f.ReadableBy
 	}
+	q := `SELECT ` + decklistCols + ` FROM decklists d WHERE ($1::uuid IS NULL OR ` + deckInCube + `)
+		AND ` + deckReadableBy + ` AND ($4::uuid IS NULL OR d.user_id=$4)`
+	args := []any{f.CubeID, viewer.ID, viewer.IsAdmin, f.UserID}
 	if f.Sort == SortUpdated {
 		q += ` ORDER BY d.updated_at DESC, d.created_at DESC, d.id`
 	} else {
