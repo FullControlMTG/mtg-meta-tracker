@@ -567,10 +567,13 @@ decks and 3 public cubes they're a member of (I2), else 422 `pin_limit` or
 swaps slots inside one transaction.
 
 Profiles at the top level mean a username could shadow a route. The names in
-`domain.ReservedUsernames` (mirrored in migration `0003`, which renamed any existing
-holder to `<name>-user`) can't be taken; `POST /admin/users` answers 422
-`invalid_field` `reason: "reserved"`. Matching is case-insensitive, like login. A new
-top-level route needs its segment added to both lists.
+`domain.ReservedUsernames` can't be taken; `POST /admin/users` answers 422
+`invalid_field` `reason: "reserved"`. Matching is case-insensitive, like login.
+Migration `0003` renamed every existing holder of the original list to
+`<name>-user` (or the next free `-user-N`). A new top-level route needs its segment
+added to the Go list and a new migration that renames any holder the same way
+(`0005` did this for `collections`), recorded in `laterReserved` in
+`store/profiles_test.go`, which checks the lists agree.
 
 ### Inbox and notifications
 
