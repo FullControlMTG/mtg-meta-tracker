@@ -67,6 +67,13 @@ export function UserMenu({ me }: { me: PublicUser }) {
       </button>
       {open && (
         <div className="user-menu-panel" role="menu">
+          <Link href="/decks/new" role="menuitem" className="user-menu-item">
+            Create deck
+          </Link>
+          <Link href="/collections/new" role="menuitem" className="user-menu-item">
+            Create collection
+          </Link>
+          <div className="user-menu-divider" role="separator" />
           <Link href={home} role="menuitem" className="user-menu-item">
             Profile
           </Link>

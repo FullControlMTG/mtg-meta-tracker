@@ -382,13 +382,14 @@ the cube *layout* (`app/cube/[id]/layout.tsx`), not the global nav. The layout f
 the cube, which 404s anyone who can't read it — that fetch is the access gate.
 
 The header shows only the site icon. Everything about the signed-in user is in the
-user dropdown (`UserMenu`): Profile, My decks, My cubes, Inbox (with an unread
-badge from `/me/inbox/unread`), Settings, Admin (admins only), Sign out.
+user dropdown (`UserMenu`): Create deck, Create collection, then Profile, My decks,
+My cubes, Inbox (with an unread badge from `/me/inbox/unread`), Settings, Admin
+(admins only), Sign out.
 
 - `/` — signed-in **dashboard**: a link to the caller's profile, their latest 10 decks
-  and latest 5 cubes by last update, the pending-invite banner, and the new-cube form
-  (Public checked by default). An empty list shows muted text with a link to create
-  one. Signed out: the landing. *(client)*
+  and latest 5 cubes by last update, and the pending-invite banner. An empty list
+  shows muted text with a link to create one (`/decks/new`, `/collections/new`).
+  Signed out: the landing. *(client)*
 - `/[username]` — the public profile, readable signed out: header (avatar, bio,
   pronouns, location, social links), pinned decks and cubes. With `?cube=` it adds the
   player's stats and decks **within that cube** (radars, the 31-combination wheel, a

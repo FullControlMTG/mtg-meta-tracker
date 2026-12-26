@@ -31,7 +31,7 @@ export default async function UserCubesPage({ params }: { params: { username: st
         <p className="empty-prompt">
           {is_self ? (
             <>
-              You are in no cubes yet. <Link href="/">Create one</Link>.
+              You are in no cubes yet. <Link href="/collections/new">Create one</Link>.
             </>
           ) : (
             "No cubes to show."

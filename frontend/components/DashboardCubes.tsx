@@ -11,16 +11,14 @@ import {
 } from "@/components/DashboardSection";
 
 // The dashboard's "Latest cubes": cubes the caller owns or belongs to, most recently
-// updated first. `cubes` is null while loading; `createHref` points at the page's
-// create-cube form.
+// updated first. `cubes` is null while loading; the empty state links to
+// /collections/new.
 export function DashboardCubes({
   cubes,
   username,
-  createHref,
 }: {
   cubes: UserCube[] | null;
   username: string;
-  createHref: string;
 }) {
   return (
     <DashboardSection
@@ -30,7 +28,7 @@ export function DashboardCubes({
       empty={
         cubes?.length === 0 ? (
           <>
-            No cubes yet — <a href={createHref}>create one</a>
+            No cubes yet — <Link href="/collections/new">create one</Link>
           </>
         ) : null
       }
