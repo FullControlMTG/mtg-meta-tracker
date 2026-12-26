@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { isApiError, setCubeVisibility, type ConfirmRequiredDetails, type VisibilityImpact } from "@/lib/api";
 import { Modal } from "@/components/Modal";
@@ -98,10 +99,14 @@ function ImpactSummary({ impact }: { impact: VisibilityImpact }) {
           <p style={{ marginTop: 0 }}>
             {plural(decks.length, "deck")} filed under this cube will become private:
           </p>
-          <ul style={{ margin: "0 0 0.75rem", paddingLeft: "1.25rem", maxHeight: "12rem", overflowY: "auto" }}>
+          <ul className="row-list" style={{ margin: "0 0 0.75rem", maxHeight: "12rem", overflowY: "auto" }}>
             {decks.map((d) => (
-              <li key={d.id}>
-                {d.name} <span className="muted">— {d.owner_username}</span>
+              <li key={d.id} className="row">
+                {/* A link so a name cut short on a phone is still a tap away in full. */}
+                <Link href={`/decks/${d.id}`} className="row-title" title={d.name}>
+                  {d.name}
+                </Link>
+                <span className="row-aside">{d.owner_username}</span>
               </li>
             ))}
           </ul>
