@@ -33,7 +33,7 @@ export function CubeVisibilityPanel({ cubeId, initialPublic }: { cubeId: string;
         setImpact((e.details as ConfirmRequiredDetails).impact);
       } else {
         setImpact(null);
-        setErr(isApiError(e) && e.status === 501 ? new Error("Changing visibility isn't available yet.") : e);
+        setErr(e);
       }
     } finally {
       setBusy(false);
@@ -89,8 +89,8 @@ export function CubeVisibilityPanel({ cubeId, initialPublic }: { cubeId: string;
 }
 
 function ImpactSummary({ impact }: { impact: VisibilityImpact }) {
-  const decks = impact.decks ?? [];
-  const pins = (impact.deck_pins_removed ?? 0) + (impact.cube_pins_removed ?? 0);
+  const { decks } = impact;
+  const pins = impact.deck_pins_removed + impact.cube_pins_removed;
   return (
     <>
       {decks.length > 0 && (
@@ -108,7 +108,7 @@ function ImpactSummary({ impact }: { impact: VisibilityImpact }) {
         </>
       )}
       <p style={{ margin: 0 }}>
-        {plural(pins, "pin")} will be removed and {plural(impact.users_notified ?? 0, "user")} will be
+        {plural(pins, "pin")} will be removed and {plural(impact.users_notified, "user")} will be
         notified.
       </p>
     </>
