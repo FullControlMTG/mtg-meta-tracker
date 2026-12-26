@@ -5,7 +5,7 @@ import { Nav } from "@/components/Nav";
 import { SessionProvider } from "@/components/SessionProvider";
 
 export const metadata: Metadata = {
-  title: "MTG Meta Tracker",
+  title: "FullControlMTG Deckbuilder",
   description: "Meta analysis for your local cube playgroup.",
 };
 
