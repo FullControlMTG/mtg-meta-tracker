@@ -18,7 +18,7 @@ import {
 } from "@/lib/api";
 import { cubePath } from "@/lib/cube";
 import { useSession } from "@/components/SessionProvider";
-import { UserSearch, MemberRow } from "@/components/UserSearch";
+import { UserSearch } from "@/components/UserSearch";
 import { CubeVisibilityPanel } from "@/components/CubeVisibilityPanel";
 
 // The owner's control panel for one cube: its settings + pool sync, its members and
@@ -302,19 +302,39 @@ function MembersPanel({ cubeId }: { cubeId: string }) {
       <UserSearch users={candidates} onSelect={invite} placeholder="Search users to invite…" />
       {err && <p style={{ color: "var(--bad)", marginTop: "0.5rem" }}>{err}</p>}
 
-      <div style={{ marginTop: "1rem" }}>
+      <ul className="row-list" style={{ marginTop: "1rem" }}>
         {members.map((u) => (
-          <MemberRow key={u.id} user={u} onRemove={() => removeMember(u)} />
+          <li key={u.id} className="row">
+            <span className="row-title" title={`${u.display_name} @${u.username}`}>
+              <Link href={`/${u.username}`}>{u.display_name}</Link>{" "}
+              <span className="muted" style={{ fontWeight: 400 }}>
+                @{u.username}
+              </span>
+            </span>
+            <span className="row-aside">
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => removeMember(u)}
+                aria-label={`Remove ${u.display_name}`}
+              >
+                Remove
+              </button>
+            </span>
+          </li>
         ))}
-      </div>
+      </ul>
 
       {invites.length > 0 && (
         <>
           <h3 style={{ margin: "1rem 0 0.25rem" }}>Pending invites</h3>
-          <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+          <ul className="row-list">
             {invites.map((i) => (
-              <li key={i.id} className="muted" style={{ padding: "0.2rem 0" }}>
-                {i.invitee_name} — invited, awaiting response
+              <li key={i.id} className="row">
+                <span className="row-title" title={i.invitee_name}>
+                  {i.invitee_name}
+                </span>
+                <span className="row-aside">invited, awaiting response</span>
               </li>
             ))}
           </ul>
@@ -500,22 +520,43 @@ function CombosPanel({ cubeId }: { cubeId: string }) {
         </div>
       </form>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "1rem" }}>
-        {combos.map((combo) => (
-          <div key={combo.id} style={{ borderTop: "1px solid var(--grid)", paddingTop: "0.5rem" }}>
-            <strong>{combo.name}</strong>
-            <span className="muted"> — {combo.cards.map((c) => c.card_name).join(" + ")}</span>
-            <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.25rem" }}>
-              <button type="button" className="ghost-button" onClick={() => startEdit(combo)}>
-                Edit
-              </button>
-              <button type="button" className="ghost-button" onClick={() => remove(combo)}>
-                Delete
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+      <ul className="row-list" style={{ marginTop: "1rem" }}>
+        {combos.map((combo) => {
+          const pieces = combo.cards.map((c) => c.card_name).join(" + ");
+          return (
+            <li key={combo.id} className="row">
+              <span className="row-title" title={`${combo.name} — ${pieces}`}>
+                {combo.name}
+                <span className="muted" style={{ fontWeight: 400 }}>
+                  {" "}
+                  — {pieces}
+                </span>
+              </span>
+              <span
+                className="row-aside"
+                style={{ display: "inline-flex", gap: "0.4rem" }}
+              >
+                <button
+                  type="button"
+                  className="ghost-button"
+                  onClick={() => startEdit(combo)}
+                  aria-label={`Edit combo ${combo.name}`}
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className="ghost-button"
+                  onClick={() => remove(combo)}
+                  aria-label={`Delete combo ${combo.name}`}
+                >
+                  Delete
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

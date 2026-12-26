@@ -44,12 +44,25 @@ export function ComboList({
           </span>
         </h2>
       )}
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
+      {/* Each combo is a one-line row heading its description and pieces. The pieces stay
+          underneath at reading size, so the li rather than the row carries the divider:
+          the line goes under the whole combo, not between its name and its cards. */}
+      <ul className="row-list">
         {combos.map((combo) => (
-          <div key={combo.id} className="card">
-            <strong style={{ fontSize: "1.05rem" }}>{combo.name}</strong>
+          <li
+            key={combo.id}
+            style={{ borderBottom: "1px solid var(--border)", paddingBottom: "0.75rem" }}
+          >
+            <div className="row" style={{ borderBottom: "none" }}>
+              <strong className="row-title" title={combo.name}>
+                {combo.name}
+              </strong>
+              <span className="row-aside">{combo.cards.length} cards</span>
+            </div>
+            {/* Prose, and shown nowhere else, so it wraps rather than truncating out of
+                reach of a touch screen. */}
             {combo.description && (
-              <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.9rem" }}>
+              <p className="muted" style={{ margin: "0 0 0.25rem", fontSize: "0.9rem" }}>
                 {combo.description}
               </p>
             )}
@@ -59,7 +72,7 @@ export function ComboList({
                 alignItems: "center",
                 flexWrap: "wrap",
                 gap: "0.5rem",
-                marginTop: "0.75rem",
+                marginTop: "0.25rem",
               }}
             >
               {combo.cards.map((c, i) => {
@@ -108,9 +121,9 @@ export function ComboList({
                 );
               })}
             </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
