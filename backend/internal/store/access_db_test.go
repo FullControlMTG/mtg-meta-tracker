@@ -185,3 +185,23 @@ func TestDeckCollections(t *testing.T) {
 		}
 	}
 }
+
+// GetUsersByIDs backs the deck listings' owner field: one query, duplicates and
+// unknown IDs tolerated, and an empty input never reaches the database.
+func TestGetUsersByIDs(t *testing.T) {
+	f := newAccessFixture(t)
+	ctx := context.Background()
+
+	got, err := f.st.GetUsersByIDs(ctx, []uuid.UUID{f.member.ID, f.deckUser.ID, f.member.ID, uuid.New()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 || got[f.member.ID].Username != "member" || got[f.deckUser.ID].Username != "deckuser" {
+		t.Fatalf("got %v, want member and deckuser only", got)
+	}
+
+	empty, err := f.st.GetUsersByIDs(ctx, nil)
+	if err != nil || len(empty) != 0 {
+		t.Fatalf("empty input: got %v, %v", empty, err)
+	}
+}

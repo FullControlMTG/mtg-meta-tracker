@@ -11,21 +11,23 @@ import (
 )
 
 // readableDecks drops the decks the caller may not read (PWS-140 §C2), keeping order.
-// Every deck listing goes through it: a list must not name a deck its page would 404.
-func (s *Server) readableDecks(r *http.Request, decks []domain.Decklist) ([]domain.Decklist, error) {
+// Every deck listing goes through it — a list must not name a deck its page would 404,
+// and a public cube can hold private decks. id picks the deck ID out of an element, so
+// full decks and the card page's briefs share one query.
+func readableDecks[T any](s *Server, r *http.Request, decks []T, id func(*T) uuid.UUID) ([]T, error) {
 	callerID, isAdmin := callerScope(appctx.From(r.Context()))
 	ids := make([]uuid.UUID, len(decks))
 	for i := range decks {
-		ids[i] = decks[i].ID
+		ids[i] = id(&decks[i])
 	}
 	readable, err := s.store.ReadableDeckIDs(r.Context(), ids, callerID, isAdmin)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]domain.Decklist, 0, len(decks))
-	for _, d := range decks {
-		if readable[d.ID] {
-			out = append(out, d)
+	out := make([]T, 0, len(decks))
+	for i := range decks {
+		if readable[ids[i]] {
+			out = append(out, decks[i])
 		}
 	}
 	return out, nil
@@ -56,7 +58,13 @@ func (s *Server) deckListItems(r *http.Request, decks []domain.Decklist) []map[s
 		ids[i] = decks[i].ID
 	}
 	cols := s.deckCollections(r, ids)
-	users := map[uuid.UUID]map[string]any{}
+	owners := make([]uuid.UUID, len(decks))
+	for i := range decks {
+		owners[i] = decks[i].UserID
+	}
+	// One query for every owner. A failed lookup leaves "user" off rather than failing
+	// the listing.
+	users, _ := s.store.GetUsersByIDs(r.Context(), owners)
 	out := make([]map[string]any, len(decks))
 	for i := range decks {
 		d := &decks[i]
@@ -72,15 +80,8 @@ func (s *Server) deckListItems(r *http.Request, decks []domain.Decklist) []map[s
 		if c := cols[d.ID]; len(c) > 0 {
 			item["cube_name"] = c[0].Name
 		}
-		u, seen := users[d.UserID]
-		if !seen {
-			if user, err := s.store.GetUserByID(r.Context(), d.UserID); err == nil {
-				u = user.Public()
-			}
-			users[d.UserID] = u
-		}
-		if u != nil {
-			item["user"] = u
+		if u, ok := users[d.UserID]; ok {
+			item["user"] = u.Public()
 		}
 		out[i] = item
 	}

@@ -50,18 +50,7 @@ func (s *Server) requireCubeAccess(w http.ResponseWriter, r *http.Request, cubeI
 	if public {
 		return true
 	}
-	if caller.IsAuthenticated() {
-		member, err := s.members.IsCubeMember(r.Context(), cubeID, caller.UserID)
-		if err != nil {
-			writeErr(w, http.StatusInternalServerError, "could not check cube access")
-			return false
-		}
-		if member {
-			return true
-		}
-	}
-	writeErr(w, http.StatusNotFound, "cube not found")
-	return false
+	return s.requireCubeMember(w, r, cubeID)
 }
 
 // requireCubeMember gates what only a cube's members may do whatever its visibility —

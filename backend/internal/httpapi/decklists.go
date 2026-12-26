@@ -136,7 +136,7 @@ func (s *Server) handleListDecklists(w http.ResponseWriter, r *http.Request) {
 	decks, err := s.store.ListDecklists(r.Context(), f)
 	if err == nil {
 		// A public cube can hold private decks; only their readers see them listed.
-		decks, err = s.readableDecks(r, decks)
+		decks, err = readableDecks(s, r, decks, func(d *domain.Decklist) uuid.UUID { return d.ID })
 	}
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not list decklists")
