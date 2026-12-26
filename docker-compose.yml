@@ -98,8 +98,8 @@ services:
       - traefik.http.routers.mtg-frontend.tls.certresolver=lets-encrypt
       - traefik.http.routers.mtg-frontend.service=mtg-frontend
       - traefik.http.services.mtg-frontend.loadbalancer.server.port=3000
-      # Legacy host: permanently redirect old cube.fullcontrolmtg.com links to
-      # the same path (and query) on decks.fullcontrolmtg.com.
+      # The site moved from cube.fullcontrolmtg.com; a 301 keeps old bookmarks
+      # and shared deck links working. `$$` is compose's escape for Traefik's `$`.
       - traefik.http.routers.mtg-frontend-legacy.rule=Host(`cube.fullcontrolmtg.com`)
       - traefik.http.routers.mtg-frontend-legacy.tls=true
       - traefik.http.routers.mtg-frontend-legacy.tls.certresolver=lets-encrypt
