@@ -57,18 +57,18 @@ export default function NewDeckPage({
   }
 
   if (me === undefined || today === undefined) {
-    return <p style={{ marginTop: "1rem" }}>Loading…</p>;
+    return <main className="container">Loading…</main>;
   }
   if (me === null) {
     return (
-      <p style={{ marginTop: "1rem" }}>
+      <main className="container">
         You need to <Link href="/login">sign in</Link> to upload a deck.
-      </p>
+      </main>
     );
   }
 
   return (
-    <div style={{ maxWidth: 760, marginTop: "1rem" }}>
+    <main className="container" style={{ maxWidth: 760 }}>
       <h2 style={{ marginTop: 0 }}>New deck</h2>
       <DeckForm
         mode="create"
@@ -93,6 +93,6 @@ export default function NewDeckPage({
         Leave the record blank if you haven&apos;t played yet — you can add it later from the deck
         page.
       </p>
-    </div>
+    </main>
   );
 }

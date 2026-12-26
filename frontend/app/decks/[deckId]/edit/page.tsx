@@ -92,33 +92,35 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
     setDelErr(null);
     try {
       await apiDelete(`/decklists/${deckId}`);
-      router.push(me ? `/${me.username}/decks` : "/");
+      router.push(me ? `/${encodeURIComponent(me.username)}/decks` : "/");
     } catch (e) {
       setDelErr(String(e instanceof Error ? e.message : e));
       setDelBusy(false);
     }
   }
 
-  if (me === undefined || detail === undefined) return <p style={{ marginTop: "1rem" }}>Loading…</p>;
+  if (me === undefined || detail === undefined) {
+    return <main className="container">Loading…</main>;
+  }
   if (detail === null) {
     return (
-      <p style={{ marginTop: "1rem" }}>
+      <main className="container">
         Deck not found. <Link href="/">Back home</Link>.
-      </p>
+      </main>
     );
   }
   // Mirrors the backend's CanMutateOwned: the owner, or any admin.
   if (!me || (me.id !== detail.decklist.user_id && me.role !== "admin")) {
     return (
-      <p style={{ marginTop: "1rem" }}>
+      <main className="container">
         You are not allowed to edit this deck. <Link href={deckPath}>View deck</Link>.
-      </p>
+      </main>
     );
   }
 
   const d = detail.decklist;
   return (
-    <div style={{ maxWidth: 760, marginTop: "1rem" }}>
+    <main className="container" style={{ maxWidth: 760 }}>
       <p className="muted" style={{ marginBottom: "0.25rem" }}>
         <Link href={deckPath}>← {d.name}</Link>
       </p>
@@ -194,6 +196,6 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
           {delBusy ? "Deleting…" : "Delete deck"}
         </button>
       </div>
-    </div>
+    </main>
   );
 }

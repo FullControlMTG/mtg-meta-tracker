@@ -53,7 +53,6 @@ type Props = {
   currentCollections?: Collection[];
   submitLabel: string;
   busyLabel: string;
-  message?: string | null;
   // Throws on failure; the form keeps every field as typed and renders the error.
   onSubmit: (s: DeckFormSubmit) => Promise<void>;
 } & ({ mode: "create" } | { mode: "edit"; deckId: string });
@@ -78,17 +77,20 @@ export function DeckForm(props: Props) {
   const requested = useRef(new Set<string>());
 
   // The viewer's cubes, plus any the deck is already in that aren't among them.
+  // A failed read still lists those, so an edit can't silently drop the deck's cubes.
   useEffect(() => {
-    listUserCubes(me.username).then((ucs) => {
-      const opts: CollectionOption[] = (ucs ?? []).map((uc) => ({
-        cube: { id: uc.cube.id, name: uc.cube.name, is_public: uc.cube.is_public },
-        role: uc.role,
-      }));
-      for (const c of currentCollections ?? []) {
-        if (!opts.some((o) => o.cube.id === c.id)) opts.push({ cube: c });
-      }
-      setOptions(opts);
-    });
+    listUserCubes(me.username)
+      .catch(() => null)
+      .then((ucs) => {
+        const opts: CollectionOption[] = (ucs ?? []).map((uc) => ({
+          cube: { id: uc.cube.id, name: uc.cube.name, is_public: uc.cube.is_public },
+          role: uc.role,
+        }));
+        for (const c of currentCollections ?? []) {
+          if (!opts.some((o) => o.cube.id === c.id)) opts.push({ cube: c });
+        }
+        setOptions(opts);
+      });
   }, [me.username, currentCollections]);
 
   // The owner picker mirrors the backend's resolveOwner: an admin may pick anyone; the
@@ -123,7 +125,9 @@ export function DeckForm(props: Props) {
 
   // Debounced live preview. Colors resolve against the first chosen cube's printings
   // (or Scryfall alone for a standalone deck); combos come from each chosen cube. Both
-  // are best-effort: a failure shows nothing rather than blocking the form.
+  // are best-effort: a failure shows nothing rather than blocking the form. A response
+  // for a list or cube choice that has since changed is dropped, so a slow reply can't
+  // overwrite a newer one.
   const collectionKey = v.collectionIds.join(",");
   useEffect(() => {
     const raw = v.raw;
@@ -133,9 +137,12 @@ export function DeckForm(props: Props) {
       return;
     }
     const ids = collectionKey ? collectionKey.split(",") : [];
+    let stale = false;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      const colors = inferColors(ids.length > 0 ? { decklist_raw: raw, cube_id: ids[0] } : { decklist_raw: raw });
+      const colors = inferColors(
+        ids.length > 0 ? { decklist_raw: raw, cube_id: ids[0] } : { decklist_raw: raw },
+      );
       const comboLists = Promise.all(
         ids.map((id) =>
           inferCombos({ cube_id: id, decklist_raw: raw })
@@ -143,10 +150,19 @@ export function DeckForm(props: Props) {
             .catch(() => [] as Combo[]),
         ),
       );
-      colors.then(setInfer).catch(() => setInfer(null));
-      comboLists.then((lists) => setCombos(lists.flat()));
+      colors
+        .catch(() => null)
+        .then((r) => {
+          if (!stale) setInfer(r);
+        });
+      comboLists.then((lists) => {
+        if (!stale) setCombos(lists.flat());
+      });
     }, 400);
-    return () => clearTimeout(timer.current);
+    return () => {
+      stale = true;
+      clearTimeout(timer.current);
+    };
   }, [v.raw, collectionKey]);
 
   const privateChosen = options.filter(
@@ -332,11 +348,6 @@ export function DeckForm(props: Props) {
           <ConflictNotice error={err} />
           <ErrorHint error={err} mode={mode} options={options} />
         </div>
-      )}
-      {props.message && (
-        <p className="muted" style={{ marginTop: "0.75rem" }}>
-          {props.message}
-        </p>
       )}
 
       <button className="button" style={{ marginTop: "1rem" }} disabled={busy}>
