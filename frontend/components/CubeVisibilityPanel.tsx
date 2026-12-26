@@ -99,7 +99,10 @@ function ImpactSummary({ impact }: { impact: VisibilityImpact }) {
           <p style={{ marginTop: 0 }}>
             {plural(decks.length, "deck")} filed under this cube will become private:
           </p>
-          <ul className="row-list" style={{ margin: "0 0 0.75rem", maxHeight: "12rem", overflowY: "auto" }}>
+          <ul
+            className="row-list"
+            style={{ margin: "0 0 0.75rem", maxHeight: "12rem", overflowY: "auto" }}
+          >
             {decks.map((d) => (
               <li key={d.id} className="row">
                 {/* A link so a name cut short on a phone is still a tap away in full. */}

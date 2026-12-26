@@ -105,7 +105,10 @@ function UserRow({
             <span className="pill">you</span>
           </span>
         )}
-        <span className="row-aside" style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
+        <span
+          className="row-aside"
+          style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
+        >
           <select
             value={user.role}
             onChange={(e) => onRoleChange(e.target.value)}
@@ -190,7 +193,9 @@ function ResetPassword({
     try {
       await apiPost(`/users/${user.id}/password`, { new_password: password });
       setPassword("");
-      onDone(`New password set. Give it to ${user.username} — they are signed out until they use it.`);
+      onDone(
+        `New password set. Give it to ${user.username} — they are signed out until they use it.`,
+      );
     } catch (e) {
       onError(String(e instanceof Error ? e.message : e));
     } finally {
@@ -199,7 +204,10 @@ function ResetPassword({
   }
 
   return (
-    <form onSubmit={submit} style={{ margin: "0 0 0.5rem", display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+    <form
+      onSubmit={submit}
+      style={{ margin: "0 0 0.5rem", display: "flex", gap: "0.5rem", flexWrap: "wrap" }}
+    >
       <PasswordInput value={password} onChange={setPassword} placeholder="New password" minLength={8} required style={{ width: 220 }} />
       <button className="button" disabled={busy}>
         {busy ? "Saving…" : "Save"}

@@ -49,7 +49,10 @@ export function ComboList({
           the line goes under the whole combo, not between its name and its cards. */}
       <ul className="row-list">
         {combos.map((combo) => (
-          <li key={combo.id} style={{ borderBottom: "1px solid var(--border)", paddingBottom: "0.75rem" }}>
+          <li
+            key={combo.id}
+            style={{ borderBottom: "1px solid var(--border)", paddingBottom: "0.75rem" }}
+          >
             <div className="row" style={{ borderBottom: "none" }}>
               <strong className="row-title" title={combo.name}>
                 {combo.name}

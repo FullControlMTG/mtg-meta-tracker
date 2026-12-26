@@ -532,7 +532,10 @@ function CombosPanel({ cubeId }: { cubeId: string }) {
                   — {pieces}
                 </span>
               </span>
-              <span className="row-aside" style={{ display: "inline-flex", gap: "0.4rem" }}>
+              <span
+                className="row-aside"
+                style={{ display: "inline-flex", gap: "0.4rem" }}
+              >
                 <button
                   type="button"
                   className="ghost-button"
