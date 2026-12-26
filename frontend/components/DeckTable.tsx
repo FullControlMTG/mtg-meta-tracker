@@ -82,7 +82,7 @@ const COLLECTIONS_COLUMN: SortColumn<DecklistListItem> = {
 
 // Dropped under 640px, header and cells alike (.hide-mobile). Each stays reachable on
 // the deck's own page, which every row links to.
-const MOBILE_HIDDEN = new Set(["played", "archetype", "collections"]);
+const MOBILE_HIDDEN = new Set(["played", "archetype", "collections", "record"]);
 const mobileClass = (key: string) => (MOBILE_HIDDEN.has(key) ? "hide-mobile" : undefined);
 
 // A sort named in a URL (`?sort=record&dir=desc`), which is how a stat elsewhere in the
@@ -254,7 +254,7 @@ export function DeckTable({
                 const d = item.decklist;
                 return (
                 <tr key={d.id}>
-                  <td className="cell-truncate" title={d.name}>
+                  <td className="cell-truncate cell-fill" title={d.name}>
                     <Link href={`/decks/${d.id}`}>{d.name}</Link>
                     {showPrivacy && !d.is_public && (
                       <span style={{ marginLeft: 6 }}>
@@ -271,7 +271,7 @@ export function DeckTable({
                     )}
                   </td>
                   <td>
-                    <ColorPips bits={d.color_identity} splash={d.splash_colors} showCode />
+                    <ColorPips bits={d.color_identity} splash={d.splash_colors} showCode dense />
                   </td>
                   {showArchetype && <td className="hide-mobile">{d.archetype ?? "—"}</td>}
                   {showCollections && (
@@ -280,7 +280,7 @@ export function DeckTable({
                     </td>
                   )}
                   <td className="hide-mobile">{fmtDate(d.played_at)}</td>
-                  <td className="num">{d.games_played > 0 ? `${d.wins}-${d.losses}` : "—"}</td>
+                  <td className="num hide-mobile">{d.games_played > 0 ? `${d.wins}-${d.losses}` : "—"}</td>
                   <td className="num">{pct(d.winrate)}</td>
                 </tr>
                 );

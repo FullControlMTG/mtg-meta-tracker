@@ -1383,6 +1383,16 @@ td.cell-truncate {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* In a dense table the chips stay on the row's one line. .cell-fill lets a name cell
+   take whatever width the other columns leave, rather than a fixed cap, so the row
+   fits its card; the table.table-dense prefix outranks the mobile cell-truncate cap. */
+table.table-dense .chips {
+  flex-wrap: nowrap;
+}
+table.table-dense td.cell-fill {
+  max-width: 0;
+  width: 100%;
+}
 
 /* The "+N" that stands in for collection chips past a list's limit. Not a link: the
    names it hides are in its title and aria-label, and on the deck's own page. */
