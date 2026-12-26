@@ -6,7 +6,7 @@ import Link from "next/link";
 import {
   apiGetOptional,
   apiPost,
-  createCube as postCube,
+  createCube,
   listDecklists,
   listUserCubes,
   type DecklistListItem,
@@ -28,7 +28,7 @@ export default function Home() {
   const { me } = useSession();
 
   if (me === undefined) return <main className="container" aria-hidden />;
-  if (me) return <Dashboard />;
+  if (me) return <Dashboard me={me} />;
 
   return (
     <main className="landing">
@@ -82,9 +82,8 @@ export default function Home() {
 
 // The signed-in home: a link to your public profile, your latest decks and cubes, any
 // pending invites, and a way to spin up a new cube (you own what you create).
-function Dashboard() {
+function Dashboard({ me }: { me: PublicUser }) {
   const router = useRouter();
-  const { me } = useSession();
   const [decks, setDecks] = useState<DecklistListItem[] | null>(null);
   const [cubes, setCubes] = useState<UserCube[] | null>(null);
   // Everyone but the caller, for the "invite on create" picker. Usernames aren't secret,
@@ -100,10 +99,9 @@ function Dashboard() {
   // renders as an empty section rather than an error.
   // Keyed on the id and username, not the session object, which the provider's polling
   // replaces.
-  const myId = me?.id;
-  const myUsername = me?.username;
+  const myId = me.id;
+  const myUsername = me.username;
   useEffect(() => {
-    if (!myId || !myUsername) return;
     listDecklists({ user: myId, sort: "updated", limit: 10 }).then((ds) => setDecks(ds ?? []));
     listUserCubes(myUsername, 5).then((cs) => setCubes(cs ?? []));
     apiGetOptional<PublicUser[]>("/users", 0).then((us) =>
@@ -122,14 +120,14 @@ function Dashboard() {
     .map((id) => others.find((u) => u.id === id))
     .filter((u): u is PublicUser => u != null);
 
-  async function createCube(e: React.FormEvent) {
+  async function submitNewCube(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
     setCreating(true);
     try {
       // The cube starts empty; its Manage page is where you paste a list. Fire off the
       // chosen invites, then land on Manage so the owner can finish setup.
-      const view = await postCube({ name: newName.trim(), is_public: isPublic });
+      const view = await createCube({ name: newName.trim(), is_public: isPublic });
       const chosen = others.filter((u) => invitees.includes(u.id));
       await Promise.all(
         chosen.map((u) => apiPost(`/cubes/${view.cube.id}/invites`, { username: u.username })),
@@ -140,8 +138,6 @@ function Dashboard() {
       setCreating(false);
     }
   }
-
-  if (!me) return null;
 
   return (
     <main className="container">
@@ -155,7 +151,7 @@ function Dashboard() {
       <DashboardDecks decks={decks} username={me.username} />
       <DashboardCubes cubes={cubes} username={me.username} createHref={`#${NEW_CUBE_ID}`} />
 
-      <form id={NEW_CUBE_ID} onSubmit={createCube} className="card" style={{ marginTop: "1.5rem", maxWidth: 460 }}>
+      <form id={NEW_CUBE_ID} onSubmit={submitNewCube} className="card" style={{ marginTop: "1.5rem", maxWidth: 460 }}>
         <h2 style={{ marginTop: 0 }}>New cube</h2>
         <label htmlFor="cubename">Name</label>
         <input id="cubename" value={newName} onChange={(e) => setNewName(e.target.value)} required />

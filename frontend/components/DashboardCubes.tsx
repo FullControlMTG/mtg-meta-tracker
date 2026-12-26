@@ -4,7 +4,11 @@ import { cubePath } from "@/lib/cube";
 import { relativeTime } from "@/lib/format";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { RoleBadge } from "@/components/RoleBadge";
-import { SectionHeader, rowStyle, timeStyle } from "@/components/DashboardDecks";
+import {
+  DashboardSection,
+  dashboardRowStyle,
+  dashboardTimeStyle,
+} from "@/components/DashboardSection";
 
 // The dashboard's "Latest cubes": cubes the caller owns or belongs to, most recently
 // updated first. `cubes` is null while loading; `createHref` points at the page's
@@ -19,30 +23,30 @@ export function DashboardCubes({
   createHref: string;
 }) {
   return (
-    <section style={{ marginTop: "1.5rem" }}>
-      <SectionHeader title="Latest cubes" seeAll={`/${username}/cubes`} />
-      {cubes === null ? (
-        <p className="muted">Loading…</p>
-      ) : cubes.length === 0 ? (
-        <p className="empty-prompt">
-          No cubes yet — <a href={createHref}>create one</a>
-        </p>
-      ) : (
-        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-          {cubes.map((uc) => (
-            <li key={uc.cube.id} style={rowStyle}>
-              <Link href={cubePath(uc.cube.id)} style={{ fontWeight: 550 }}>
-                {uc.cube.name}
-              </Link>
-              <RoleBadge role={uc.role} />
-              {!uc.cube.is_public && <PrivacyBadge isPublic={false} />}
-              <span className="muted" style={timeStyle}>
-                {relativeTime(uc.cube.updated_at)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <DashboardSection
+      title="Latest cubes"
+      seeAll={`/${username}/cubes`}
+      loading={cubes === null}
+      empty={
+        cubes?.length === 0 ? (
+          <>
+            No cubes yet — <a href={createHref}>create one</a>
+          </>
+        ) : null
+      }
+    >
+      {cubes?.map((uc) => (
+        <li key={uc.cube.id} style={dashboardRowStyle}>
+          <Link href={cubePath(uc.cube.id)} style={{ fontWeight: 550 }}>
+            {uc.cube.name}
+          </Link>
+          <RoleBadge role={uc.role} />
+          {!uc.cube.is_public && <PrivacyBadge isPublic={false} />}
+          <span className="muted" style={dashboardTimeStyle}>
+            {relativeTime(uc.cube.updated_at)}
+          </span>
+        </li>
+      ))}
+    </DashboardSection>
   );
 }
