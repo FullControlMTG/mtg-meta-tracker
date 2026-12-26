@@ -1,0 +1,199 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  apiDelete,
+  apiGetOptional,
+  apiPatch,
+  getDecklist,
+  type DecklistDetail,
+  type PublicUser,
+} from "@/lib/api";
+import { isoDay } from "@/lib/format";
+import { DeckForm, type DeckFormSubmit } from "@/components/DeckForm";
+
+export default function EditDeckPage({ params }: { params: { deckId: string } }) {
+  const router = useRouter();
+  const deckId = params.deckId;
+  const deckPath = `/decks/${deckId}`;
+
+  const [me, setMe] = useState<PublicUser | null | undefined>(undefined);
+  // The deck as first loaded: it seeds the form, which then owns the fields.
+  const [detail, setDetail] = useState<DecklistDetail | null | undefined>(undefined);
+
+  // Record fields.
+  const [wins, setWins] = useState("");
+  const [losses, setLosses] = useState("");
+  const [recErr, setRecErr] = useState<string | null>(null);
+  const [recBusy, setRecBusy] = useState(false);
+  const [recMsg, setRecMsg] = useState<string | null>(null);
+
+  // Delete.
+  const [delErr, setDelErr] = useState<string | null>(null);
+  const [delBusy, setDelBusy] = useState(false);
+
+  useEffect(() => {
+    Promise.all([apiGetOptional<PublicUser>("/auth/me", 0), getDecklist(deckId)]).then(
+      ([u, dd]) => {
+        if (dd) {
+          const d = dd.decklist;
+          if (d.games_played > 0 || d.wins || d.losses) {
+            setWins(String(d.wins));
+            setLosses(String(d.losses));
+          }
+        }
+        setMe(u);
+        setDetail(dd);
+      },
+    );
+  }, [deckId]);
+
+  async function saveDeck({ values: v, canAssign }: DeckFormSubmit) {
+    // archetype "" is the form's "none", which clears the tag server-side.
+    const body: Record<string, unknown> = {
+      name: v.name,
+      archetype: v.archetype,
+      status: v.status,
+      played_at: v.playedAt,
+      decklist_raw: v.raw,
+      collection_ids: v.collectionIds,
+    };
+    if (canAssign && v.userId) body.user_id = v.userId;
+    await apiPatch<DecklistDetail>(`/decklists/${deckId}`, body);
+    router.push(deckPath);
+  }
+
+  async function saveRecord(e: React.FormEvent) {
+    e.preventDefault();
+    setRecBusy(true);
+    setRecErr(null);
+    setRecMsg(null);
+    try {
+      const w = parseInt(wins, 10) || 0;
+      const l = parseInt(losses, 10) || 0;
+      await apiPatch<DecklistDetail>(`/decklists/${deckId}/record`, { wins: w, losses: l });
+      setRecMsg("Record saved.");
+      router.refresh();
+    } catch (e) {
+      setRecErr(String(e instanceof Error ? e.message : e));
+    } finally {
+      setRecBusy(false);
+    }
+  }
+
+  async function deleteDeck() {
+    const deckName = detail?.decklist.name ?? "this deck";
+    if (!window.confirm(`Delete "${deckName}"? Its record and card list go with it. This cannot be undone.`)) {
+      return;
+    }
+    setDelBusy(true);
+    setDelErr(null);
+    try {
+      await apiDelete(`/decklists/${deckId}`);
+      router.push(me ? `/${me.username}/decks` : "/");
+    } catch (e) {
+      setDelErr(String(e instanceof Error ? e.message : e));
+      setDelBusy(false);
+    }
+  }
+
+  if (me === undefined || detail === undefined) return <p style={{ marginTop: "1rem" }}>Loading…</p>;
+  if (detail === null) {
+    return (
+      <p style={{ marginTop: "1rem" }}>
+        Deck not found. <Link href="/">Back home</Link>.
+      </p>
+    );
+  }
+  // Mirrors the backend's CanMutateOwned: the owner, or any admin.
+  if (!me || (me.id !== detail.decklist.user_id && me.role !== "admin")) {
+    return (
+      <p style={{ marginTop: "1rem" }}>
+        You are not allowed to edit this deck. <Link href={deckPath}>View deck</Link>.
+      </p>
+    );
+  }
+
+  const d = detail.decklist;
+  return (
+    <div style={{ maxWidth: 760, marginTop: "1rem" }}>
+      <p className="muted" style={{ marginBottom: "0.25rem" }}>
+        <Link href={deckPath}>← {d.name}</Link>
+      </p>
+      <h2 style={{ marginTop: 0 }}>Edit deck</h2>
+
+      <DeckForm
+        mode="edit"
+        deckId={deckId}
+        me={me}
+        initialOwner={detail.user}
+        currentCollections={detail.collections}
+        initial={{
+          name: d.name,
+          archetype: d.archetype ?? "",
+          status: d.status,
+          playedAt: isoDay(d.played_at),
+          raw: d.decklist_raw,
+          userId: d.user_id,
+          collectionIds: (detail.collections ?? []).map((c) => c.id),
+          isPublic: d.is_public,
+          wins: "",
+          losses: "",
+        }}
+        submitLabel="Save deck"
+        busyLabel="Saving…"
+        onSubmit={saveDeck}
+      />
+
+      <form onSubmit={saveRecord} className="card" id="record">
+        <h3 style={{ marginTop: 0 }}>Record</h3>
+        <p className="muted" style={{ marginTop: 0, fontSize: "0.85rem" }}>
+          Add or update your win/loss record. Games played is the sum of wins and losses.
+        </p>
+        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+          <div>
+            <span className="muted" style={{ fontSize: "0.8rem" }}>
+              Wins
+            </span>
+            <input type="number" min={0} value={wins} onChange={(e) => setWins(e.target.value)} style={{ width: 90 }} />
+          </div>
+          <div>
+            <span className="muted" style={{ fontSize: "0.8rem" }}>
+              Losses
+            </span>
+            <input type="number" min={0} value={losses} onChange={(e) => setLosses(e.target.value)} style={{ width: 90 }} />
+          </div>
+        </div>
+
+        {recErr && <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{recErr}</p>}
+        {recMsg && <p className="muted" style={{ marginTop: "0.75rem" }}>{recMsg}</p>}
+
+        <button className="button" style={{ marginTop: "1rem" }} disabled={recBusy}>
+          {recBusy ? "Saving…" : "Save record"}
+        </button>
+      </form>
+
+      <div className="card">
+        <h3 style={{ marginTop: 0 }}>Danger zone</h3>
+        <p className="muted" style={{ marginTop: 0, fontSize: "0.85rem" }}>
+          Deleting removes the deck, its card list, and its win/loss record for good. To take it out
+          of circulation without losing it, set its status to archived instead.
+        </p>
+
+        {delErr && <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{delErr}</p>}
+
+        <button
+          type="button"
+          className="button"
+          onClick={deleteDeck}
+          disabled={delBusy}
+          style={{ marginTop: "1rem", background: "var(--bad, #b00)", color: "#fff" }}
+        >
+          {delBusy ? "Deleting…" : "Delete deck"}
+        </button>
+      </div>
+    </div>
+  );
+}

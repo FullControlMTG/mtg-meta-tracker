@@ -6,7 +6,6 @@ import {
   type ColorTrendPoint,
   type Overview,
 } from "@/lib/api";
-import { cubePath } from "@/lib/cube";
 import { COLORS } from "@/lib/colors";
 import { CardStatsTable } from "@/components/CardStatsTable";
 import { ColorTrendChart } from "@/components/ColorTrendChart";
@@ -70,7 +69,7 @@ export default async function CubeOverviewPage({ params }: { params: { id: strin
       <div className="card" style={{ marginTop: "1.5rem" }}>
         <p style={{ margin: 0 }}>
           No decklists analyzed yet for this cube.{" "}
-          <Link href={cubePath(cubeId, "/decks/new")}>Upload the first deck</Link> to populate the meta.
+          <Link href={`/decks/new?collection=${cubeId}`}>Upload the first deck</Link> to populate the meta.
         </p>
       </div>
     );
