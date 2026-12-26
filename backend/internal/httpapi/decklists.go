@@ -43,6 +43,7 @@ func (s *Server) decklistView(r *http.Request, d *domain.Decklist) map[string]an
 		"splash_string": domain.ColorIdentity(d.SplashColors).String(),
 		"cards":         cards,
 		"combos":        combos,
+		"collections":   s.deckCollections(r, []uuid.UUID{d.ID})[d.ID],
 	}
 	if u, err := s.store.GetUserByID(r.Context(), d.UserID); err == nil {
 		view["user"] = u.Public()
@@ -116,8 +117,8 @@ func withUnresolved(view map[string]any, unresolved []string) map[string]any {
 	return view
 }
 
-// handleListDecklists lists a cube's decks. The cube is required and membership-gated:
-// deck lists are per-cube now, never a cross-cube view.
+// handleListDecklists lists a cube's decks that the caller may read. The cube is
+// required and access-gated.
 func (s *Server) handleListDecklists(w http.ResponseWriter, r *http.Request) {
 	cubeID, ok := s.cubeParamAccess(w, r)
 	if !ok {
@@ -133,34 +134,21 @@ func (s *Server) handleListDecklists(w http.ResponseWriter, r *http.Request) {
 		f.UserID = &id
 	}
 	decks, err := s.store.ListDecklists(r.Context(), f)
+	if err == nil {
+		// A public cube can hold private decks; only their readers see them listed.
+		decks, err = s.readableDecks(r, decks)
+	}
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not list decklists")
 		return
 	}
-	// Owner and cube name travel with each deck so the table can filter on them
-	// (lib/deckQuery.ts); users come from this cube's members, read once.
-	users := map[uuid.UUID]map[string]any{}
-	if list, err := s.store.ListCubeMembers(r.Context(), cubeID); err == nil {
-		for _, u := range list {
-			users[u.ID] = u.Public()
-		}
-	}
-	var cubeName string
+	out := s.deckListItems(r, decks)
+	// This listing is of one cube, so its rows name that cube even when a deck is
+	// also filed under an older one.
 	if c, err := s.store.GetCube(r.Context(), cubeID); err == nil {
-		cubeName = c.Name
-	}
-	out := make([]map[string]any, len(decks))
-	for i := range decks {
-		item := map[string]any{
-			"decklist":      decks[i],
-			"color_string":  domain.ColorIdentity(decks[i].ColorIdentity).String(),
-			"splash_string": domain.ColorIdentity(decks[i].SplashColors).String(),
-			"cube_name":     cubeName,
+		for _, item := range out {
+			item["cube_name"] = c.Name
 		}
-		if u, ok := users[decks[i].UserID]; ok {
-			item["user"] = u
-		}
-		out[i] = item
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -210,7 +198,7 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid cube id")
 		return
 	}
-	if !s.requireCubeAccess(w, r, cubeID) {
+	if !s.requireCubeMember(w, r, cubeID) {
 		return
 	}
 	req.Name = strings.TrimSpace(req.Name)

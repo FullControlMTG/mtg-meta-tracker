@@ -10,46 +10,97 @@ import (
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 )
 
-// Cube membership is the read boundary and cube ownership the write boundary; a site
-// admin bypasses both. These helpers write the denial response and return false, so a
-// handler reads `if !s.requireCubeAccess(...) { return }`.
+// Read access follows PWS-140 §C2: a public cube or deck is readable by anyone, signed
+// out included; a private one by its members (and, for a deck, its owner). Cube
+// ownership stays the write boundary. A site admin bypasses all of it. These helpers
+// write the denial response and return false, so a handler reads
+// `if !s.requireCubeAccess(...) { return }`.
 
+// memberStore is the store, narrowed to what the access helpers read, so they can be
+// tested against a fake without a database.
 type memberStore interface {
 	IsCubeMember(ctx context.Context, cubeID, userID uuid.UUID) (bool, error)
 	IsCubeOwner(ctx context.Context, cubeID, userID uuid.UUID) (bool, error)
+	IsCubePublic(ctx context.Context, cubeID uuid.UUID) (bool, error)
+	DeckReadable(ctx context.Context, d *domain.Decklist, callerID *uuid.UUID, isAdmin bool) (bool, error)
 }
 
-// requireCubeAccess gates a cube-scoped read. A non-member gets 404 — they aren't told
-// the cube exists.
+// callerScope is the caller as the store's read rules take it: a nil user ID for an
+// anonymous caller, whose zero UUID must never be matched against owners or members.
+func callerScope(c appctx.Caller) (*uuid.UUID, bool) {
+	if !c.IsAuthenticated() {
+		return nil, false
+	}
+	id := c.UserID
+	return &id, c.IsAdmin()
+}
+
+// requireCubeAccess gates a cube-scoped read. Anyone who can't read the cube gets 404 —
+// they aren't told it exists.
 func (s *Server) requireCubeAccess(w http.ResponseWriter, r *http.Request, cubeID uuid.UUID) bool {
 	caller := appctx.From(r.Context())
 	if caller.IsAdmin() {
 		return true
 	}
-	member, err := s.members.IsCubeMember(r.Context(), cubeID, caller.UserID)
+	public, err := s.members.IsCubePublic(r.Context(), cubeID)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not check cube access")
 		return false
 	}
-	if !member {
-		writeErr(w, http.StatusNotFound, "cube not found")
+	if public {
+		return true
+	}
+	if caller.IsAuthenticated() {
+		member, err := s.members.IsCubeMember(r.Context(), cubeID, caller.UserID)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, "could not check cube access")
+			return false
+		}
+		if member {
+			return true
+		}
+	}
+	writeErr(w, http.StatusNotFound, "cube not found")
+	return false
+}
+
+// requireCubeMember gates what only a cube's members may do whatever its visibility —
+// filing a deck under it, reading its member list. Being public opens a cube's pages,
+// not its membership. Admins bypass; anyone else gets the same 404 as a read.
+func (s *Server) requireCubeMember(w http.ResponseWriter, r *http.Request, cubeID uuid.UUID) bool {
+	caller := appctx.From(r.Context())
+	if caller.IsAdmin() {
+		return true
+	}
+	if caller.IsAuthenticated() {
+		member, err := s.members.IsCubeMember(r.Context(), cubeID, caller.UserID)
+		if err != nil {
+			writeErr(w, http.StatusInternalServerError, "could not check cube access")
+			return false
+		}
+		if member {
+			return true
+		}
+	}
+	writeErr(w, http.StatusNotFound, "cube not found")
+	return false
+}
+
+// requireDeckAccess gates reading a deck: public, or the caller is an admin, its owner,
+// or a member of any cube it is filed under (store.DeckReadable). Everyone else gets
+// the same 404 as for a deck that doesn't exist.
+func (s *Server) requireDeckAccess(w http.ResponseWriter, r *http.Request, d *domain.Decklist) bool {
+	callerID, isAdmin := callerScope(appctx.From(r.Context()))
+	ok, err := s.members.DeckReadable(r.Context(), d, callerID, isAdmin)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not check deck access")
+		return false
+	}
+	if !ok {
+		writeErr(w, http.StatusNotFound, "decklist not found")
 		return false
 	}
 	return true
-}
-
-// requireDeckAccess gates reading a deck. A deck filed under a cube is read through
-// that cube's membership; one filed under none (its cube was deleted) is visible only
-// to its owner and admins, with the same 404 for everyone else.
-func (s *Server) requireDeckAccess(w http.ResponseWriter, r *http.Request, d *domain.Decklist) bool {
-	if d.CubeID != nil {
-		return s.requireCubeAccess(w, r, *d.CubeID)
-	}
-	if appctx.From(r.Context()).CanMutateOwned(d.UserID) {
-		return true
-	}
-	writeErr(w, http.StatusNotFound, "decklist not found")
-	return false
 }
 
 // requireCubeOwner gates cube administration to the owner or an admin. A member who

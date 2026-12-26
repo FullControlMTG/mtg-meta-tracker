@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/appctx"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/store"
 )
@@ -69,6 +70,9 @@ func (s *Server) handleGetCard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	decks, err := s.store.ListDecksWithCard(r.Context(), cubeID, card.ScryfallID)
+	if err == nil {
+		decks, err = s.readableDeckBriefs(r, decks)
+	}
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not load decks for card")
 		return
@@ -100,6 +104,27 @@ func (s *Server) handleGetCard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	writeJSON(w, http.StatusOK, out)
+}
+
+// readableDeckBriefs drops the decks the caller may not read. A public cube can hold
+// private decks, and this page names each deck, so it must not list those.
+func (s *Server) readableDeckBriefs(r *http.Request, decks []store.DeckBrief) ([]store.DeckBrief, error) {
+	callerID, isAdmin := callerScope(appctx.From(r.Context()))
+	ids := make([]uuid.UUID, len(decks))
+	for i := range decks {
+		ids[i] = decks[i].ID
+	}
+	readable, err := s.store.ReadableDeckIDs(r.Context(), ids, callerID, isAdmin)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]store.DeckBrief, 0, len(decks))
+	for _, d := range decks {
+		if readable[d.ID] {
+			out = append(out, d)
+		}
+	}
+	return out, nil
 }
 
 var wubrg = []int{

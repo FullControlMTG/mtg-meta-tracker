@@ -19,14 +19,14 @@ const deckInCube = `d.tags @> ARRAY[(SELECT deck_tag FROM cubes WHERE id=$1)]`
 const decklistCols = `d.id,
 	(SELECT c.id FROM cubes c WHERE c.deck_tag = ANY(d.tags) ORDER BY c.created_at, c.id LIMIT 1),
 	d.format, d.tags, d.user_id, name, description, color_identity, splash_colors, archetype,
-	source_url, decklist_raw, card_count, status, played_at,
+	source_url, decklist_raw, card_count, status, d.is_public, played_at,
 	games_played, wins, losses, event_name, record_updated_at,
 	winrate, created_at, updated_at`
 
 func scanDecklist(row pgx.Row) (*domain.Decklist, error) {
 	var d domain.Decklist
 	err := row.Scan(&d.ID, &d.CubeID, &d.Format, &d.Tags, &d.UserID, &d.Name, &d.Description, &d.ColorIdentity,
-		&d.SplashColors, &d.Archetype, &d.SourceURL, &d.DecklistRaw, &d.CardCount, &d.Status,
+		&d.SplashColors, &d.Archetype, &d.SourceURL, &d.DecklistRaw, &d.CardCount, &d.Status, &d.IsPublic,
 		&d.PlayedAt, &d.GamesPlayed, &d.Wins, &d.Losses, &d.EventName,
 		&d.RecordUpdatedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
 	if err != nil {
@@ -80,10 +80,10 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 			splash_colors, archetype, source_url, decklist_raw, card_count, status, played_at)
 		VALUES ($2::text[] || coalesce((SELECT ARRAY[deck_tag] FROM cubes WHERE id=$1), '{}'),
 			$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
-		RETURNING id, tags, played_at, winrate, created_at, updated_at`,
+		RETURNING id, tags, is_public, played_at, winrate, created_at, updated_at`,
 		d.CubeID, tags, d.Format, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors,
 		d.Archetype, d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt,
-	).Scan(&d.ID, &d.Tags, &d.PlayedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
+	).Scan(&d.ID, &d.Tags, &d.IsPublic, &d.PlayedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
 	if err != nil {
 		return err
 	}

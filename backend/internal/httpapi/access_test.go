@@ -15,7 +15,13 @@ import (
 
 type fakeMembers struct {
 	members, owners map[uuid.UUID]bool
+	public          bool
 	err             error
+	// deckReadable answers DeckReadable; the rule itself is store.DeckReadable's and
+	// is tested against a database in store/access_db_test.go. gotCaller records
+	// what the helper passed, so the anonymous case can be checked.
+	deckReadable bool
+	gotCaller    **uuid.UUID
 }
 
 func (f fakeMembers) IsCubeMember(_ context.Context, _, userID uuid.UUID) (bool, error) {
@@ -26,6 +32,17 @@ func (f fakeMembers) IsCubeOwner(_ context.Context, _, userID uuid.UUID) (bool, 
 	return f.owners[userID], f.err
 }
 
+func (f fakeMembers) IsCubePublic(context.Context, uuid.UUID) (bool, error) {
+	return f.public, f.err
+}
+
+func (f fakeMembers) DeckReadable(_ context.Context, _ *domain.Decklist, callerID *uuid.UUID, _ bool) (bool, error) {
+	if f.gotCaller != nil {
+		*f.gotCaller = callerID
+	}
+	return f.deckReadable, f.err
+}
+
 var (
 	ownerID    = uuid.New()
 	memberID   = uuid.New()
@@ -34,11 +51,19 @@ var (
 )
 
 func accessServer(err error) *Server {
-	return &Server{members: fakeMembers{
+	return &Server{members: testMembers(err)}
+}
+
+func testMembers(err error) fakeMembers {
+	return fakeMembers{
 		members: map[uuid.UUID]bool{ownerID: true, memberID: true},
 		owners:  map[uuid.UUID]bool{ownerID: true},
 		err:     err,
-	}}
+	}
+}
+
+func anonymous(target string) *http.Request {
+	return httptest.NewRequest(http.MethodGet, target, nil)
 }
 
 func asCaller(id uuid.UUID, role appctx.Role, target string) *http.Request {
@@ -47,25 +72,65 @@ func asCaller(id uuid.UUID, role appctx.Role, target string) *http.Request {
 		appctx.Caller{Kind: appctx.Authenticated, UserID: id, Role: role}))
 }
 
+// The cube row of §C2: public, or admin, or member. Anyone else gets 404, not 403 —
+// they aren't told the cube exists.
 func TestRequireCubeAccess(t *testing.T) {
 	cases := []struct {
 		name   string
-		caller uuid.UUID
-		role   appctx.Role
+		public bool
+		req    *http.Request
 		ok     bool
-		status int
 	}{
-		{"owner", ownerID, appctx.RoleUser, true, http.StatusOK},
-		{"member", memberID, appctx.RoleUser, true, http.StatusOK},
-		// 404, not 403: a non-member isn't told the cube exists.
-		{"outsider", outsiderID, appctx.RoleUser, false, http.StatusNotFound},
-		{"admin non-member", adminID, appctx.RoleAdmin, true, http.StatusOK},
+		{"private, anonymous", false, anonymous("/"), false},
+		{"private, non-member", false, asCaller(outsiderID, appctx.RoleUser, "/"), false},
+		{"private, member", false, asCaller(memberID, appctx.RoleUser, "/"), true},
+		{"private, owner", false, asCaller(ownerID, appctx.RoleUser, "/"), true},
+		{"private, admin non-member", false, asCaller(adminID, appctx.RoleAdmin, "/"), true},
+		{"public, anonymous", true, anonymous("/"), true},
+		{"public, non-member", true, asCaller(outsiderID, appctx.RoleUser, "/"), true},
+		{"public, member", true, asCaller(memberID, appctx.RoleUser, "/"), true},
+		{"public, owner", true, asCaller(ownerID, appctx.RoleUser, "/"), true},
+		{"public, admin", true, asCaller(adminID, appctx.RoleAdmin, "/"), true},
 	}
 	for _, tc := range cases {
+		m := testMembers(nil)
+		m.public = tc.public
 		w := httptest.NewRecorder()
-		ok := accessServer(nil).requireCubeAccess(w, asCaller(tc.caller, tc.role, "/"), uuid.New())
-		if ok != tc.ok || w.Code != tc.status {
-			t.Errorf("%s: ok=%v status=%d, want ok=%v status=%d", tc.name, ok, w.Code, tc.ok, tc.status)
+		ok := (&Server{members: m}).requireCubeAccess(w, tc.req, uuid.New())
+		want := http.StatusOK
+		if !tc.ok {
+			want = http.StatusNotFound
+		}
+		if ok != tc.ok || w.Code != want {
+			t.Errorf("%s: ok=%v status=%d, want ok=%v status=%d", tc.name, ok, w.Code, tc.ok, want)
+		}
+	}
+}
+
+// Membership-only actions stay closed to non-members even on a public cube.
+func TestRequireCubeMember(t *testing.T) {
+	cases := []struct {
+		name string
+		req  *http.Request
+		ok   bool
+	}{
+		{"anonymous", anonymous("/"), false},
+		{"non-member", asCaller(outsiderID, appctx.RoleUser, "/"), false},
+		{"member", asCaller(memberID, appctx.RoleUser, "/"), true},
+		{"owner", asCaller(ownerID, appctx.RoleUser, "/"), true},
+		{"admin non-member", asCaller(adminID, appctx.RoleAdmin, "/"), true},
+	}
+	for _, tc := range cases {
+		m := testMembers(nil)
+		m.public = true
+		w := httptest.NewRecorder()
+		ok := (&Server{members: m}).requireCubeMember(w, tc.req, uuid.New())
+		want := http.StatusOK
+		if !tc.ok {
+			want = http.StatusNotFound
+		}
+		if ok != tc.ok || w.Code != want {
+			t.Errorf("%s: ok=%v status=%d, want ok=%v status=%d", tc.name, ok, w.Code, tc.ok, want)
 		}
 	}
 }
@@ -98,19 +163,32 @@ func TestAccessHelpersDenyOnStoreError(t *testing.T) {
 	for name, check := range map[string]func(http.ResponseWriter, *http.Request, uuid.UUID) bool{
 		"access": s.requireCubeAccess,
 		"owner":  s.requireCubeOwner,
+		"member": s.requireCubeMember,
+		"deck": func(w http.ResponseWriter, r *http.Request, _ uuid.UUID) bool {
+			return s.requireDeckAccess(w, r, &domain.Decklist{ID: uuid.New()})
+		},
 	} {
-		w := httptest.NewRecorder()
-		if check(w, asCaller(ownerID, appctx.RoleUser, "/"), uuid.New()) || w.Code != http.StatusInternalServerError {
-			t.Errorf("%s: status %d, want a 500 denial", name, w.Code)
+		reqs := []*http.Request{asCaller(ownerID, appctx.RoleUser, "/")}
+		if name != "member" { // an anonymous caller is refused before any lookup
+			reqs = append(reqs, anonymous("/"))
+		}
+		for _, r := range reqs {
+			w := httptest.NewRecorder()
+			if check(w, r, uuid.New()) || w.Code != http.StatusInternalServerError {
+				t.Errorf("%s: status %d, want a 500 denial", name, w.Code)
+			}
 		}
 	}
 }
 
-// Anonymous callers carry the zero user ID, which is in no cube.
+// Anonymous callers carry the zero user ID, which must not be asked about as if it
+// were a user: a private cube is closed to them without a membership lookup.
 func TestRequireCubeAccessRejectsPublicCaller(t *testing.T) {
+	m := testMembers(nil)
+	m.members[uuid.Nil] = true // would let the zero ID in, if it were ever checked
 	w := httptest.NewRecorder()
-	if accessServer(nil).requireCubeAccess(w, httptest.NewRequest(http.MethodGet, "/", nil), uuid.New()) {
-		t.Fatal("public caller was let in")
+	if (&Server{members: m}).requireCubeAccess(w, anonymous("/"), uuid.New()) || w.Code != http.StatusNotFound {
+		t.Fatalf("public caller let into a private cube (status %d)", w.Code)
 	}
 }
 
@@ -133,35 +211,36 @@ func TestCubeParamAccess(t *testing.T) {
 	}
 }
 
-// A deck in a cube reads through that cube's membership. One in no cube — its cube
-// was deleted — has no members to ask, so only its owner and admins see it.
+// requireDeckAccess defers the rule to the store and turns a denial into the same 404
+// as a missing deck. An anonymous caller is passed as a nil user, never the zero ID.
 func TestRequireDeckAccess(t *testing.T) {
-	cube := uuid.New()
-	inCube := &domain.Decklist{CubeID: &cube, UserID: outsiderID}
-	orphan := &domain.Decklist{UserID: memberID}
 	cases := []struct {
-		name   string
-		deck   *domain.Decklist
-		caller uuid.UUID
-		role   appctx.Role
-		ok     bool
+		name     string
+		readable bool
+		req      *http.Request
+		wantNil  bool
 	}{
-		{"cube member", inCube, memberID, appctx.RoleUser, true},
-		// Owning the deck does not get a non-member into the cube's decks.
-		{"deck owner outside the cube", inCube, outsiderID, appctx.RoleUser, false},
-		{"orphan's owner", orphan, memberID, appctx.RoleUser, true},
-		{"orphan, someone else", orphan, ownerID, appctx.RoleUser, false},
-		{"orphan, admin", orphan, adminID, appctx.RoleAdmin, true},
+		{"readable, signed in", true, asCaller(memberID, appctx.RoleUser, "/"), false},
+		{"unreadable, signed in", false, asCaller(outsiderID, appctx.RoleUser, "/"), false},
+		{"readable, anonymous", true, anonymous("/"), true},
+		{"unreadable, anonymous", false, anonymous("/"), true},
 	}
 	for _, tc := range cases {
+		var got *uuid.UUID
+		m := testMembers(nil)
+		m.deckReadable = tc.readable
+		m.gotCaller = &got
 		w := httptest.NewRecorder()
-		ok := accessServer(nil).requireDeckAccess(w, asCaller(tc.caller, tc.role, "/"), tc.deck)
+		ok := (&Server{members: m}).requireDeckAccess(w, tc.req, &domain.Decklist{ID: uuid.New()})
 		want := http.StatusOK
-		if !tc.ok {
+		if !tc.readable {
 			want = http.StatusNotFound
 		}
-		if ok != tc.ok || w.Code != want {
-			t.Errorf("%s: ok=%v status=%d, want ok=%v status=%d", tc.name, ok, w.Code, tc.ok, want)
+		if ok != tc.readable || w.Code != want {
+			t.Errorf("%s: ok=%v status=%d, want ok=%v status=%d", tc.name, ok, w.Code, tc.readable, want)
+		}
+		if (got == nil) != tc.wantNil {
+			t.Errorf("%s: caller passed as %v", tc.name, got)
 		}
 	}
 }
