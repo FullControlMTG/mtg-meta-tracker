@@ -97,7 +97,7 @@ export function NotificationList() {
           </button>
         </div>
       )}
-      <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      <ul className="row-list">
         {items.map((n) => {
           const isUnread = !n.read_at;
           const href = appLink(n.link);
@@ -107,42 +107,53 @@ export function NotificationList() {
               data-unread={isUnread || undefined}
               onClick={() => void markRead(n)}
               style={{
-                display: "flex",
-                gap: "0.75rem",
-                alignItems: "flex-start",
-                padding: "0.5rem 0.6rem",
+                padding: "0 0.6rem",
                 borderLeft: `3px solid ${isUnread ? "var(--accent)" : "transparent"}`,
                 borderBottom: "1px solid var(--border)",
                 background: isUnread ? "var(--accent-weak)" : undefined,
                 cursor: isUnread ? "pointer" : undefined,
               }}
             >
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: isUnread ? 600 : 400 }}>
+              <div className="row" style={{ borderBottom: "none" }}>
+                <div
+                  className="row-title"
+                  title={n.title}
+                  style={{ fontWeight: isUnread ? 600 : 400 }}
+                >
                   {href ? <Link href={href}>{n.title}</Link> : n.title}
                 </div>
-                {n.body && (
-                  <div className={isUnread ? undefined : "muted"} style={{ fontSize: "0.9rem" }}>
-                    {n.body}
-                  </div>
+                {isUnread && (
+                  <span className="row-meta">
+                    <button
+                      type="button"
+                      className="ghost-button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void markRead(n);
+                      }}
+                    >
+                      Mark read
+                    </button>
+                  </span>
                 )}
-                <div className="muted" style={{ fontSize: "0.8rem" }}>
-                  <time dateTime={n.created_at} title={new Date(n.created_at).toLocaleString()}>
-                    {relativeTime(n.created_at)}
-                  </time>
-                </div>
-              </div>
-              {isUnread && (
-                <button
-                  type="button"
-                  className="ghost-button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void markRead(n);
-                  }}
+                <time
+                  className="row-aside"
+                  dateTime={n.created_at}
+                  title={new Date(n.created_at).toLocaleString()}
                 >
-                  Mark read
-                </button>
+                  {relativeTime(n.created_at)}
+                </time>
+              </div>
+              {/* The body is the message itself, and a notification may have no page
+                  to read it on, so it gets a full-width second line that wraps rather
+                  than an ellipsis. Only the line above is held to one line. */}
+              {n.body && (
+                <div
+                  className="muted"
+                  style={{ fontSize: "0.85rem", marginTop: "-0.15rem", paddingBottom: "0.35rem" }}
+                >
+                  {n.body}
+                </div>
               )}
             </li>
           );

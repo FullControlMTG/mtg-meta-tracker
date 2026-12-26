@@ -32,25 +32,47 @@ export function InviteList({ onChange }: { onChange?: () => void }) {
   return (
     <div>
       {err && <p style={{ color: "var(--bad)" }}>{err}</p>}
-      {invites.map((i) => (
-        <div
-          key={i.id}
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", padding: "0.35rem 0", flexWrap: "wrap" }}
-        >
-          <span>
-            <strong>{i.cube_name}</strong>
-            {i.invited_by && <span className="muted"> · invited by {i.invited_by}</span>}
-          </span>
-          <span style={{ display: "flex", gap: "0.5rem" }}>
-            <button type="button" className="button" onClick={() => respond(i, true)}>
-              Accept
-            </button>
-            <button type="button" className="ghost-button" onClick={() => respond(i, false)}>
-              Decline
-            </button>
-          </span>
-        </div>
-      ))}
+      <ul className="row-list">
+        {invites.map((i) => {
+          const label = i.invited_by
+            ? `${i.cube_name} · invited by ${i.invited_by}`
+            : i.cube_name;
+          return (
+            <li key={i.id} className="row">
+              {/* The inviter rides in the title so it gives way with the name: the
+                  buttons are what a phone has to keep on the line. */}
+              <span className="row-title" title={label}>
+                {i.cube_name}
+                {i.invited_by && (
+                  <span className="muted" style={{ fontWeight: 400 }}>
+                    {" "}
+                    · invited by {i.invited_by}
+                  </span>
+                )}
+              </span>
+              <span className="row-meta" style={{ marginLeft: "auto" }}>
+                {/* .button's padding sized to the ghost button beside it, to keep the row
+                    from being all button on a phone. */}
+                <button
+                  type="button"
+                  className="button"
+                  style={{ padding: "0.35rem 0.75rem" }}
+                  onClick={() => respond(i, true)}
+                >
+                  Accept
+                </button>
+                <button
+                  type="button"
+                  className="ghost-button"
+                  onClick={() => respond(i, false)}
+                >
+                  Decline
+                </button>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
