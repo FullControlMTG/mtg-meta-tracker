@@ -80,6 +80,11 @@ const COLLECTIONS_COLUMN: SortColumn<DecklistListItem> = {
     }),
 };
 
+// Dropped under 640px, header and cells alike (.hide-mobile). Each stays reachable on
+// the deck's own page, which every row links to.
+const MOBILE_HIDDEN = new Set(["played", "archetype", "collections"]);
+const mobileClass = (key: string) => (MOBILE_HIDDEN.has(key) ? "hide-mobile" : undefined);
+
 // A sort named in a URL (`?sort=record&dir=desc`), which is how a stat elsewhere in the
 // app links to the view that explains it. An unknown column is dropped rather than
 // honoured as a dead sort key: the server's own order is the honest fallback.
@@ -230,11 +235,17 @@ export function DeckTable({
         <p className="muted">{compiled.active ? "No decks match this filter." : emptyMessage}</p>
       ) : (
         <div className="card" style={{ marginTop: "1rem", overflowX: "auto" }}>
-          <table>
+          <table className="table-dense">
             <thead>
               <tr>
                 {columns.map((col) => (
-                  <SortHeader key={col.key} col={col} sort={sort} onSort={toggle} />
+                  <SortHeader
+                    key={col.key}
+                    col={col}
+                    sort={sort}
+                    onSort={toggle}
+                    className={mobileClass(col.key)}
+                  />
                 ))}
               </tr>
             </thead>
@@ -243,7 +254,7 @@ export function DeckTable({
                 const d = item.decklist;
                 return (
                 <tr key={d.id}>
-                  <td>
+                  <td className="cell-truncate" title={d.name}>
                     <Link href={`/decks/${d.id}`}>{d.name}</Link>
                     {showPrivacy && !d.is_public && (
                       <span style={{ marginLeft: 6 }}>
@@ -251,7 +262,10 @@ export function DeckTable({
                       </span>
                     )}
                     {showOwner && item.user && (
-                      <span className="muted" style={{ marginLeft: 6, fontSize: "0.85rem" }}>
+                      <span
+                        className="muted hide-mobile"
+                        style={{ marginLeft: 6, fontSize: "0.85rem" }}
+                      >
                         {item.user.display_name}
                       </span>
                     )}
@@ -259,13 +273,13 @@ export function DeckTable({
                   <td>
                     <ColorPips bits={d.color_identity} splash={d.splash_colors} showCode />
                   </td>
-                  {showArchetype && <td>{d.archetype ?? "—"}</td>}
+                  {showArchetype && <td className="hide-mobile">{d.archetype ?? "—"}</td>}
                   {showCollections && (
-                    <td>
-                      <CollectionChips collections={item.collections} />
+                    <td className="hide-mobile">
+                      <CollectionChips collections={item.collections} max={2} />
                     </td>
                   )}
-                  <td style={{ whiteSpace: "nowrap" }}>{fmtDate(d.played_at)}</td>
+                  <td className="hide-mobile">{fmtDate(d.played_at)}</td>
                   <td className="num">{d.games_played > 0 ? `${d.wins}-${d.losses}` : "—"}</td>
                   <td className="num">{pct(d.winrate)}</td>
                 </tr>
