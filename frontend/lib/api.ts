@@ -61,7 +61,7 @@ export async function apiGet<T>(path: string, revalidate = 60): Promise<T> {
   const opts = await serverFetchOpts(revalidate);
   const res = await fetch(base() + "/api" + path, opts);
   if (res.status === 401) await redirectToLandingIfServer();
-  if (!res.ok) throw new Error(`GET ${path}: ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, `GET ${path}: ${res.status}`);
   return res.json() as Promise<T>;
 }
 
@@ -92,8 +92,103 @@ export async function apiGetOptional<T>(path: string, revalidate = 60): Promise<
 // where apiGet's ISR caching and cookie-less fetch are both wrong.
 export async function apiGetNoStore<T>(path: string): Promise<T> {
   const res = await fetch("/api" + path, { credentials: "include", cache: "no-store" });
-  if (!res.ok) throw new Error(`GET ${path}: ${res.status}`);
+  if (!res.ok) throw new ApiError(res.status, `GET ${path}: ${res.status}`);
   return res.json() as Promise<T>;
+}
+
+// --- errors ---
+
+// The structured error codes of the parent contract (§C3). A legacy `{error}` response
+// has no code, so `code` stays optional and callers fall back to `message`.
+export type ApiErrorCode =
+  | "privacy_conflict"
+  | "confirm_required"
+  | "not_in_pool"
+  | "not_member"
+  | "pin_limit"
+  | "pin_invalid"
+  | "invalid_field";
+
+export type PrivacyConflict =
+  | { kind: "private_collection"; cube_id: string; cube_name: string }
+  | { kind: "pinned" };
+export interface PrivacyConflictDetails {
+  conflicts: PrivacyConflict[];
+}
+// What making a cube private would do, or did. The same shape comes back as the
+// 409 confirm_required dry run and as the impact of the confirmed change.
+export interface VisibilityImpact {
+  decks: { id: string; name: string; owner_username: string }[];
+  deck_pins_removed: number;
+  cube_pins_removed: number;
+  users_notified: number;
+}
+export interface ConfirmRequiredDetails {
+  impact: VisibilityImpact;
+}
+export interface PoolViolation {
+  name: string;
+  reason: "missing" | "quantity" | "unresolved";
+  requested?: number;
+  available?: number;
+}
+export interface NotInPoolDetails {
+  cube_id: string;
+  cube_name: string;
+  cards: PoolViolation[];
+}
+export interface NotMemberDetails {
+  cube_id: string;
+}
+export interface PinLimitDetails {
+  max_decks: number;
+  max_cubes: number;
+}
+export interface PinInvalidDetails {
+  id: string;
+  kind: "deck" | "cube";
+  reason: "not_found" | "not_owner" | "not_member" | "private";
+}
+export interface InvalidFieldDetails {
+  field: string;
+  reason: string;
+}
+
+// ApiError is what every helper here throws on a non-2xx. It extends Error, so the
+// existing `e instanceof Error ? e.message : e` callers keep showing the server's
+// message unchanged; new callers can branch on `code` and read `details`.
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: ApiErrorCode | string;
+  readonly details?: unknown;
+
+  constructor(status: number, message: string, code?: string, details?: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+// apiErrorFrom reads the §C3 body off a failed response. A body that isn't JSON (a
+// proxy's HTML error page, an empty 502) keeps the fallback message.
+async function apiErrorFrom(res: Response, fallback: string): Promise<ApiError> {
+  try {
+    const j = await res.json();
+    if (j && typeof j === "object") {
+      const msg = typeof j.error === "string" && j.error ? j.error : fallback;
+      const code = typeof j.code === "string" ? j.code : undefined;
+      return new ApiError(res.status, msg, code, j.details);
+    }
+  } catch {
+    // not JSON
+  }
+  return new ApiError(res.status, fallback);
+}
+
+export function isApiError(e: unknown, code?: ApiErrorCode): e is ApiError {
+  return e instanceof ApiError && (code === undefined || e.code === code);
 }
 
 async function mutate<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -103,16 +198,7 @@ async function mutate<T>(method: string, path: string, body?: unknown): Promise<
     credentials: "include",
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  if (!res.ok) {
-    let msg = `${method} ${path}: ${res.status}`;
-    try {
-      const j = await res.json();
-      if (j?.error) msg = j.error;
-    } catch {
-      // ignore
-    }
-    throw new Error(msg);
-  }
+  if (!res.ok) throw await apiErrorFrom(res, `${method} ${path}: ${res.status}`);
   if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }
@@ -120,6 +206,7 @@ async function mutate<T>(method: string, path: string, body?: unknown): Promise<
 export const apiPost = <T>(path: string, body?: unknown) => mutate<T>("POST", path, body);
 export const apiPatch = <T>(path: string, body?: unknown) => mutate<T>("PATCH", path, body);
 export const apiDelete = <T>(path: string) => mutate<T>("DELETE", path);
+export const apiPut = <T>(path: string, body?: unknown) => mutate<T>("PUT", path, body);
 
 // --- shared types (mirror the Go JSON views) ---
 
@@ -133,6 +220,12 @@ export interface Cube {
   // The tag that files a deck under this cube.
   deck_tag: string;
   last_synced_at?: string;
+  // Public cubes are readable by anyone, signed out included; private ones by
+  // members and admins only.
+  is_public: boolean;
+  // Bumped by cube edits, syncs, combo and membership changes, and any change to a
+  // deck filed under the cube — never by an analytics recompute.
+  updated_at: string;
 }
 // A pending invite as the invitee's dashboard and the owner's members panel see it.
 export interface CubeInvite {
@@ -143,6 +236,12 @@ export interface CubeInvite {
   invitee_name: string;
   invited_by?: string;
   created_at: string;
+}
+// A cube a deck is filed under, as deck listings and the deck view carry it.
+export interface Collection {
+  id: string;
+  name: string;
+  is_public: boolean;
 }
 export interface CubeView {
   cube: Cube;
@@ -188,7 +287,9 @@ export interface CubeCard {
 export interface Decklist {
   id: string;
   // The cube whose tag the deck carries; absent once that cube is deleted.
+  // Deprecated: derived from tags, kept for old callers. Read `collections` instead.
   cube_id?: string;
+  is_public: boolean;
   format?: string;
   // Every collection the deck is filed under; a cube's is its deck_tag.
   tags: string[];
@@ -271,6 +372,7 @@ export interface PublicUser {
   bio?: string;
   avatar_url?: string;
   role: string;
+  created_at?: string;
 }
 export interface DecklistListItem {
   decklist: Decklist;
@@ -280,6 +382,9 @@ export interface DecklistListItem {
   // bare ids on the decklist. Absent for a deck whose owner or cube has been deleted.
   user?: PublicUser;
   cube_name?: string;
+  // The cubes the deck is filed under that the caller can read, oldest first. Empty
+  // for a standalone deck.
+  collections: Collection[];
 }
 export interface DecklistDetail {
   decklist: Decklist;
@@ -289,6 +394,7 @@ export interface DecklistDetail {
   // possibly empty.
   combos: Combo[];
   user?: PublicUser;
+  collections: Collection[];
   // Names the save could not match to a card. Present on the create/update
   // responses; absent on plain reads.
   unresolved?: string[];
@@ -420,3 +526,160 @@ export interface InferResult {
   // Combos the list assembles as typed — the same match the saved deck reports.
   combos: Combo[];
 }
+
+// --- profiles, inbox, visibility (parent contract §C5) ---
+
+export interface SocialLink {
+  label: string;
+  url: string;
+}
+export type CubeRole = "owner" | "member";
+// A cube as a user's cube list and profile pins carry it: the cube, the user's role
+// in it, and how many decks are filed under it.
+export interface UserCube {
+  cube: Cube;
+  role: CubeRole;
+  deck_count: number;
+}
+export interface Profile {
+  user: PublicUser;
+  profile: {
+    pronouns: string | null;
+    location: string | null;
+    social_links: SocialLink[];
+  };
+  // In pin order.
+  pinned_decks: DecklistListItem[];
+  pinned_cubes: UserCube[];
+  // True when the viewer is the profile's owner — the page shows its edit controls.
+  is_self: boolean;
+}
+export type NotificationKind = "pin_removed" | "deck_made_private" | "system";
+export interface Notification {
+  id: string;
+  kind: NotificationKind;
+  title: string;
+  body?: string | null;
+  // App-relative, e.g. /decks/<id>.
+  link?: string | null;
+  payload: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+}
+export interface UnreadCounts {
+  invites: number;
+  notifications: number;
+}
+export interface CubeVisibilityResult {
+  cube: Cube;
+  impact: VisibilityImpact;
+}
+
+export type DeckSort = "updated" | "played";
+export interface DecklistQuery {
+  cube?: string;
+  user?: string;
+  limit?: number;
+  // "played" (the default) is the long-standing order; "updated" is newest edit first.
+  sort?: DeckSort;
+}
+// The body of POST /decklists. `cube_id` is the deprecated alias for a single
+// collection; new callers send `collection_ids`.
+export interface DecklistCreate {
+  name: string;
+  decklist_raw: string;
+  archetype?: Archetype;
+  played_at?: string;
+  user_id?: string;
+  wins?: number;
+  losses?: number;
+  description?: string;
+  source_url?: string;
+  event_name?: string;
+  status?: string;
+  cube_id?: string;
+  collection_ids?: string[];
+  is_public?: boolean;
+  format?: string;
+}
+// PATCH /decklists/{id}: any subset. `collection_ids` replaces the deck's cube tags
+// wholesale; its other tags are kept.
+export type DecklistUpdate = Partial<Omit<DecklistCreate, "cube_id" | "is_public" | "format">>;
+export interface CubeCreate {
+  name: string;
+  description?: string;
+  card_list?: string;
+  moxfield_public_id?: string;
+  is_public?: boolean;
+}
+export interface ProfileUpdate {
+  display_name?: string;
+  bio?: string;
+  // https, or "" to clear.
+  avatar_url?: string;
+  pronouns?: string;
+  location?: string;
+  social_links?: SocialLink[];
+}
+export interface PinsUpdate {
+  // Ordered, full replacement: at most 15 decks and 3 cubes.
+  deck_ids: string[];
+  cube_ids: string[];
+}
+export interface AdminUserCreate {
+  username: string;
+  display_name: string;
+  email?: string;
+  password: string;
+  role: string;
+}
+
+function query(params: Record<string, string | number | undefined>): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== "") q.set(k, String(v));
+  }
+  const str = q.toString();
+  return str ? `?${str}` : "";
+}
+const seg = encodeURIComponent;
+
+// Reads go through apiGetOptional with no caching: privacy makes every one of these
+// per-viewer, and a null — not a throw — is what a page renders as "unavailable",
+// which is also how a route that is still a 501 stub has to look.
+
+export const listDecklists = (q: DecklistQuery) =>
+  apiGetOptional<DecklistListItem[]>(`/decklists${query({ ...q })}`, 0);
+export const getDecklist = (id: string) =>
+  apiGetOptional<DecklistDetail>(`/decklists/${seg(id)}`, 0);
+export const createDecklist = (body: DecklistCreate) =>
+  apiPost<DecklistDetail>("/decklists", body);
+export const updateDecklist = (id: string, body: DecklistUpdate) =>
+  apiPatch<DecklistDetail>(`/decklists/${seg(id)}`, body);
+export const setDecklistVisibility = (id: string, isPublic: boolean) =>
+  apiPut<DecklistDetail>(`/decklists/${seg(id)}/visibility`, { is_public: isPublic });
+
+export const createCube = (body: CubeCreate) => apiPost<CubeView>("/cubes", body);
+// Going private with any impact needs confirm=true; without it the server answers a
+// 409 confirm_required dry run carrying the impact to show the owner.
+export const setCubeVisibility = (id: string, isPublic: boolean, confirm = false) =>
+  apiPut<CubeVisibilityResult>(`/cubes/${seg(id)}/visibility`, {
+    is_public: isPublic,
+    confirm,
+  });
+
+export const listNotifications = (limit?: number) =>
+  apiGetOptional<Notification[]>(`/me/notifications${query({ limit })}`, 0);
+export const markNotificationRead = (id: string) =>
+  apiPost<void>(`/me/notifications/${seg(id)}/read`);
+export const markAllNotificationsRead = () => apiPost<void>("/me/notifications/read-all");
+export const getInboxUnread = () => apiGetOptional<UnreadCounts>("/me/inbox/unread", 0);
+
+export const getProfile = (username: string) =>
+  apiGetOptional<Profile>(`/profiles/${seg(username)}`, 0);
+export const updateProfile = (body: ProfileUpdate) => apiPut<Profile>("/me/profile", body);
+export const updatePins = (body: PinsUpdate) => apiPut<Profile>("/me/pins", body);
+export const listUserCubes = (username: string, limit?: number) =>
+  apiGetOptional<UserCube[]>(`/users/${seg(username)}/cubes${query({ limit })}`, 0);
+
+export const createUser = (body: AdminUserCreate) => apiPost<PublicUser>("/admin/users", body);
