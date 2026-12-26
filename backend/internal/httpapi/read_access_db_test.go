@@ -455,6 +455,18 @@ func TestInferCombosCubeReadRule(t *testing.T) {
 	}
 }
 
+// A cube ID that doesn't exist is a 404 for every signed-in caller, admins included:
+// the admin bypass reads any cube, not a made-up one.
+func TestInferCombosUnknownCube(t *testing.T) {
+	f := newReadFixture(t)
+	for _, viewer := range []string{"outsider", "member", "admin"} {
+		scry, _ := fakeScryfall(t)
+		if w := f.infer("infer-combos", viewer, uuid.NewString(), scry); w.Code != http.StatusNotFound {
+			t.Errorf("%q on unknown cube: %d, want 404: %s", viewer, w.Code, w.Body)
+		}
+	}
+}
+
 // A card's own data is public: without ?cube= its page answers anyone, signed out
 // included, with no deck or stat section (PWS-140 D15).
 func TestCardWithoutCube(t *testing.T) {
