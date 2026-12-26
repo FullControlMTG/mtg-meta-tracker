@@ -33,6 +33,12 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "username required")
 		return
 	}
+	// A profile lives at /<username>, so a name that is also an app route would
+	// shadow it (PWS-140 D5).
+	if domain.IsReservedUsername(req.Username) {
+		writeInvalidField(w, "username", "reserved")
+		return
+	}
 	if len(req.Password) < minPasswordLen {
 		writeErr(w, http.StatusBadRequest, "password must be >= 8 chars")
 		return
