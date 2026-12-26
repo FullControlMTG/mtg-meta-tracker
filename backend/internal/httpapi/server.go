@@ -20,8 +20,7 @@ import (
 
 type Server struct {
 	store *store.Store
-	// members is store, narrowed to what the access helpers read, so they can be
-	// tested against a fake without a database.
+	// members is store, narrowed to what the access helpers read; see memberStore.
 	members  memberStore
 	cfg      config.Config
 	resolver *decklist.Resolver
@@ -49,21 +48,25 @@ func (s *Server) Router() http.Handler {
 	r.Use(s.maintenance)
 	r.Use(s.resolveCaller)
 
-	// Every route lives in exactly one of the three tiers below. New routes
+	// Every route lives in exactly one of the four tiers below. New routes
 	// join a tier — they do not sit outside — so a reviewer opening this file
 	// can tell at a glance what a caller has to prove to hit each endpoint.
+	// routes_test.go pins every route to its tier.
 	//
-	//   Public         — no session required. Reserved for auth handshakes,
-	//                    liveness, the server's own calendar, and the raw
-	//                    card-image proxy. Card art is public information
-	//                    (Scryfall serves the same bytes to the world), and
-	//                    the URL leaks nothing beyond "this card id exists
-	//                    in the cache."
-	//   Authenticated  — signed-in playgroup member. Everything derived from
-	//                    or scoped to the playgroup lives here: cube pools,
-	//                    deck lists, analytics, user directory, per-card
-	//                    stats. This is the tier the earlier public reads
-	//                    accidentally lived in.
+	//   Public         — no session required, and nothing per-object to gate.
+	//                    Reserved for auth handshakes, liveness, the server's
+	//                    own calendar, and the raw card-image proxy. Card art
+	//                    is public information (Scryfall serves the same bytes
+	//                    to the world), and the URL leaks nothing beyond "this
+	//                    card id exists in the cache."
+	//   Optional auth  — reads of cubes, decks and profiles. No session is
+	//                    required, but the handler enforces the visibility
+	//                    rules (requireCubeAccess, requireDeckAccess,
+	//                    readableDecks): a signed-out caller sees only what is
+	//                    public, a signed-in one also what their membership,
+	//                    ownership or admin role opens. Nothing here writes.
+	//   Authenticated  — signed-in user. Every write, and every read of the
+	//                    caller's own things (their cubes, invites, inbox).
 	//   Admin          — moderation and configuration. Requires an admin
 	//                    role in addition to being authenticated.
 	//
@@ -92,6 +95,34 @@ func (s *Server) Router() http.Handler {
 			r.Get("/today", s.handleToday)
 		})
 
+		// --- Optional auth ---
+		// No requireAuth: each handler gates on the object it reads, and a
+		// caller who can't read it gets 404 whether signed in or not.
+		r.Group(func(r chi.Router) {
+			r.Get("/cubes/{id}", s.handleGetCube)
+			r.Get("/cubes/{id}/cards", s.handleGetCubeCards)
+			r.Get("/cubes/{id}/combos", s.handleListCombos)
+
+			// Per-card detail is cube-scoped: it names the cube's decks that
+			// play the card, filtered to the ones the caller can read.
+			r.Get("/cards/{slug}", s.handleGetCard)
+
+			r.Get("/decklists", s.handleListDecklists)
+			r.Get("/decklists/{id}", s.handleGetDecklist)
+
+			// Analytics — every stat here is derived from a cube's decks and
+			// games, so it is as readable as the cube.
+			r.Get("/analytics/overview", s.handleAnalyticsOverview)
+			r.Get("/analytics/colors", s.handleAnalyticsColors)
+			r.Get("/analytics/color-trend", s.handleAnalyticsColorTrend)
+			r.Get("/analytics/cards", s.handleAnalyticsCards)
+			r.Get("/analytics/pairs", s.handleAnalyticsPairs)
+
+			// Profiles are public by design (PWS-140 D1).
+			r.Get("/profiles/{username}", s.handleGetProfile)
+			r.Get("/users/{username}/cubes", s.handleListUserCubes)
+		})
+
 		// --- Authenticated ---
 		r.Group(func(r chi.Router) {
 			r.Use(s.requireAuth)
@@ -102,18 +133,20 @@ func (s *Server) Router() http.Handler {
 			r.Patch("/users/{id}", s.handlePatchUser)
 			r.Post("/users/{id}/password", s.handleSetPassword)
 
+			// Profile and pins — the caller's own.
+			r.Put("/me/profile", s.handlePutProfile)
+			r.Put("/me/pins", s.handlePutPins)
+
 			// Cubes — any signed-in user may create one and becomes its owner.
-			// Ownership actions (edit, sync, combos, invites) are gated
-			// owner-or-admin inside the handlers, not by tier.
+			// Ownership actions (edit, sync, combos, invites, visibility) are
+			// gated owner-or-admin inside the handlers, not by tier.
 			r.Get("/cubes", s.handleListCubes)
 			r.Post("/cubes", s.handleCreateCube)
-			r.Get("/cubes/{id}", s.handleGetCube)
 			r.Patch("/cubes/{id}", s.handlePatchCube)
 			r.Delete("/cubes/{id}", s.handleDeleteCube)
-			r.Get("/cubes/{id}/cards", s.handleGetCubeCards)
+			r.Put("/cubes/{id}/visibility", s.handlePutCubeVisibility)
 			r.Post("/cubes/{id}/sync", s.handleSyncCube)
 			r.Get("/cubes/{id}/sync-status", s.handleCubeSyncStatus)
-			r.Get("/cubes/{id}/combos", s.handleListCombos)
 			r.Post("/cubes/{id}/combos", s.handleCreateCombo)
 			r.Patch("/combos/{id}", s.handlePatchCombo)
 			r.Delete("/combos/{id}", s.handleDeleteCombo)
@@ -127,26 +160,20 @@ func (s *Server) Router() http.Handler {
 			r.Post("/invites/{id}/accept", s.handleAcceptInvite)
 			r.Post("/invites/{id}/decline", s.handleDeclineInvite)
 
-			// Per-card detail is cube-scoped: it names the decks that play
-			// the card, which is playgroup data even though the card itself
-			// is not.
-			r.Get("/cards/{slug}", s.handleGetCard)
+			// Inbox: system notifications, plus the unread counts the user
+			// dropdown badges (pending invites and unread notifications).
+			r.Get("/me/notifications", s.handleListNotifications)
+			r.Post("/me/notifications/read-all", s.handleReadAllNotifications)
+			r.Post("/me/notifications/{id}/read", s.handleReadNotification)
+			r.Get("/me/inbox/unread", s.handleInboxUnread)
 
 			// Decklists
-			r.Get("/decklists", s.handleListDecklists)
-			r.Get("/decklists/{id}", s.handleGetDecklist)
 			r.Post("/decklists", s.handleCreateDecklist)
 			r.Patch("/decklists/{id}", s.handlePatchDecklist)
 			r.Patch("/decklists/{id}/record", s.handlePatchDecklistRecord)
+			r.Put("/decklists/{id}/visibility", s.handlePutDecklistVisibility)
 			r.Delete("/decklists/{id}", s.handleDeleteDecklist)
 			r.Post("/decklists/infer-colors", s.handleInferColors)
-
-			// Analytics — every stat here is derived from decks and games.
-			r.Get("/analytics/overview", s.handleAnalyticsOverview)
-			r.Get("/analytics/colors", s.handleAnalyticsColors)
-			r.Get("/analytics/color-trend", s.handleAnalyticsColorTrend)
-			r.Get("/analytics/cards", s.handleAnalyticsCards)
-			r.Get("/analytics/pairs", s.handleAnalyticsPairs)
 		})
 
 		// --- Admin ---
@@ -188,6 +215,12 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 
 func writeErr(w http.ResponseWriter, status int, msg string) {
 	writeJSON(w, status, map[string]string{"error": msg})
+}
+
+// writeNotImplemented answers a route that is registered ahead of its handler, so
+// the frontend can treat it as "not available yet" rather than a missing route.
+func writeNotImplemented(w http.ResponseWriter) {
+	writeErr(w, http.StatusNotImplemented, "not implemented")
 }
 
 // apiError carries the response a failed helper wants written, so validation

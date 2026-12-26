@@ -82,7 +82,12 @@ type Cube struct {
 	DeckTag          string     `json:"deck_tag"`            // the tag that files a deck under this cube
 	ContentHash      *string    `json:"-"`
 	LastSyncedAt     *time.Time `json:"last_synced_at,omitempty"`
-	CreatedAt        time.Time  `json:"created_at"`
+	// Public cubes are readable by anyone, signed out included; private ones by
+	// members and admins only. See httpapi.requireCubeAccess.
+	IsPublic  bool      `json:"is_public"`
+	CreatedAt time.Time `json:"created_at"`
+	// Kept by triggers (migration 0003), never written from Go.
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type Card struct {
@@ -127,6 +132,9 @@ type Decklist struct {
 	DecklistRaw  string  `json:"decklist_raw"`
 	CardCount    int     `json:"card_count"`
 	Status       string  `json:"status"`
+	// Public decks are readable by anyone; see store.DeckReadable for who else
+	// reads a private one.
+	IsPublic bool `json:"is_public"`
 
 	// The date the deck was played. A deck property, not part of its record — it is set
 	// when the deck is created (today, unless the uploader picks another day) and stays

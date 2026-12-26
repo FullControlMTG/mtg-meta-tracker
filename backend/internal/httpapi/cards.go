@@ -69,6 +69,9 @@ func (s *Server) handleGetCard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	decks, err := s.store.ListDecksWithCard(r.Context(), cubeID, card.ScryfallID)
+	if err == nil {
+		decks, err = readableDecks(s, r, decks, func(d *store.DeckBrief) uuid.UUID { return d.ID })
+	}
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not load decks for card")
 		return
