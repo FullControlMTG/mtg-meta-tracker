@@ -249,7 +249,6 @@ export default async function UserPage({
           {/* No syncUrl: this page's address is the player, not a deck query. */}
           <DeckTable
             decks={items}
-            cubeId={cubeId}
             heading={<h2 style={{ marginTop: "1.5rem" }}>Decklists</h2>}
           />
         </>
