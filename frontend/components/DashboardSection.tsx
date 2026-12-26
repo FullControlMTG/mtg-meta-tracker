@@ -22,7 +22,7 @@ export function DashboardSection({
     <section style={{ marginTop: "1.5rem" }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "1rem" }}>
         <h2 style={{ margin: "0 0 0.5rem" }}>{title}</h2>
-        <Link href={seeAll} style={{ fontSize: "0.88rem" }}>
+        <Link href={seeAll} className="tap-target" style={{ fontSize: "0.88rem" }}>
           See all
         </Link>
       </div>

@@ -96,7 +96,9 @@ function Dashboard({ me }: { me: PublicUser }) {
     <main className="container">
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem 1rem" }}>
         <h1 style={{ margin: 0 }}>Welcome, {me.display_name || me.username}</h1>
-        <Link href={`/${me.username}`}>View your public profile</Link>
+        <Link href={`/${me.username}`} className="tap-target">
+          View your public profile
+        </Link>
       </div>
 
       <InviteBanner />

@@ -1477,7 +1477,107 @@ table.table-dense td.cell-fill {
   .show-mobile {
     display: inline-flex;
   }
-  td.cell-truncate {
-    max-width: 10rem;
+  /* Every dense table has one truncating name cell; on a phone it takes whatever the
+     other columns leave, as .cell-fill does, rather than a fixed cap that overflowed
+     the card stats table by a few pixels at 375px. */
+  table.table-dense td.cell-truncate {
+    max-width: 0;
+    width: 100%;
+  }
+
+  /* A long display name is one unbreakable word as far as the layout is concerned,
+     and it pushed the profile header past the viewport. */
+  h1 {
+    overflow-wrap: anywhere;
+  }
+
+  /* Group, Sort and the direction toggle don't fit one 375px line. */
+  .card-sort {
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+
+  /* A cube name in a one-line row is capped so it can't squeeze the title to nothing;
+     elsewhere a chip may be as wide as its line. The chip carries the full name in its
+     title. Truncation is on the inner name so the chip's hit area (below) isn't
+     clipped by the overflow. */
+  .chip {
+    max-width: 100%;
+  }
+  .chip-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row .chip-name,
+  table.table-dense .chip-name {
+    max-width: 7rem;
+  }
+  /* Wrapped chips (a deck's own page) sit a full touch target apart, and the group
+     itself is capped so a chip's 100% means the line, not its own width. */
+  .chips {
+    row-gap: 0.6rem;
+    max-width: 100%;
+  }
+
+  /* Touch targets: at least 32px tall without making the rows any taller. Where a
+     control's box can't grow, an invisible ::after or a padding/negative-margin pair
+     extends the hit area into the space the row already spends. */
+  a.chip,
+  .nav-brand,
+  .filter-example {
+    position: relative;
+  }
+  a.chip::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+  .filter-example::after {
+    content: "";
+    position: absolute;
+    inset: -8px 0;
+  }
+  .nav-brand::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+  .nav-link {
+    padding-block: 0.4rem;
+  }
+  .row-title,
+  th .th-sort,
+  .filter-help summary,
+  .tap-target {
+    padding-block: 0.45rem;
+    margin-block: -0.45rem;
+  }
+  /* Inline links: vertical padding grows the hit area and leaves the line alone. */
+  .row-title a,
+  table.table-dense td a,
+  p.muted > a:only-child {
+    padding-block: 0.5rem;
+  }
+  /* Not wider than the th's own padding, or it scrolls the table it sits in. */
+  .info-hint::after {
+    content: "";
+    position: absolute;
+    inset: -10px -6px;
+  }
+  .invite-banner-close,
+  .modal-close {
+    min-width: 2rem;
+    min-height: 2rem;
+  }
+  select,
+  button.button,
+  .ghost-button {
+    min-height: 2rem;
+  }
+  label:has(> input[type="checkbox"]) {
+    min-height: 2rem;
+    align-items: center;
   }
 }

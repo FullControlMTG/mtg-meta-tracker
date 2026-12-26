@@ -48,6 +48,7 @@ export function DeckPrivacyToggle({
       <label style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
         <input
           type="checkbox"
+          style={{ width: "auto" }}
           checked={value}
           disabled={busy}
           onChange={(e) => void change(e.target.checked)}
