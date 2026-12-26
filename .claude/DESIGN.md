@@ -8,7 +8,8 @@ This file absorbed the former `docs/DESIGN.md`, which has been removed.
                     ┌───────────────────────────────────────────┐
                     │            Next.js (App Router)            │
   browser  ◀──────▶ │  /decks, /cubes, /analytics      dynamic   │
-                    │  /decks/[id], /users/[name]      ISR       │
+                    │  /<username>                     dynamic   │
+                    │  /decks/[id]                     ISR       │
                     │  /analytics/[cube]               ISR       │
                     │  /decks/new         live color inference   │
                     └──────────────┬──────────────┬─────────────┘
@@ -358,8 +359,12 @@ the cube's tab bar (Overview / Cards / Decks / Manage) is on the cube *layout*
   The owner picker lists the cube's **members**. *(list dynamic; detail ISR 3600)*
 - `/cube/[id]/manage` — owner/admin only: cube settings + pool sync, members + invites,
   combos. *(client)*
-- `/users/[username]?cube=` — the player's stats and decks **within one cube** (radars,
-  the 31-combination wheel, a deck list). Without `?cube=` it is just the profile.
+- `/[username]?cube=` — the public profile: header (avatar, bio, pronouns, location,
+  social links), pinned decks and cubes, then the player's stats and decks **within one
+  cube** (radars, the 31-combination wheel, a deck list). Without `?cube=` it is just the
+  profile. The owner edits it in place (`ProfileEditor`, `PinPicker`). Dynamic, not ISR:
+  the response is per-viewer. `/users/:username[/*]` 301s here, query string kept; the
+  names a user can't take because of this live in `domain.ReservedUsernames`.
 - `/login`, `/settings` (change password), `/admin/users` (site admin: create users,
   reset passwords).
 

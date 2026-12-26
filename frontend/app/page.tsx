@@ -3,21 +3,32 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { apiGetOptional, apiPost, type CubeView, type PublicUser } from "@/lib/api";
+import {
+  apiGetOptional,
+  apiPost,
+  createCube,
+  listDecklists,
+  listUserCubes,
+  type DecklistListItem,
+  type PublicUser,
+  type UserCube,
+} from "@/lib/api";
 import { cubePath } from "@/lib/cube";
 import { useSession } from "@/components/SessionProvider";
 import { CardMarqueeBackground } from "@/components/CardMarqueeBackground";
 import { InviteBanner } from "@/components/InviteBanner";
 import { UserSearch, MemberRow } from "@/components/UserSearch";
+import { DashboardDecks } from "@/components/DashboardDecks";
+import { DashboardCubes } from "@/components/DashboardCubes";
 
 // Anonymous visitors get the marketing landing; a signed-in user gets their dashboard —
-// the cubes they belong to and any invites waiting. This is the root, replacing the old
-// redirect to a global cube list.
+// their latest decks and cubes, a link to their public profile, and any invites
+// waiting. This is the root, replacing the old redirect to a global cube list.
 export default function Home() {
   const { me } = useSession();
 
   if (me === undefined) return <main className="container" aria-hidden />;
-  if (me) return <Dashboard />;
+  if (me) return <Dashboard me={me} />;
 
   return (
     <main className="landing">
@@ -27,10 +38,10 @@ export default function Home() {
       <section className="landing-hero">
         <div className="landing-hero-inner">
           <h1 className="landing-title">
-            🎴 Meta Tracker
+            FullControlMTG Deckbuilder
           </h1>
           <p className="landing-tagline">
-            A metagame dashboard for your local Magic: The Gathering cube.
+            Build, file, and share your Magic: The Gathering decks — on their own or in collections like your cube.
           </p>
           <div className="landing-cta">
             <Link href="/login" className="button">
@@ -49,49 +60,54 @@ export default function Home() {
 
       <LandingFeature
         icon="🃏"
-        title="Build and Manage Decks and Cubes"
-        body="Paste a cube list and every card resolves against Scryfall. Players upload the decks they built from the pool, and the site tracks each printing, casting cost, and color."
+        title="Build Your Decks"
+        body="Paste a decklist and every card resolves against Scryfall, with its printing, casting cost, and colors. Decks are yours: keep them standalone, or file them under any collection you belong to."
         variant="a"
       />
       <LandingFeature
         icon="📊"
-        title="Track Your Metagame"
-        body="Aggregate snapshots surface color share, card popularity, card co-occurrence, and deck-level metrics — the shape of your playgroup's meta, recomputed as new decks land."
+        title="Organize Them in Cubes"
+        body="A cube is one kind of collection: a shared card pool your group drafts from. Decks filed under a cube are checked against its pool, and the cube's stats show color share, card popularity, and what gets played together."
         variant="b"
       />
       <LandingFeature
         icon="👥"
-        title="Share With Your Playgroup"
-        body="One deployment for one group. Everyone signs in, everyone's decks live in the same table, and the stats reflect what the room is actually playing."
+        title="Share What You Build"
+        body="Every player gets a public profile with their pinned decks and cubes. Make a deck or cube public for anyone to see, or keep it private to yourself and your cube's members."
         variant="c"
       />
     </main>
   );
 }
 
-// The signed-in home. Lists the cubes you belong to, any pending invites, and a way to
-// spin up a new cube (you own what you create).
-function Dashboard() {
+// The signed-in home: a link to your public profile, your latest decks and cubes, any
+// pending invites, and a way to spin up a new cube (you own what you create).
+function Dashboard({ me }: { me: PublicUser }) {
   const router = useRouter();
-  const { me } = useSession();
-  const [cubes, setCubes] = useState<CubeView[] | null>(null);
+  const [decks, setDecks] = useState<DecklistListItem[] | null>(null);
+  const [cubes, setCubes] = useState<UserCube[] | null>(null);
   // Everyone but the caller, for the "invite on create" picker. Usernames aren't secret,
   // and the playgroup is small, so listing them is fine.
   const [others, setOthers] = useState<PublicUser[]>([]);
   const [invitees, setInvitees] = useState<string[]>([]);
   const [newName, setNewName] = useState("");
+  const [isPublic, setIsPublic] = useState(true);
   const [creating, setCreating] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  function refreshCubes() {
-    apiGetOptional<CubeView[]>("/cubes", 0).then((cs) => setCubes(cs ?? []));
-  }
+  // A failed read — a 501 from a route still stubbed included — comes back null and
+  // renders as an empty section rather than an error.
+  // Keyed on the id and username, not the session object, which the provider's polling
+  // replaces.
+  const myId = me.id;
+  const myUsername = me.username;
   useEffect(() => {
-    refreshCubes();
+    listDecklists({ user: myId, sort: "updated", limit: 10 }).then((ds) => setDecks(ds ?? []));
+    listUserCubes(myUsername, 5).then((cs) => setCubes(cs ?? []));
     apiGetOptional<PublicUser[]>("/users", 0).then((us) =>
-      setOthers((us ?? []).filter((u) => u.id !== me?.id)),
+      setOthers((us ?? []).filter((u) => u.id !== myId)),
     );
-  }, [me?.id]);
+  }, [myId, myUsername]);
 
   function removeInvitee(id: string) {
     setInvitees((prev) => prev.filter((x) => x !== id));
@@ -104,14 +120,14 @@ function Dashboard() {
     .map((id) => others.find((u) => u.id === id))
     .filter((u): u is PublicUser => u != null);
 
-  async function createCube(e: React.FormEvent) {
+  async function submitNewCube(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
     setCreating(true);
     try {
       // The cube starts empty; its Manage page is where you paste a list. Fire off the
       // chosen invites, then land on Manage so the owner can finish setup.
-      const view = await apiPost<CubeView>("/cubes", { name: newName.trim() });
+      const view = await createCube({ name: newName.trim(), is_public: isPublic });
       const chosen = others.filter((u) => invitees.includes(u.id));
       await Promise.all(
         chosen.map((u) => apiPost(`/cubes/${view.cube.id}/invites`, { username: u.username })),
@@ -125,35 +141,17 @@ function Dashboard() {
 
   return (
     <main className="container">
-      <h1>Your cubes</h1>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem 1rem" }}>
+        <h1 style={{ margin: 0 }}>Welcome, {me.display_name || me.username}</h1>
+        <Link href={`/${me.username}`}>View your public profile</Link>
+      </div>
 
       <InviteBanner />
 
-      {cubes === null ? (
-        <p className="muted" style={{ marginTop: "1rem" }}>
-          Loading…
-        </p>
-      ) : cubes.length === 0 ? (
-        <p className="muted" style={{ marginTop: "1rem" }}>
-          You&apos;re not in any cubes yet. Create one below, or ask a cube owner to invite you.
-        </p>
-      ) : (
-        <div
-          className="grid"
-          style={{ marginTop: "1rem", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "0.75rem" }}
-        >
-          {cubes.map((cv) => (
-            <Link key={cv.cube.id} href={cubePath(cv.cube.id)} className="card" style={{ textDecoration: "none" }}>
-              <strong style={{ fontSize: "1.05rem" }}>{cv.cube.name}</strong>
-              <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
-                {cv.card_count} cards
-              </p>
-            </Link>
-          ))}
-        </div>
-      )}
+      <DashboardDecks decks={decks} username={me.username} />
+      <DashboardCubes cubes={cubes} username={me.username} createHref={`#${NEW_CUBE_ID}`} />
 
-      <form onSubmit={createCube} className="card" style={{ marginTop: "1.5rem", maxWidth: 460 }}>
+      <form id={NEW_CUBE_ID} onSubmit={submitNewCube} className="card" style={{ marginTop: "1.5rem", maxWidth: 460 }}>
         <h2 style={{ marginTop: 0 }}>New cube</h2>
         <label htmlFor="cubename">Name</label>
         <input id="cubename" value={newName} onChange={(e) => setNewName(e.target.value)} required />
@@ -179,6 +177,14 @@ function Dashboard() {
           </>
         )}
 
+        <label style={{ marginTop: "0.75rem", display: "flex", alignItems: "center", gap: "0.4rem" }}>
+          <input type="checkbox" style={{ width: "auto", margin: 0 }} checked={isPublic} onChange={(e) => setIsPublic(e.target.checked)} />
+          Public
+        </label>
+        <p className="muted" style={{ margin: "0.2rem 0 0", fontSize: "0.8rem" }}>
+          Anyone can view a public cube. A private one is visible to its members only.
+        </p>
+
         {err && <p style={{ color: "var(--bad)", marginTop: "0.5rem" }}>{err}</p>}
         <button className="button" style={{ marginTop: "0.75rem" }} disabled={creating || newName.trim() === ""}>
           {creating ? "Creating…" : "Create cube"}
@@ -187,6 +193,9 @@ function Dashboard() {
     </main>
   );
 }
+
+// The create-cube form's anchor, which the empty cubes section links to.
+const NEW_CUBE_ID = "new-cube";
 
 interface LandingFeatureProps {
   icon: string;
