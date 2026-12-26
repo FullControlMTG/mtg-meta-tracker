@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -37,7 +38,7 @@ func (s *Store) GetUserProfile(ctx context.Context, userID uuid.UUID) (UserProfi
 	err := s.pool.QueryRow(ctx,
 		`SELECT pronouns, location, social_links FROM user_profiles WHERE user_id=$1`, userID,
 	).Scan(&p.Pronouns, &p.Location, &links)
-	if err == pgx.ErrNoRows {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return p, nil
 	}
 	if err != nil {
@@ -165,7 +166,7 @@ func deckPinReason(ctx context.Context, tx pgx.Tx, userID uuid.UUID, isAdmin boo
 		FROM decklists d WHERE d.id = $1 FOR SHARE OF d`, id, userID, isAdmin,
 	).Scan(&readable, &own, &public)
 	switch {
-	case err == pgx.ErrNoRows:
+	case errors.Is(err, pgx.ErrNoRows):
 		return PinNotFound, nil
 	case err != nil:
 		return "", err
@@ -188,7 +189,7 @@ func cubePinReason(ctx context.Context, tx pgx.Tx, userID uuid.UUID, isAdmin boo
 		FROM cubes c WHERE c.id = $1 FOR SHARE OF c`, id, userID,
 	).Scan(&public, &member)
 	switch {
-	case err == pgx.ErrNoRows:
+	case errors.Is(err, pgx.ErrNoRows):
 		return PinNotFound, nil
 	case err != nil:
 		return "", err
@@ -240,7 +241,7 @@ const userCubeCols = `c.id, c.name, c.owner_id, c.moxfield_public_id, c.descript
 	c.updated_at,
 	CASE WHEN c.owner_id = $1 THEN 'owner' ELSE 'member' END,
 	(SELECT count(*) FROM decklists d
-	 WHERE c.deck_tag = ANY(d.tags) AND d.status IN ('active','archived'))`
+	 WHERE d.tags @> ARRAY[c.deck_tag] AND d.status IN ('active','archived'))`
 
 // cubeReadableBy is the cube read rule over cubes aliased c, for the caller in $2
 // (nil when anonymous) with admin flag $3.
