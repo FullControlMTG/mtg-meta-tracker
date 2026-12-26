@@ -28,6 +28,10 @@ func (s *Store) SetAnalyticsRunFailed(ctx context.Context, runID uuid.UUID) erro
 
 // --- loading source data ---
 
+// LoadDecksForAnalytics counts every deck filed under the cube (deckInCube, active or
+// archived) whatever its is_public. That is invariant I4 (PWS-140 §C2): a cube's
+// aggregates cover all of its decks, and privacy only hides a deck's own page and its
+// listing entries. Don't filter private decks out here.
 func (s *Store) LoadDecksForAnalytics(ctx context.Context, cubeID uuid.UUID) ([]model.DeckRow, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT d.id, d.color_identity, d.splash_colors, d.played_at, d.games_played, d.wins, d.losses
@@ -49,6 +53,10 @@ func (s *Store) LoadDecksForAnalytics(ctx context.Context, cubeID uuid.UUID) ([]
 	return out, rows.Err()
 }
 
+// LoadDeckCardsForAnalytics counts every deck filed under the cube (deckInCube, active or
+// archived) whatever its is_public. That is invariant I4 (PWS-140 §C2): a cube's
+// aggregates cover all of its decks, and privacy only hides a deck's own page and its
+// listing entries. Don't filter private decks out here.
 func (s *Store) LoadDeckCardsForAnalytics(ctx context.Context, cubeID uuid.UUID) ([]model.DeckCardRow, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT dc.decklist_id, dc.card_id, c.name, dc.quantity, c.cmc, c.type_line

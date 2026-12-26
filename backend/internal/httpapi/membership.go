@@ -19,7 +19,7 @@ func (s *Server) handleListCubeMembers(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if !s.requireCubeAccess(w, r, id) {
+	if !s.requireCubeMember(w, r, id) {
 		return
 	}
 	members, err := s.store.ListCubeMembers(r.Context(), id)
