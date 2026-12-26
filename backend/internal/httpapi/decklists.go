@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -52,11 +53,12 @@ func (s *Server) decklistView(r *http.Request, d *domain.Decklist) map[string]an
 	return view
 }
 
-// resolveOwner interprets the owner sent with a deck save, scoped to the deck's cube.
-// Empty keeps `current`. Assigning the deck to someone else is a cube-owner/admin
-// action, and the target must be a member of the cube — the picker only ever offers
-// members, and this is the server-side guarantee behind it.
-func (s *Server) resolveOwner(r *http.Request, cubeID uuid.UUID, requested string, current uuid.UUID) (uuid.UUID, error) {
+// resolveOwner interprets the owner sent with a deck save. Empty keeps `current`.
+// Assigning the deck to someone else is an admin's, or the owner of one of the cubes
+// the deck is being filed under assigning to a member of that cube — the picker only
+// ever offers members, and this is the server-side guarantee behind it. That the new
+// owner is a member of every cube is requireOwnerMembership's to check.
+func (s *Server) resolveOwner(r *http.Request, cubes []*domain.Cube, requested string, current uuid.UUID) (uuid.UUID, error) {
 	requested = strings.TrimSpace(requested)
 	if requested == "" {
 		return current, nil
@@ -68,24 +70,36 @@ func (s *Server) resolveOwner(r *http.Request, cubeID uuid.UUID, requested strin
 	if id == current {
 		return current, nil
 	}
-	caller := appctx.From(r.Context())
-	mayAssign := caller.IsAdmin()
-	if !mayAssign {
-		if owner, err := s.store.IsCubeOwner(r.Context(), cubeID, caller.UserID); err == nil {
-			mayAssign = owner
+	ctx := r.Context()
+	caller := appctx.From(ctx)
+	if caller.IsAdmin() {
+		if _, err := s.store.GetUserByID(ctx, id); err != nil {
+			return uuid.Nil, apiError{http.StatusBadRequest, "unknown user"}
+		}
+		return id, nil
+	}
+	ownsOne := false
+	for _, c := range cubes {
+		owner, err := s.store.IsCubeOwner(ctx, c.ID, caller.UserID)
+		if err != nil {
+			return uuid.Nil, apiError{http.StatusInternalServerError, "could not check cube ownership"}
+		}
+		if !owner {
+			continue
+		}
+		ownsOne = true
+		member, err := s.store.IsCubeMember(ctx, c.ID, id)
+		if err != nil {
+			return uuid.Nil, apiError{http.StatusInternalServerError, "could not check membership"}
+		}
+		if member {
+			return id, nil
 		}
 	}
-	if !mayAssign {
-		return uuid.Nil, apiError{http.StatusForbidden, "only the cube owner or an admin may set the deck owner"}
+	if !ownsOne {
+		return uuid.Nil, apiError{http.StatusForbidden, "only an admin or the owner of one of the deck's cubes may set the deck owner"}
 	}
-	member, err := s.store.IsCubeMember(r.Context(), cubeID, id)
-	if err != nil {
-		return uuid.Nil, apiError{http.StatusInternalServerError, "could not check membership"}
-	}
-	if !member {
-		return uuid.Nil, apiError{http.StatusBadRequest, "user is not a member of this cube"}
-	}
-	return id, nil
+	return uuid.Nil, apiError{http.StatusBadRequest, "user is not a member of a cube you own that the deck is filed under"}
 }
 
 // revalidateOwnerChange refreshes both profile pages after a deck changes hands.
@@ -118,15 +132,14 @@ func withUnresolved(view map[string]any, unresolved []string) map[string]any {
 	return view
 }
 
-// handleListDecklists lists a cube's decks that the caller may read. The cube is
-// required and access-gated.
+// handleListDecklists lists the decks the caller may read in a cube, by a user, or
+// both. With only ?user= it is that user's decks — standalone ones included — as the
+// deck read rule shows them to this caller; ?cube= is access-gated as ever.
 func (s *Server) handleListDecklists(w http.ResponseWriter, r *http.Request) {
-	cubeID, ok := s.cubeParamAccess(w, r)
-	if !ok {
-		return
-	}
-	f := store.DecklistFilter{CubeID: &cubeID}
-	if v := r.URL.Query().Get("user"); v != "" {
+	q := r.URL.Query()
+	callerID, isAdmin := callerScope(appctx.From(r.Context()))
+	f := store.DecklistFilter{ReadableBy: &store.DeckViewer{ID: callerID, IsAdmin: isAdmin}}
+	if v := q.Get("user"); v != "" {
 		id, err := uuid.Parse(v)
 		if err != nil {
 			writeErr(w, http.StatusBadRequest, "invalid user id")
@@ -134,21 +147,43 @@ func (s *Server) handleListDecklists(w http.ResponseWriter, r *http.Request) {
 		}
 		f.UserID = &id
 	}
-	decks, err := s.store.ListDecklists(r.Context(), f)
-	if err == nil {
-		// A public cube can hold private decks; only their readers see them listed.
-		decks, err = readableDecks(s, r, decks, func(d *domain.Decklist) uuid.UUID { return d.ID })
+	if q.Get("cube") != "" || f.UserID == nil {
+		cubeID, ok := s.cubeParamAccess(w, r)
+		if !ok {
+			return
+		}
+		f.CubeID = &cubeID
 	}
+	switch v := q.Get("sort"); v {
+	case "", store.SortPlayed, store.SortUpdated:
+		f.Sort = v
+	default:
+		writeErr(w, http.StatusBadRequest, "sort must be played or updated")
+		return
+	}
+	if v := q.Get("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 || n > 200 {
+			writeErr(w, http.StatusBadRequest, "limit must be 1-200")
+			return
+		}
+		f.Limit = n
+	}
+	// The read rule runs in the query, so a public cube's private decks stay
+	// unlisted to those who can't open them, and a limit counts only listed decks.
+	decks, err := s.store.ListDecklists(r.Context(), f)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not list decklists")
 		return
 	}
 	out := s.deckListItems(r, decks)
-	// This listing is of one cube, so its rows name that cube even when a deck is
-	// also filed under an older one.
-	if c, err := s.store.GetCube(r.Context(), cubeID); err == nil {
-		for _, item := range out {
-			item["cube_name"] = c.Name
+	// A listing of one cube names that cube on every row, even when a deck is also
+	// filed under an older one.
+	if f.CubeID != nil {
+		if c, err := s.store.GetCube(r.Context(), *f.CubeID); err == nil {
+			for _, item := range out {
+				item["cube_name"] = c.Name
+			}
 		}
 	}
 	writeJSON(w, http.StatusOK, out)
@@ -173,8 +208,15 @@ func (s *Server) handleGetDecklist(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 	var req struct {
+		// The cubes to file the deck under, first one first; none makes it standalone.
+		CollectionIDs *[]string `json:"collection_ids"`
+		// Deprecated: collection_ids [cube_id]. Ignored when collection_ids is sent.
 		CubeID string `json:"cube_id"`
-		// Owner. Empty means the caller; only an admin may name someone else.
+		// Defaults to public (PWS-140 D2).
+		IsPublic *bool `json:"is_public"`
+		// Defaults to "cube".
+		Format *string `json:"format"`
+		// Owner. Empty means the caller; see resolveOwner for who may name someone else.
 		UserID      string `json:"user_id"`
 		Name        string `json:"name"`
 		Description string `json:"description"`
@@ -194,13 +236,13 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid body")
 		return
 	}
-	cubeID, err := uuid.Parse(strings.TrimSpace(req.CubeID))
-	if err != nil {
-		writeErr(w, http.StatusBadRequest, "invalid cube id")
-		return
-	}
-	if !s.requireCubeMember(w, r, cubeID) {
-		return
+	var cubes []*domain.Cube
+	if ids := collectionIDs(req.CollectionIDs, req.CubeID); ids != nil {
+		var err error
+		if cubes, err = s.loadCollections(r.Context(), *ids); err != nil {
+			writeAPIErr(w, err)
+			return
+		}
 	}
 	req.Name = strings.TrimSpace(req.Name)
 	if req.Name == "" {
@@ -219,50 +261,23 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		}
 		status = req.Status
 	}
+	if req.Archetype != "" && !validArchetype(req.Archetype) {
+		writeErr(w, http.StatusBadRequest, "invalid archetype")
+		return
+	}
 	playedAt, err := s.parsePlayedAt(req.PlayedAt)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-
-	resolved, err := s.resolver.Resolve(r.Context(), cubeID, decklist.ParseList(req.DecklistRaw))
-	if err != nil {
-		writeErr(w, http.StatusBadGateway, "could not resolve cards: "+err.Error())
-		return
-	}
-
-	caller := appctx.From(r.Context())
-	ownerID, err := s.resolveOwner(r, cubeID, req.UserID, caller.UserID)
-	if err != nil {
-		writeAPIErr(w, err)
-		return
-	}
 	format := domain.FormatCube
-	d := &domain.Decklist{
-		CubeID:        &cubeID,
-		Format:        &format,
-		UserID:        ownerID,
-		Name:          req.Name,
-		ColorIdentity: resolved.ColorIdentity,
-		SplashColors:  resolved.SplashColors,
-		DecklistRaw:   req.DecklistRaw,
-		CardCount:     countMain(resolved.Cards),
-		Status:        status,
-		PlayedAt:      playedAt,
-	}
-	if req.Description != "" {
-		d.Description = &req.Description
-	}
-	if req.Archetype != "" {
-		if !validArchetype(req.Archetype) {
-			writeErr(w, http.StatusBadRequest, "invalid archetype")
+	if req.Format != nil {
+		if format = strings.TrimSpace(*req.Format); format == "" {
+			writeErr(w, http.StatusBadRequest, "format cannot be empty")
 			return
 		}
-		d.Archetype = &req.Archetype
 	}
-	if req.SourceURL != "" {
-		d.SourceURL = &req.SourceURL
-	}
+	isPublic := req.IsPublic == nil || *req.IsPublic
 	// Optional record supplied at create time.
 	hasRecord := req.GamesPlayed != nil || req.Wins > 0 || req.Losses > 0 || req.EventName != nil
 	var rec store.DecklistRecord
@@ -274,6 +289,52 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	caller := appctx.From(r.Context())
+	ownerID, err := s.resolveOwner(r, cubes, req.UserID, caller.UserID)
+	if err != nil {
+		writeAPIErr(w, err)
+		return
+	}
+	if err := s.requireOwnerMembership(r.Context(), ownerID, cubes); err != nil {
+		writeFilingErr(w, err)
+		return
+	}
+	if err := privacyConflict(isPublic, cubes); err != nil {
+		writeFilingErr(w, err)
+		return
+	}
+	resolved, err := s.resolver.Resolve(r.Context(), poolCube(cubes), decklist.ParseList(req.DecklistRaw))
+	if err != nil {
+		writeErr(w, http.StatusBadGateway, "could not resolve cards: "+err.Error())
+		return
+	}
+	if err := s.checkPools(r.Context(), cubes, resolved.Cards); err != nil {
+		writeFilingErr(w, err)
+		return
+	}
+
+	d := &domain.Decklist{
+		Tags:          withCubeTags(nil, cubes),
+		Format:        &format,
+		UserID:        ownerID,
+		Name:          req.Name,
+		ColorIdentity: resolved.ColorIdentity,
+		SplashColors:  resolved.SplashColors,
+		DecklistRaw:   req.DecklistRaw,
+		CardCount:     countMain(resolved.Cards),
+		Status:        status,
+		IsPublic:      isPublic,
+		PlayedAt:      playedAt,
+	}
+	if req.Description != "" {
+		d.Description = &req.Description
+	}
+	if req.Archetype != "" {
+		d.Archetype = &req.Archetype
+	}
+	if req.SourceURL != "" {
+		d.SourceURL = &req.SourceURL
+	}
 	if err := s.store.CreateDecklist(r.Context(), d, resolved.Cards); err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not create decklist")
 		return
@@ -283,9 +344,12 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 			writeErr(w, http.StatusInternalServerError, "could not save record")
 			return
 		}
-		d, _ = s.store.GetDecklist(r.Context(), d.ID)
 	}
-	s.enqueueRecompute(r, cubeID, "deck_created")
+	// Reread for the derived cube_id and the record.
+	if fresh, err := s.store.GetDecklist(r.Context(), d.ID); err == nil {
+		d = fresh
+	}
+	s.enqueueRecomputes(r, cubes, "deck_created")
 	writeJSON(w, http.StatusCreated, withUnresolved(s.decklistView(r, d), resolved.Unresolved))
 }
 
@@ -295,17 +359,21 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	d, err := s.store.GetDecklist(r.Context(), id)
+	ctx := r.Context()
+	d, err := s.store.GetDecklist(ctx, id)
 	if err != nil {
 		writeErr(w, statusForStoreErr(err), "decklist not found")
 		return
 	}
-	if !appctx.From(r.Context()).CanMutateOwned(d.UserID) {
+	if !appctx.From(ctx).CanMutateOwned(d.UserID) {
 		writeErr(w, http.StatusForbidden, "not allowed")
 		return
 	}
 	var req struct {
-		// Reassigns the deck. Admin-only; see resolveOwner.
+		// The cubes the deck is filed under, first one first: a full replacement of its
+		// cube tags. Absent leaves them alone; [] makes the deck standalone.
+		CollectionIDs *[]string `json:"collection_ids"`
+		// Reassigns the deck; see resolveOwner.
 		UserID      *string `json:"user_id"`
 		Name        *string `json:"name"`
 		Description *string `json:"description"`
@@ -320,9 +388,40 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid body")
 		return
 	}
+
+	current, err := s.deckCubes(ctx, d)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not load the deck's collections")
+		return
+	}
+	next := current
+	if req.CollectionIDs != nil {
+		requested, err := s.loadCollections(ctx, *req.CollectionIDs)
+		if err != nil {
+			writeAPIErr(w, err)
+			return
+		}
+		// A cube the caller can't read is one the form never showed them — the deck
+		// owner left it, say — so the replacement can't name it, and it stays filed
+		// rather than being dropped by an edit that never mentioned it. Membership
+		// changes never untag a deck (PWS-140 I3).
+		next = requested
+		for _, c := range current {
+			ok, err := s.cubeReadable(ctx, c.ID)
+			if err != nil {
+				writeErr(w, http.StatusInternalServerError, "could not check cube access")
+				return
+			}
+			if !ok {
+				next = append(next, c)
+			}
+		}
+	}
+	added, removed := cubeDiff(current, next)
+
 	prevOwner := d.UserID
 	if req.UserID != nil {
-		owner, err := s.resolveOwner(r, deckCube(d), *req.UserID, d.UserID)
+		owner, err := s.resolveOwner(r, next, *req.UserID, d.UserID)
 		if err != nil {
 			writeAPIErr(w, err)
 			return
@@ -366,21 +465,35 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		}
 		d.PlayedAt = played
 	}
+	listChanged := req.DecklistRaw != nil && *req.DecklistRaw != d.DecklistRaw
+	if listChanged && strings.TrimSpace(*req.DecklistRaw) == "" {
+		writeErr(w, http.StatusBadRequest, "decklist_raw cannot be empty")
+		return
+	}
 
+	// A new owner must belong to every cube the deck stays in; otherwise only the
+	// cubes being added are new to the owner.
+	mustJoin := added
+	if d.UserID != prevOwner {
+		mustJoin = next
+	}
+	if err := s.requireOwnerMembership(ctx, d.UserID, mustJoin); err != nil {
+		writeFilingErr(w, err)
+		return
+	}
+	if err := privacyConflict(d.IsPublic, added); err != nil {
+		writeFilingErr(w, err)
+		return
+	}
+
+	// The pool check (§C4) runs for every cube when the list changed, and otherwise
+	// only for the cubes being added: a deck already in a cube is grandfathered until
+	// its list is edited.
 	var cards []domain.DecklistCard
 	var unresolved []string
-	if req.DecklistRaw != nil && *req.DecklistRaw != d.DecklistRaw {
-		if strings.TrimSpace(*req.DecklistRaw) == "" {
-			writeErr(w, http.StatusBadRequest, "decklist_raw cannot be empty")
-			return
-		}
-		// Cards resolve against a cube's pool; with no cube every name would come
-		// back unresolved and the saved list would silently lose its cards.
-		if d.CubeID == nil {
-			writeErr(w, http.StatusConflict, "deck is not in a cube; its list cannot be re-resolved")
-			return
-		}
-		resolved, err := s.resolver.Resolve(r.Context(), *d.CubeID, decklist.ParseList(*req.DecklistRaw))
+	checkCubes := added
+	if listChanged {
+		resolved, err := s.resolver.Resolve(ctx, poolCube(next), decklist.ParseList(*req.DecklistRaw))
 		if err != nil {
 			writeErr(w, http.StatusBadGateway, "could not resolve cards: "+err.Error())
 			return
@@ -391,14 +504,34 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		d.CardCount = countMain(resolved.Cards)
 		cards = resolved.Cards
 		unresolved = resolved.Unresolved
+		checkCubes = next
+	}
+	if len(checkCubes) > 0 {
+		checked := cards
+		if checked == nil {
+			if checked, err = s.store.GetDecklistCards(ctx, d.ID); err != nil {
+				writeErr(w, http.StatusInternalServerError, "could not load the deck's cards")
+				return
+			}
+		}
+		if err := s.checkPools(ctx, checkCubes, checked); err != nil {
+			writeFilingErr(w, err)
+			return
+		}
 	}
 
-	if err := s.store.UpdateDecklist(r.Context(), d, cards); err != nil {
+	d.Tags = withCubeTags(d.Tags, next)
+	if err := s.store.UpdateDecklist(ctx, d, cards); err != nil {
 		writeErr(w, statusForStoreErr(err), "could not update decklist")
 		return
 	}
-	s.enqueueRecompute(r, deckCube(d), "deck_updated")
+	// Every cube the deck is in, was in, or just joined: the kept ones too, since a
+	// status or list change moves their numbers.
+	s.enqueueRecomputes(r, append(append([]*domain.Cube{}, next...), removed...), "deck_updated")
 	s.revalidateOwnerChange(r, prevOwner, d.UserID)
+	if fresh, err := s.store.GetDecklist(ctx, d.ID); err == nil {
+		d = fresh
+	}
 	writeJSON(w, http.StatusOK, withUnresolved(s.decklistView(r, d), unresolved))
 }
 
@@ -438,7 +571,9 @@ func (s *Server) handlePatchDecklistRecord(w http.ResponseWriter, r *http.Reques
 		writeErr(w, statusForStoreErr(err), "could not update record")
 		return
 	}
-	s.enqueueRecompute(r, deckCube(d), "record_updated")
+	if cubes, err := s.deckCubes(r.Context(), d); err == nil {
+		s.enqueueRecomputes(r, cubes, "record_updated")
+	}
 	d, _ = s.store.GetDecklist(r.Context(), id)
 	writeJSON(w, http.StatusOK, s.decklistView(r, d))
 }
@@ -458,17 +593,19 @@ func (s *Server) handleDeleteDecklist(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusForbidden, "not allowed")
 		return
 	}
+	// Read before the delete: afterwards the deck carries no tags to find them by.
+	cubes, _ := s.deckCubes(r.Context(), d)
 	if err := s.store.DeleteDecklist(r.Context(), id); err != nil {
 		writeErr(w, statusForStoreErr(err), "could not delete decklist")
 		return
 	}
-	s.enqueueRecompute(r, deckCube(d), "deck_updated")
+	s.enqueueRecomputes(r, cubes, "deck_updated")
 	// The recompute's own revalidation derives its paths from the cube's decklists,
 	// which no longer include this one, so the deck's page and its owner's profile
 	// (both ISR, revalidate = 3600) would keep serving the deleted deck for an hour.
 	var paths []string
-	if d.CubeID != nil {
-		paths = append(paths, "/cube/"+d.CubeID.String()+"/decks/"+id.String())
+	for _, c := range cubes {
+		paths = append(paths, "/cube/"+c.ID.String()+"/decks/"+id.String())
 	}
 	if u, err := s.store.GetUserByID(r.Context(), d.UserID); err == nil {
 		paths = append(paths, "/users/"+u.Username)

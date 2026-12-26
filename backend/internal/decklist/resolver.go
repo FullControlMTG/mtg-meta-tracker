@@ -35,7 +35,8 @@ type Resolved struct {
 }
 
 // Resolve matches each parsed card. It mutates no state except upserting newly
-// fetched Scryfall cards into the card cache.
+// fetched Scryfall cards into the card cache. cubeID uuid.Nil means no pool — a
+// standalone deck — and resolves against Scryfall alone.
 func (r *Resolver) Resolve(ctx context.Context, cubeID uuid.UUID, parsed []ParsedCard) (*Resolved, error) {
 	names := make([]string, len(parsed))
 	for i, p := range parsed {
@@ -44,9 +45,12 @@ func (r *Resolver) Resolve(ctx context.Context, cubeID uuid.UUID, parsed []Parse
 
 	// 1. Cube pool. The returned map is keyed by every alias a pool card answers
 	// to, so a "Front / Back" or flavor-named entry still finds it.
-	pool, err := r.store.LookupCubeCardsByName(ctx, cubeID, names)
-	if err != nil {
-		return nil, err
+	pool := map[string]domain.Card{}
+	if cubeID != uuid.Nil {
+		var err error
+		if pool, err = r.store.LookupCubeCardsByName(ctx, cubeID, names); err != nil {
+			return nil, err
+		}
 	}
 
 	// card[i] is the card for parsed[i], or nil. Indexed, never keyed by name:

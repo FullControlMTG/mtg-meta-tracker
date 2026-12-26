@@ -1,10 +1,12 @@
 package httpapi
 
 import (
+	"reflect"
 	"testing"
 	"time"
 
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/config"
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 )
 
 // A server with only the field parsePlayedAt reads: the playgroup's timezone.
@@ -69,5 +71,30 @@ func TestTodayUsesConfiguredZone(t *testing.T) {
 	if h := time.Now().UTC().Hour(); h < 7 && laDay.Equal(utcDay) {
 		t.Errorf("at %02d:00 UTC the LA day should still be the day before: %v == %v",
 			h, laDay, utcDay)
+	}
+}
+
+func TestWithCubeTagsKeepsOtherTags(t *testing.T) {
+	a := &domain.Cube{DeckTag: "cube:a"}
+	b := &domain.Cube{DeckTag: "cube:b"}
+	got := withCubeTags([]string{"cube:old", "event:fnm"}, []*domain.Cube{a, b})
+	if want := []string{"event:fnm", "cube:a", "cube:b"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	if got := withCubeTags(nil, nil); got == nil || len(got) != 0 {
+		t.Errorf("no tags: %#v, want an empty non-nil slice", got)
+	}
+}
+
+func TestCollectionIDsAlias(t *testing.T) {
+	if collectionIDs(nil, "") != nil {
+		t.Error("nothing sent should name no collections")
+	}
+	if got := collectionIDs(nil, "c1"); got == nil || !reflect.DeepEqual(*got, []string{"c1"}) {
+		t.Errorf("cube_id alias: %v", got)
+	}
+	empty := []string{}
+	if got := collectionIDs(&empty, "c1"); got == nil || len(*got) != 0 {
+		t.Errorf("collection_ids wins over cube_id: %v", got)
 	}
 }
