@@ -150,7 +150,11 @@ export function NotificationList() {
               {n.body && (
                 <div
                   className="muted"
-                  style={{ fontSize: "0.85rem", marginTop: "-0.15rem", paddingBottom: "0.35rem" }}
+                  style={{
+                    fontSize: "0.85rem",
+                    marginTop: "-0.15rem",
+                    paddingBottom: "0.35rem",
+                  }}
                 >
                   {n.body}
                 </div>
