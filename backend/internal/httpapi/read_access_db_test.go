@@ -301,7 +301,8 @@ func TestCubeMembersFollowCubeReadRule(t *testing.T) {
 }
 
 // A public cube opens its pages and member list, not its membership: a non-member
-// still can't file a deck under it.
+// still can't file a deck under it. They can read the cube, so they are told why
+// (403 not_member) rather than 404.
 func TestPublicCubeKeepsMembershipGates(t *testing.T) {
 	f := newReadFixture(t)
 	body := `{"cube_id":"` + f.pubCube.ID.String() + `","name":"x","decklist_raw":"1 Island"}`
@@ -309,8 +310,8 @@ func TestPublicCubeKeepsMembershipGates(t *testing.T) {
 	req.AddCookie(&http.Cookie{Name: "session", Value: f.sessions["outsider"]})
 	w := httptest.NewRecorder()
 	f.h.ServeHTTP(w, req)
-	if w.Code != http.StatusNotFound {
-		t.Errorf("outsider filing into a public cube: %d, want 404: %s", w.Code, w.Body)
+	if w.Code != http.StatusForbidden || !strings.Contains(w.Body.String(), `"not_member"`) {
+		t.Errorf("outsider filing into a public cube: %d, want 403 not_member: %s", w.Code, w.Body)
 	}
 }
 

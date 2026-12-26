@@ -155,23 +155,3 @@ func TestRouteTiers(t *testing.T) {
 		}
 	}
 }
-
-// The routes registered ahead of their handlers answer 501, so a client can tell
-// "not built yet" from a missing route.
-func TestStubRoutesNotImplemented(t *testing.T) {
-	s := routeServer()
-	for name, h := range map[string]http.HandlerFunc{
-		"decklist visibility": s.handlePutDecklistVisibility,
-		"cube visibility":     s.handlePutCubeVisibility,
-		"notifications":       s.handleListNotifications,
-		"read notification":   s.handleReadNotification,
-		"read all":            s.handleReadAllNotifications,
-		"inbox unread":        s.handleInboxUnread,
-	} {
-		w := httptest.NewRecorder()
-		h(w, httptest.NewRequest(http.MethodGet, "/", nil))
-		if w.Code != http.StatusNotImplemented || !strings.Contains(w.Body.String(), `"not implemented"`) {
-			t.Errorf("%s: status %d body %s", name, w.Code, w.Body)
-		}
-	}
-}

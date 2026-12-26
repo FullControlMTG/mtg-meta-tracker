@@ -22,7 +22,8 @@ func scanCube(row pgx.Row) (*domain.Cube, error) {
 }
 
 // CreateCube inserts the cube and enrolls its owner as the first member, so the
-// creator can see what they just made without inviting themselves.
+// creator can see what they just made without inviting themselves. The cube is as
+// public as c.IsPublic says; the API defaults that to true (PWS-140 D2).
 func (s *Store) CreateCube(ctx context.Context, c *domain.Cube) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -30,10 +31,10 @@ func (s *Store) CreateCube(ctx context.Context, c *domain.Cube) error {
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	if err := tx.QueryRow(ctx, `
-		INSERT INTO cubes (name, owner_id, moxfield_public_id, description, card_list)
-		VALUES ($1,$2,$3,$4,$5) RETURNING id, deck_tag, is_public, created_at, updated_at`,
-		c.Name, c.OwnerID, c.MoxfieldPublicID, c.Description, c.CardList,
-	).Scan(&c.ID, &c.DeckTag, &c.IsPublic, &c.CreatedAt, &c.UpdatedAt); err != nil {
+		INSERT INTO cubes (name, owner_id, moxfield_public_id, description, card_list, is_public)
+		VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, deck_tag, created_at, updated_at`,
+		c.Name, c.OwnerID, c.MoxfieldPublicID, c.Description, c.CardList, c.IsPublic,
+	).Scan(&c.ID, &c.DeckTag, &c.CreatedAt, &c.UpdatedAt); err != nil {
 		return err
 	}
 	if c.OwnerID != nil {
@@ -200,7 +201,9 @@ func (s *Store) ListCubeMembers(ctx context.Context, cubeID uuid.UUID) ([]domain
 	return out, rows.Err()
 }
 
-// RemoveCubeMember drops a member. Removing the owner is refused — ownership is
+// RemoveCubeMember drops a member, and with them their pin of the cube: a pinned cube's
+// pinner is a member (I2). Their decks stay theirs and keep their tags (I3), which is
+// why nothing here touches decklists. Removing the owner is refused — ownership is
 // transferred, not abandoned.
 func (s *Store) RemoveCubeMember(ctx context.Context, cubeID, userID uuid.UUID) error {
 	owner, err := s.IsCubeOwner(ctx, cubeID, userID)
@@ -210,14 +213,23 @@ func (s *Store) RemoveCubeMember(ctx context.Context, cubeID, userID uuid.UUID) 
 	if owner {
 		return ErrConflict
 	}
-	ct, err := s.pool.Exec(ctx, `DELETE FROM cube_members WHERE cube_id=$1 AND user_id=$2`, cubeID, userID)
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	ct, err := tx.Exec(ctx, `DELETE FROM cube_members WHERE cube_id=$1 AND user_id=$2`, cubeID, userID)
 	if err != nil {
 		return err
 	}
 	if ct.RowsAffected() == 0 {
 		return ErrNotFound
 	}
-	return nil
+	if _, err := tx.Exec(ctx,
+		`DELETE FROM profile_pinned_cubes WHERE cube_id=$1 AND user_id=$2`, cubeID, userID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // --- invites ---
