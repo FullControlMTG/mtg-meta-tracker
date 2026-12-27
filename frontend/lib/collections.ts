@@ -1,16 +1,23 @@
 // The kinds of collection a user can create. This list is the one place a new type is
-// added; the create form reads its label and whether it takes invites from here, so a
-// type without members (no invites) needs no form changes.
+// added; the create form reads its label, its one-line description (shown under the
+// Type select) and whether it takes invites from here, so a type without members (no
+// invites) needs no form changes.
 export type CollectionType = "cube";
 
 export interface CollectionTypeInfo {
   key: CollectionType;
   label: string;
+  description: string;
   invites: boolean;
 }
 
 export const COLLECTION_TYPES: CollectionTypeInfo[] = [
-  { key: "cube", label: "Cube", invites: true },
+  {
+    key: "cube",
+    label: "Cube",
+    description: "A collection of cards you draft decks from.",
+    invites: true,
+  },
 ];
 
 export const DEFAULT_COLLECTION_TYPE: CollectionType = "cube";

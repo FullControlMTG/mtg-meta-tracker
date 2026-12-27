@@ -412,8 +412,10 @@ My cubes, Inbox (with an unread badge from `/me/inbox/unread`), Settings, Admin
   (`ConflictNotice`). The cube-scoped new/edit routes redirect here.
 - `/collections/new[?type=<key>]` — the create-collection form (`CollectionForm`): a
   Type select fed by `COLLECTION_TYPES` in `lib/collections.ts` (Cube only; an unknown
-  `type` falls back to it), name, invites when the type takes them, a Public checkbox.
-  Creating a cube sends the invites and lands on its Manage page. *(client)*
+  `type` falls back to it) with the type's one-line description under it, name, a
+  Public checkbox, then Members when the type takes invites (`InviteePicker`: a user
+  search, the staged invitees as removable chips). Creating a cube sends the invites
+  and lands on its Manage page. *(client)*
 - `/cube/[id]` — the cube **overview** (color charts, the color trend, card table,
   headline `meta_snapshot` numbers). *(ISR 3600)*
 - `/cube/[id]/cards` + `/cube/[id]/cards/[slug]` — the pool (card-fan engine), and per-
