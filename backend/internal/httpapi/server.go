@@ -66,7 +66,7 @@ func (s *Server) Router() http.Handler {
 	//   Optional auth  — reads of cubes, decks, profiles and announcement
 	//                    banners. No session is required, but the handler
 	//                    enforces the visibility rules (requireCubeAccess,
-	//                    requireDeckAccess, readableDecks, audiencesFor): a
+	//                    requireDeckAccess, readableDecks, groupFor): a
 	//                    signed-out caller sees only what is public, a
 	//                    signed-in one also what their membership, ownership
 	//                    or admin role opens. Nothing here writes.
@@ -128,8 +128,8 @@ func (s *Server) Router() http.Handler {
 			r.Get("/profiles/{username}", s.handleGetProfile)
 			r.Get("/users/{username}/cubes", s.handleListUserCubes)
 
-			// The root page's banners: only the enabled ones for the caller's
-			// audience, so there is nothing per-object to gate.
+			// Banners for the requested pages: only the enabled ones for the
+			// caller's group, so there is nothing per-object to gate.
 			r.Get("/announcements", s.handleListVisibleAnnouncements)
 		})
 

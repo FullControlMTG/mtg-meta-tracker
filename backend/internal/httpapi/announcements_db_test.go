@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -22,9 +23,13 @@ func (f *readFixture) createAnnouncement(body string) store.Announcement {
 	return decode[store.Announcement](f.t, w)
 }
 
-func visibleIDs(t *testing.T, f *readFixture, viewer string) []uuid.UUID {
+// target is the JSON for a banner aimed at everyone on both views of /, the old
+// default, for tests that don't care about targeting.
+const target = `"audiences":["logged_out","users","admins"],"locations":["home","dashboard"]`
+
+func visibleIDs(t *testing.T, f *readFixture, viewer, locations string) []uuid.UUID {
 	t.Helper()
-	w := f.get(viewer, "/api/announcements")
+	w := f.get(viewer, "/api/announcements?locations="+locations)
 	if w.Code != http.StatusOK {
 		t.Fatalf("visible as %q: %d %s", viewer, w.Code, w.Body)
 	}
@@ -38,7 +43,7 @@ func visibleIDs(t *testing.T, f *readFixture, viewer string) []uuid.UUID {
 func TestAnnouncementsEmptyIsArray(t *testing.T) {
 	f := newReadFixture(t)
 	for _, viewer := range []string{"", "outsider", "admin"} {
-		if w := f.get(viewer, "/api/announcements"); w.Code != http.StatusOK || strings.TrimSpace(w.Body.String()) != "[]" {
+		if w := f.get(viewer, "/api/announcements?locations=home,dashboard"); w.Code != http.StatusOK || strings.TrimSpace(w.Body.String()) != "[]" {
 			t.Errorf("visible as %q: %d %s", viewer, w.Code, w.Body)
 		}
 	}
@@ -49,11 +54,14 @@ func TestAnnouncementsEmptyIsArray(t *testing.T) {
 
 func TestAnnouncementCreateDefaultsAndNormalizes(t *testing.T) {
 	f := newReadFixture(t)
-	a := f.createAnnouncement(`{"markdown":"  **Hi** ","color":"#AABBCC","audience":"everyone"}`)
-	if a.Enabled || a.Color != "#aabbcc" || a.Markdown != "**Hi**" || a.Position != 0 || a.Revision != 1 {
+	a := f.createAnnouncement(`{"markdown":"  **Hi** ","color":"#AABBCC",` +
+		`"audiences":["admins","users","admins"],"locations":["settings","login"]}`)
+	if a.Enabled || a.Color != "#aabbcc" || a.Markdown != "**Hi**" || a.Position != 0 || a.Revision != 1 ||
+		!reflect.DeepEqual(a.Audiences, []string{"users", "admins"}) ||
+		!reflect.DeepEqual(a.Locations, []string{"login", "settings"}) {
 		t.Errorf("created %+v", a)
 	}
-	b := f.createAnnouncement(`{"markdown":"b","color":"#000000","audience":"users","enabled":true}`)
+	b := f.createAnnouncement(`{"markdown":"b","color":"#000000",` + target + `,"enabled":true}`)
 	if !b.Enabled || b.Position != 1 {
 		t.Errorf("second %+v", b)
 	}
@@ -62,32 +70,35 @@ func TestAnnouncementCreateDefaultsAndNormalizes(t *testing.T) {
 func TestAnnouncementVisibilityByAudience(t *testing.T) {
 	f := newReadFixture(t)
 	ids := map[string]uuid.UUID{}
-	for _, aud := range []string{"everyone", "signed_in", "admins", "users"} {
-		ids[aud] = f.createAnnouncement(`{"markdown":"` + aud + `","color":"#112233","audience":"` + aud + `","enabled":true}`).ID
+	for name, aud := range map[string]string{
+		"everyone":  `"logged_out","users","admins"`,
+		"signed_in": `"users","admins"`,
+		"admins":    `"admins"`,
+		"users":     `"users"`,
+	} {
+		ids[name] = f.createAnnouncement(`{"markdown":"` + name + `","color":"#112233",` +
+			`"audiences":[` + aud + `],"locations":["home","dashboard"],"enabled":true}`).ID
+	}
+	// Order is creation order, which ranging over a map scrambles; pin it.
+	order := []uuid.UUID{ids["everyone"], ids["signed_in"], ids["admins"], ids["users"]}
+	if w := f.send("admin", http.MethodPut, "/api/admin/announcements/order", idsBody(order...)); w.Code != http.StatusOK {
+		t.Fatalf("reorder: %d %s", w.Code, w.Body)
 	}
 	// A disabled banner is shown to nobody.
-	f.createAnnouncement(`{"markdown":"off","color":"#112233","audience":"everyone"}`)
+	f.createAnnouncement(`{"markdown":"off","color":"#112233",` + target + `}`)
 
 	for viewer, want := range map[string][]uuid.UUID{
 		"":         {ids["everyone"]},
 		"outsider": {ids["everyone"], ids["signed_in"], ids["users"]},
 		"admin":    {ids["everyone"], ids["signed_in"], ids["admins"]},
 	} {
-		got := visibleIDs(t, f, viewer)
-		if len(got) != len(want) {
+		if got := visibleIDs(t, f, viewer, "home,dashboard"); !reflect.DeepEqual(got, want) {
 			t.Errorf("as %q: %v, want %v", viewer, got, want)
-			continue
-		}
-		for i := range want {
-			if got[i] != want[i] {
-				t.Errorf("as %q: %v, want %v", viewer, got, want)
-				break
-			}
 		}
 	}
-	// The public shape leaves out audience and the admin fields.
-	body := f.get("", "/api/announcements").Body.String()
-	for _, key := range []string{"audience", "enabled", "position"} {
+	// The public shape leaves out the targeting and the admin fields.
+	body := f.get("", "/api/announcements?locations=home").Body.String()
+	for _, key := range []string{"audiences", "locations", "enabled", "position"} {
 		if strings.Contains(body, `"`+key+`"`) {
 			t.Errorf("public read exposes %s: %s", key, body)
 		}
@@ -97,9 +108,43 @@ func TestAnnouncementVisibilityByAudience(t *testing.T) {
 	}
 }
 
+func TestAnnouncementVisibilityByLocation(t *testing.T) {
+	f := newReadFixture(t)
+	both := f.createAnnouncement(`{"markdown":"both","color":"#112233","audiences":["users"],` +
+		`"locations":["deck_pages","cube_pages"],"enabled":true}`).ID
+	cube := f.createAnnouncement(`{"markdown":"cube","color":"#112233","audiences":["users"],` +
+		`"locations":["cube_pages"],"enabled":true}`).ID
+	f.createAnnouncement(`{"markdown":"cube-off","color":"#112233","audiences":["users"],` +
+		`"locations":["cube_pages"]}`)
+	f.createAnnouncement(`{"markdown":"cube-admins","color":"#112233","audiences":["admins"],` +
+		`"locations":["cube_pages"],"enabled":true}`)
+
+	for locations, want := range map[string][]uuid.UUID{
+		// A banner on both of a page's locations comes back once.
+		"cube_pages,deck_pages": {both, cube},
+		"deck_pages":            {both},
+		"cube_pages,cube_pages": {both, cube},
+	} {
+		if got := visibleIDs(t, f, "outsider", locations); !reflect.DeepEqual(got, want) {
+			t.Errorf("at %s: %v, want %v", locations, got, want)
+		}
+	}
+	if w := f.get("outsider", "/api/announcements?locations=settings"); strings.TrimSpace(w.Body.String()) != "[]" {
+		t.Errorf("no match: %d %s, want []", w.Code, w.Body)
+	}
+
+	for _, q := range []string{"", "?locations=", "?locations=admin", "?locations=home,", "?locations=Home"} {
+		w := f.get("outsider", "/api/announcements"+q)
+		c := decode[codedBody](t, w)
+		if w.Code != http.StatusUnprocessableEntity || c.Code != "invalid_field" || c.Details["field"] != "locations" {
+			t.Errorf("GET %q: %d %s, want 422 locations", q, w.Code, w.Body)
+		}
+	}
+}
+
 func TestAnnouncementPatch(t *testing.T) {
 	f := newReadFixture(t)
-	a := f.createAnnouncement(`{"markdown":"a","color":"#112233","audience":"everyone"}`)
+	a := f.createAnnouncement(`{"markdown":"a","color":"#112233",` + target + `}`)
 	path := "/api/admin/announcements/" + a.ID.String()
 
 	patch := func(body string) store.Announcement {
@@ -119,12 +164,29 @@ func TestAnnouncementPatch(t *testing.T) {
 	if got := patch(`{"color":"#FFFFFF"}`); got.Color != "#ffffff" || got.Revision != 2 {
 		t.Errorf("color edit: %+v", got)
 	}
+	if got := patch(`{"locations":["home","dashboard","inbox"]}`); got.Revision != 3 {
+		t.Errorf("locations edit: %+v", got)
+	}
+	if got := patch(`{"audiences":["admins","users"]}`); got.Revision != 4 ||
+		!reflect.DeepEqual(got.Audiences, []string{"users", "admins"}) {
+		t.Errorf("audiences edit: %+v", got)
+	}
+	// The same sets, re-sent in another order and with a repeat, are not an edit.
+	if got := patch(`{"audiences":["admins","users","admins"],"locations":["inbox","dashboard","home"]}`); got.Revision != 4 {
+		t.Errorf("reordered sets: %+v", got)
+	}
+	if got := patch(`{"enabled":false}`); got.Enabled || got.Revision != 4 {
+		t.Errorf("toggle off: %+v", got)
+	}
 
 	for body, field := range map[string]string{
 		`{"markdown":"   "}`: "markdown",
 		`{"markdown":"` + strings.Repeat("x", 2001) + `"}`: "markdown",
-		`{"color":"#12345"}`:    "color",
-		`{"audience":"nobody"}`: "audience",
+		`{"color":"#12345"}`:             "color",
+		`{"audiences":[]}`:               "audiences",
+		`{"audiences":["everyone"]}`:     "audiences",
+		`{"locations":[]}`:               "locations",
+		`{"locations":["home","admin"]}`: "locations",
 	} {
 		w := f.send("admin", http.MethodPatch, path, body)
 		c := decode[codedBody](t, w)
@@ -150,13 +212,19 @@ func TestAnnouncementPatch(t *testing.T) {
 
 func TestAnnouncementCreateValidation(t *testing.T) {
 	f := newReadFixture(t)
+	aud := `"audiences":["users"]`
+	loc := `"locations":["home"]`
 	for body, field := range map[string]string{
-		`{"color":"#000000","audience":"everyone"}`:                  "markdown",
-		`{"markdown":"","color":"#000000","audience":"everyone"}`:    "markdown",
-		`{"markdown":"a","audience":"everyone"}`:                     "color",
-		`{"markdown":"a","color":"black","audience":"everyone"}`:     "color",
-		`{"markdown":"a","color":"#000000"}`:                         "audience",
-		`{"markdown":"a","color":"#000000","audience":"moderators"}`: "audience",
+		`{"color":"#000000",` + target + `}`:                                        "markdown",
+		`{"markdown":"","color":"#000000",` + target + `}`:                          "markdown",
+		`{"markdown":"a",` + target + `}`:                                           "color",
+		`{"markdown":"a","color":"black",` + target + `}`:                           "color",
+		`{"markdown":"a","color":"#000000",` + loc + `}`:                            "audiences",
+		`{"markdown":"a","color":"#000000","audiences":[],` + loc + `}`:             "audiences",
+		`{"markdown":"a","color":"#000000","audiences":["moderators"],` + loc + `}`: "audiences",
+		`{"markdown":"a","color":"#000000",` + aud + `}`:                            "locations",
+		`{"markdown":"a","color":"#000000",` + aud + `,"locations":[]}`:             "locations",
+		`{"markdown":"a","color":"#000000",` + aud + `,"locations":["admin"]}`:      "locations",
 	} {
 		w := f.send("admin", http.MethodPost, "/api/admin/announcements", body)
 		c := decode[codedBody](t, w)
@@ -171,16 +239,10 @@ func TestAnnouncementCreateValidation(t *testing.T) {
 
 func TestAnnouncementReorderAndDelete(t *testing.T) {
 	f := newReadFixture(t)
-	a := f.createAnnouncement(`{"markdown":"a","color":"#000000","audience":"everyone"}`)
-	b := f.createAnnouncement(`{"markdown":"b","color":"#000000","audience":"everyone"}`)
-	c := f.createAnnouncement(`{"markdown":"c","color":"#000000","audience":"everyone"}`)
-	ids := func(xs ...uuid.UUID) string {
-		s := make([]string, len(xs))
-		for i, x := range xs {
-			s[i] = `"` + x.String() + `"`
-		}
-		return `{"ids":[` + strings.Join(s, ",") + `]}`
-	}
+	a := f.createAnnouncement(`{"markdown":"a","color":"#000000",` + target + `}`)
+	b := f.createAnnouncement(`{"markdown":"b","color":"#000000",` + target + `}`)
+	c := f.createAnnouncement(`{"markdown":"c","color":"#000000",` + target + `}`)
+	ids := idsBody
 
 	w := f.send("admin", http.MethodPut, "/api/admin/announcements/order", ids(c.ID, a.ID, b.ID))
 	if w.Code != http.StatusOK {
@@ -216,6 +278,15 @@ func TestAnnouncementReorderAndDelete(t *testing.T) {
 	if len(left) != 2 || left[0].ID != c.ID || left[1].ID != b.ID || left[1].Position != 1 {
 		t.Errorf("after delete: %+v", left)
 	}
+}
+
+// idsBody is a reorder request for xs.
+func idsBody(xs ...uuid.UUID) string {
+	s := make([]string, len(xs))
+	for i, x := range xs {
+		s[i] = `"` + x.String() + `"`
+	}
+	return `{"ids":[` + strings.Join(s, ",") + `]}`
 }
 
 // The same refusals as the tier test, through real sessions.

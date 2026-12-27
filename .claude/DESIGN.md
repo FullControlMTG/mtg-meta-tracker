@@ -131,7 +131,7 @@ colorless = 0.
 | `decklist_cards` | normalized deck contents | `decklist_id, card_id, card_name, quantity, is_resolved, board` |
 | `combos` | an admin-named set of cards, per cube | `id, cube_id, name, description`, `UNIQUE (cube_id, name)` |
 | `combo_cards` | the pieces of one combo | `combo_id, card_id, position` |
-| `announcements` | admin-managed banners on `/` (`0006`) | `id, markdown (1–2000 chars after trimming spaces), color (#rrggbb, lower-case), audience (everyone\|signed_in\|admins\|users), enabled (default false), position (dense 0..n-1), revision, created_at, updated_at` |
+| `announcements` | admin-managed banners, targeted by viewer group and page (`0006`, `0007`) | `id, markdown (1–2000 chars after trimming spaces), color (#rrggbb, lower-case), audiences text[] (logged_out\|users\|admins), locations text[] (login\|home\|dashboard\|deck_pages\|cube_pages\|own_profile\|all_profiles\|inbox\|settings), enabled (default false), position (dense 0..n-1), revision, created_at, updated_at` |
 
 `cards.slug` is a **generated** `STORED` column powering `/cards/<slug>`, so it
 cannot drift from the name. It is not unique — two printings of a name are two
@@ -141,8 +141,13 @@ rows — so slug lookups tie-break rather than assume one hit.
 write: create appends at `max + 1`, reorder rewrites every row as 0..n-1, delete
 renumbers what's left; those writes take a table lock so concurrent ones can't
 leave a gap or a tie. `revision` keys browser dismissals: an edit that changes
-`markdown`, `color` or `audience` bumps it, re-showing the banner to everyone who
-closed it, while toggling `enabled` or reordering leaves it alone.
+`markdown`, `color`, `audiences` or `locations` bumps it, re-showing the banner to
+everyone who closed it, while toggling `enabled` or reordering leaves it alone.
+`audiences` and `locations` each hold at least one value (CHECKs) and are stored
+de-duplicated in enum order (the order listed above), so that comparison is an exact
+array compare and re-sending a set in another order is not an edit. `0007` replaced
+the single `audience` column: each old value became its groups, and every row got
+`{home,dashboard}`, the two views of `/` banners used to show on.
 
 `cube_sync_progress.unresolved` holds names Scryfall could not resolve on the last
 sync. They are dropped from the pool, so surfacing them is what keeps a typo from
@@ -334,7 +339,7 @@ GET  /api/decklists?cube=&user=&sort=played|updated&limit=1-200   (one of cube/u
 GET  /api/decklists/{id}
 GET  /api/analytics/overview|colors|color-trend|cards|pairs   (?cube= required)
 GET  /api/profiles/{username}  GET /api/users/{username}/cubes?limit=
-GET  /api/announcements        (enabled banners for the caller's audience: {id, markdown, color, revision})
+GET  /api/announcements?locations=a,b   (enabled banners for the caller's group on any of those pages, each once: {id, markdown, color, revision})
 ```
 
 Authenticated — every write, and reads of the caller's own things. Cube
@@ -368,17 +373,20 @@ Admin only (site administration; `requireAdmin` answers a signed-out caller 401,
 
 ```
 GET    /api/admin/announcements         (all, disabled included, by position)
-POST   /api/admin/announcements         {markdown, color, audience, enabled?} -> 201 (enabled defaults false)
+POST   /api/admin/announcements         {markdown, color, audiences, locations, enabled?} -> 201 (enabled defaults false)
 PATCH  /api/admin/announcements/{id}    any subset of those fields
 PUT    /api/admin/announcements/order   {ids} -> the new order; ids must be an exact permutation
 DELETE /api/admin/announcements/{id}    -> 204
 ```
 
 `httpapi/announcements.go` validates (`422 invalid_field` on `markdown`, `color`,
-`audience` or `ids`), trims markdown and lower-cases the color before storing; a
-malformed or unknown `{id}` is 404. `audiencesFor` maps the caller to the audiences
-they see: signed out `everyone`; a user adds `signed_in` and `users`; an admin adds
-`signed_in` and `admins`.
+`audiences`, `locations` or `ids`), trims markdown, lower-cases the color and
+normalizes both arrays before storing; a malformed or unknown `{id}` is 404. An
+empty or unknown `audiences`/`locations` value is 422, as is a missing, empty or
+unknown `?locations=` on the public read. `groupFor` maps the caller to their one
+group: `logged_out` with no session, otherwise `users` or `admins` by role (an
+admin is not in `users`). A page that is several locations asks for all of them
+(`/cube/x/decks/y` is `cube_pages,deck_pages`).
 
 **A read checks exactly what it exposes (I5).** Stored cube data — pool, combos,
 members, decks — needs the cube read rule; a deck needs the deck rule; computing over

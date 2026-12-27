@@ -87,7 +87,8 @@ var routeObjects = map[string]struct {
 	"GET /api/users/{username}":        {obj: objNone},
 	"GET /api/cubes":                   {obj: objNone},
 	"POST /api/decklists/infer-colors": {obj: objNone},
-	// Site-wide banners, filtered by the caller's audience, not by any cube or deck.
+	// Site-wide banners, filtered by the caller's group and the requested pages, not by
+	// any cube or deck.
 	"GET /api/announcements": {obj: objNone},
 
 	"GET /api/me/invites":       {obj: objSelf},

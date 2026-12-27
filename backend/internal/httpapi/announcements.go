@@ -13,31 +13,63 @@ import (
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/store"
 )
 
-// The announcement banners on / (PWS-184). Anyone may read the enabled ones meant
-// for them; only an admin sees, writes or reorders the full list.
+// The announcement banners (PWS-184). Anyone may read the enabled ones meant for
+// their group on the page they are viewing; only an admin sees, writes or reorders
+// the full list.
 
 const (
-	audienceEveryone = "everyone"
-	audienceSignedIn = "signed_in"
-	audienceAdmins   = "admins"
-	audienceUsers    = "users"
+	groupLoggedOut = "logged_out"
+	groupUsers     = "users"
+	groupAdmins    = "admins"
 
 	maxAnnouncementLen = 2000
 )
 
+// announcementAudiences and announcementLocations are the enums in their canonical
+// order. Both arrays are stored in this order, de-duplicated, so the store's
+// revision rule can compare them exactly: re-sending a set in another order is not
+// an edit.
+var (
+	announcementAudiences = []string{groupLoggedOut, groupUsers, groupAdmins}
+	announcementLocations = []string{"login", "home", "dashboard", "deck_pages",
+		"cube_pages", "own_profile", "all_profiles", "inbox", "settings"}
+)
+
 var announcementColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
-// audiencesFor is every audience whose banners caller sees. "users" means role
+// groupFor is the audience group whose banners caller sees. "users" means role
 // user, so an admin is in "admins" and not "users".
-func audiencesFor(caller appctx.Caller) []string {
+func groupFor(caller appctx.Caller) string {
 	switch {
 	case caller.IsAdmin():
-		return []string{audienceEveryone, audienceSignedIn, audienceAdmins}
+		return groupAdmins
 	case caller.IsAuthenticated():
-		return []string{audienceEveryone, audienceSignedIn, audienceUsers}
+		return groupUsers
 	default:
-		return []string{audienceEveryone}
+		return groupLoggedOut
 	}
+}
+
+// normalizeEnumSet returns vs de-duplicated and in enum's order, or false when vs
+// is empty or holds a value not in enum.
+func normalizeEnumSet(vs, enum []string) ([]string, bool) {
+	if len(vs) == 0 {
+		return nil, false
+	}
+	sent := make(map[string]bool, len(vs))
+	for _, v := range vs {
+		sent[v] = true
+	}
+	out := make([]string, 0, len(sent))
+	for _, e := range enum {
+		if sent[e] {
+			out = append(out, e)
+		}
+	}
+	if len(out) != len(sent) {
+		return nil, false
+	}
+	return out, true
 }
 
 // visibleAnnouncement is what the public read exposes: enough to render and to key
@@ -51,15 +83,16 @@ type visibleAnnouncement struct {
 
 // announcementInput is the body of a create or a patch; nil is "not sent".
 type announcementInput struct {
-	Markdown *string `json:"markdown"`
-	Color    *string `json:"color"`
-	Audience *string `json:"audience"`
-	Enabled  *bool   `json:"enabled"`
+	Markdown  *string   `json:"markdown"`
+	Color     *string   `json:"color"`
+	Audiences *[]string `json:"audiences"`
+	Locations *[]string `json:"locations"`
+	Enabled   *bool     `json:"enabled"`
 }
 
 // validateAnnouncement normalizes the sent fields in place — markdown trimmed, color
-// lower-cased — and returns the first bad one. Whether a field must be sent is the
-// caller's call.
+// lower-cased, audiences and locations de-duplicated in enum order — and returns the
+// first bad one. Whether a field must be sent is the caller's call.
 func validateAnnouncement(in *announcementInput) *fieldError {
 	if in.Markdown != nil {
 		v := strings.TrimSpace(*in.Markdown)
@@ -75,12 +108,19 @@ func validateAnnouncement(in *announcementInput) *fieldError {
 		v := strings.ToLower(*in.Color)
 		in.Color = &v
 	}
-	if in.Audience != nil {
-		switch *in.Audience {
-		case audienceEveryone, audienceSignedIn, audienceAdmins, audienceUsers:
-		default:
-			return &fieldError{"audience", "invalid"}
+	if in.Audiences != nil {
+		v, ok := normalizeEnumSet(*in.Audiences, announcementAudiences)
+		if !ok {
+			return &fieldError{"audiences", "invalid"}
 		}
+		in.Audiences = &v
+	}
+	if in.Locations != nil {
+		v, ok := normalizeEnumSet(*in.Locations, announcementLocations)
+		if !ok {
+			return &fieldError{"locations", "invalid"}
+		}
+		in.Locations = &v
 	}
 	return nil
 }
@@ -94,14 +134,27 @@ func validateNewAnnouncement(in *announcementInput) *fieldError {
 	if in.Color == nil {
 		return &fieldError{"color", "required"}
 	}
-	if in.Audience == nil {
-		return &fieldError{"audience", "required"}
+	if in.Audiences == nil {
+		return &fieldError{"audiences", "required"}
+	}
+	if in.Locations == nil {
+		return &fieldError{"locations", "required"}
 	}
 	return validateAnnouncement(in)
 }
 
+// handleListVisibleAnnouncements answers ?locations=a,b with the banners for the
+// caller's group on any of those pages. The parameter is required: a page that
+// forgot it would otherwise silently show nothing.
 func (s *Server) handleListVisibleAnnouncements(w http.ResponseWriter, r *http.Request) {
-	rows, err := s.store.ListVisibleAnnouncements(r.Context(), audiencesFor(appctx.From(r.Context())))
+	locations, ok := normalizeEnumSet(splitLocations(r.URL.Query().Get("locations")),
+		announcementLocations)
+	if !ok {
+		writeInvalidField(w, "locations", "invalid")
+		return
+	}
+	rows, err := s.store.ListVisibleAnnouncements(r.Context(),
+		groupFor(appctx.From(r.Context())), locations)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not list announcements")
 		return
@@ -111,6 +164,14 @@ func (s *Server) handleListVisibleAnnouncements(w http.ResponseWriter, r *http.R
 		out = append(out, visibleAnnouncement{a.ID, a.Markdown, a.Color, a.Revision})
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// splitLocations splits the comma list; an empty parameter is no locations.
+func splitLocations(raw string) []string {
+	if raw == "" {
+		return nil
+	}
+	return strings.Split(raw, ",")
 }
 
 func (s *Server) handleListAnnouncements(w http.ResponseWriter, r *http.Request) {
@@ -134,7 +195,8 @@ func (s *Server) handleCreateAnnouncement(w http.ResponseWriter, r *http.Request
 	}
 	// New banners start off so a draft can be previewed before it goes live.
 	enabled := in.Enabled != nil && *in.Enabled
-	a, err := s.store.CreateAnnouncement(r.Context(), *in.Markdown, *in.Color, *in.Audience, enabled)
+	a, err := s.store.CreateAnnouncement(r.Context(), *in.Markdown, *in.Color,
+		*in.Audiences, *in.Locations, enabled)
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not create announcement")
 		return
@@ -157,7 +219,8 @@ func (s *Server) handlePatchAnnouncement(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	a, err := s.store.UpdateAnnouncement(r.Context(), id, store.AnnouncementPatch{
-		Markdown: in.Markdown, Color: in.Color, Audience: in.Audience, Enabled: in.Enabled,
+		Markdown: in.Markdown, Color: in.Color, Audiences: in.Audiences,
+		Locations: in.Locations, Enabled: in.Enabled,
 	})
 	if err != nil {
 		writeErr(w, statusForStoreErr(err), "announcement not found")
