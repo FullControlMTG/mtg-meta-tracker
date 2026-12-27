@@ -10,9 +10,19 @@ export interface CollectionOption {
   role?: CubeRole;
 }
 
-// The Collections multi-select of the deck form. Nothing checked means a standalone
-// deck. The order of `selected` is the order the user checked them in, and the first
-// one is the cube the backend resolves printings against, so it is preserved.
+// Appends `id` to the selection, or removes it, leaving the rest in their order.
+function addCollection(selected: string[], id: string): string[] {
+  return id === "" || selected.includes(id) ? selected : [...selected, id];
+}
+
+function removeCollection(selected: string[], id: string): string[] {
+  return selected.filter((s) => s !== id);
+}
+
+// The Collections field of the deck form: a select of the cubes not yet chosen, and
+// the chosen ones as removable chips. Nothing chosen means a standalone deck. The
+// order of `selected` is the order they were added in, and the first one is the cube
+// the backend resolves printings against, so it is preserved.
 export function CollectionPicker({
   options,
   selected,
@@ -22,10 +32,6 @@ export function CollectionPicker({
   selected: string[];
   onChange: (ids: string[]) => void;
 }) {
-  function toggle(id: string, on: boolean) {
-    onChange(on ? [...selected, id] : selected.filter((s) => s !== id));
-  }
-
   if (options.length === 0) {
     return (
       <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
@@ -33,33 +39,82 @@ export function CollectionPicker({
       </p>
     );
   }
+
+  const byId = new Map(options.map((o) => [o.cube.id, o]));
+  const chosen = selected.flatMap((id) => byId.get(id) ?? []);
+  const available = options.filter((o) => !selected.includes(o.cube.id));
+  const allAdded = available.length === 0;
+
   return (
-    <div
-      role="group"
-      aria-label="Collections"
-      style={{ display: "flex", flexDirection: "column", gap: "0.35rem", marginTop: "0.25rem" }}
-    >
-      {options.map(({ cube, role }) => (
-        <label
-          key={cube.id}
-          style={{ display: "flex", alignItems: "center", gap: "0.5rem", margin: 0, fontWeight: "normal" }}
+    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.25rem" }}>
+      <select
+        aria-label="Add collection"
+        value=""
+        disabled={allAdded}
+        onChange={(e) => onChange(addCollection(selected, e.target.value))}
+      >
+        <option value="">{allAdded ? "All collections added" : "Add a collection…"}</option>
+        {available.map(({ cube }) => (
+          <option key={cube.id} value={cube.id}>
+            {cube.name}
+            {cube.is_public ? "" : " (private)"}
+          </option>
+        ))}
+      </select>
+
+      {chosen.length === 0 ? (
+        <span className="muted" style={{ fontSize: "0.8rem" }}>
+          Standalone deck
+        </span>
+      ) : (
+        <ul
+          className="chips"
+          aria-label="Selected collections"
+          style={{ listStyle: "none", margin: 0, padding: 0, maxWidth: "100%" }}
         >
-          <input
-            type="checkbox"
-            checked={selected.includes(cube.id)}
-            onChange={(e) => toggle(cube.id, e.target.checked)}
-            style={{ width: "auto", margin: 0 }}
-          />
-          <span>{cube.name}</span>
-          {role && <RoleBadge role={role} />}
-          <PrivacyBadge isPublic={cube.is_public} />
-        </label>
-      ))}
-      <span className="muted" style={{ fontSize: "0.8rem" }}>
-        {selected.length === 0
-          ? "None selected — the deck is standalone."
-          : `Filed under ${selected.length} ${selected.length === 1 ? "cube" : "cubes"}. Every card must be in each cube's pool.`}
-      </span>
+          {chosen.map(({ cube, role }, i) => (
+            <li
+              key={cube.id}
+              className="chip"
+              title={i === 0 ? "Primary cube: card printings resolve against it" : undefined}
+              style={{ gap: "0.35rem", padding: "0 0 0 8px", maxWidth: "100%", minWidth: 0 }}
+            >
+              <span
+                className="chip-name"
+                style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
+              >
+                {cube.name}
+              </span>
+              {role && <RoleBadge role={role} />}
+              <PrivacyBadge isPublic={cube.is_public} />
+              <button
+                type="button"
+                aria-label={`Remove ${cube.name}`}
+                onClick={() => onChange(removeCollection(selected, cube.id))}
+                // A 32px touch target that doesn't grow the chip: the negative block
+                // margin hands the extra height back to the line.
+                style={{
+                  flex: "none",
+                  width: 32,
+                  height: 32,
+                  margin: "-7px 0",
+                  padding: 0,
+                  border: "none",
+                  borderRadius: 999,
+                  background: "transparent",
+                  color: "inherit",
+                  font: "inherit",
+                  fontSize: "1rem",
+                  lineHeight: 1,
+                  cursor: "pointer",
+                }}
+              >
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
