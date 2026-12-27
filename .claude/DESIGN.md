@@ -473,6 +473,15 @@ be covered (announcement banners are pushed down for it). At ≤640px the bar is
 and `useHideOnScroll` slides it away on scroll down past its own height and back on
 scroll up; an open account menu keeps it in place.
 
+Tile art is two shared components; tiles and forms reuse them rather than fork them.
+`CardArtBackground` takes a listing's `cover_card_ids` and fills its
+`position: relative` parent with 0–3 art crops (`cardArtUrl`): one fills the tile,
+two or three are split by "/" seams 20° off vertical (clip-path polygons in container
+units, faded with a mask across each seam), under a dark scrim in both schemes, so
+text on it uses `--on-marquee`. An image that fails drops out and the rest re-split.
+`FeatureCardPicker` is the ordered 0–3 pick list (type-ahead combobox, move, remove)
+for the deck form's and cube manage page's featured cards.
+
 - `/` — signed-in **dashboard**: a link to the caller's profile, their latest 10 decks
   and latest 5 cubes by last update, and the pending-invite banner. An empty list
   shows muted text with a link to create one (`/decks/new`, `/collections/new`).
