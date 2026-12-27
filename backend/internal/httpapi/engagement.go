@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -73,15 +74,22 @@ func (s *Server) setDeckStar(w http.ResponseWriter, r *http.Request, starred boo
 }
 
 // deckEngagement batches the engagement of every deck in a response into one query.
-// A failed lookup reports zeros rather than failing the read the counts decorate.
 func (s *Server) deckEngagement(r *http.Request, ids []uuid.UUID) map[uuid.UUID]store.Engagement {
+	return engagementFor(r, ids, s.store.DeckEngagement)
+}
+
+// engagementFor runs a batched engagement lookup for the caller. A failed lookup
+// reports zeros rather than failing the read the counts decorate.
+func engagementFor(r *http.Request, ids []uuid.UUID, lookup engagementLookup) map[uuid.UUID]store.Engagement {
 	viewer, _ := callerScope(appctx.From(r.Context()))
-	eng, err := s.store.DeckEngagement(r.Context(), ids, viewer)
+	eng, err := lookup(r.Context(), ids, viewer)
 	if err != nil {
 		return map[uuid.UUID]store.Engagement{}
 	}
 	return eng
 }
+
+type engagementLookup func(context.Context, []uuid.UUID, *uuid.UUID) (map[uuid.UUID]store.Engagement, error)
 
 // putEngagement spreads e into a response as top-level keys.
 func putEngagement(view map[string]any, e store.Engagement) {
@@ -157,12 +165,7 @@ func (s *Server) setCubeStar(w http.ResponseWriter, r *http.Request, starred boo
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// cubeEngagement is deckEngagement for cubes: one query, zeros on failure.
+// cubeEngagement is deckEngagement for cubes.
 func (s *Server) cubeEngagement(r *http.Request, ids []uuid.UUID) map[uuid.UUID]store.Engagement {
-	viewer, _ := callerScope(appctx.From(r.Context()))
-	eng, err := s.store.CubeEngagement(r.Context(), ids, viewer)
-	if err != nil {
-		return map[uuid.UUID]store.Engagement{}
-	}
-	return eng
+	return engagementFor(r, ids, s.store.CubeEngagement)
 }
