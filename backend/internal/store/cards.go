@@ -414,19 +414,3 @@ func (s *Store) CardNames(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]s
 	}
 	return out, rows.Err()
 }
-
-// SetCubeFeaturedCards stores a cube's picks, in order, only if every one is an
-// active card in its pool; it reports false and writes nothing otherwise. The check
-// and the write are one statement, so a sync landing in between can't leave a pick
-// the pool just lost. ids must already be unique.
-func (s *Store) SetCubeFeaturedCards(ctx context.Context, cubeID uuid.UUID, ids []uuid.UUID) (bool, error) {
-	ct, err := s.pool.Exec(ctx, `
-		UPDATE cubes SET featured_card_ids = $2::uuid[]
-		WHERE id = $1 AND (SELECT count(*) FROM cube_cards
-			WHERE cube_id = $1 AND is_active AND card_id = ANY($2::uuid[])) = cardinality($2::uuid[])`,
-		cubeID, idsOrEmpty(ids))
-	if err != nil {
-		return false, err
-	}
-	return ct.RowsAffected() > 0, nil
-}
