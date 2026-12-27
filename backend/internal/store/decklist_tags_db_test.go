@@ -74,7 +74,7 @@ func TestCubesSelectDecksByTag(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	format := domain.FormatCube
+	format := domain.FormatLimited
 	d := &domain.Decklist{CubeID: &a.ID, Format: &format, Tags: []string{"event:fnm"},
 		UserID: owner.ID, Name: "Burn", DecklistRaw: "4 Lightning Bolt", Status: domain.StatusActive}
 	if err := st.CreateDecklist(ctx, d, nil); err != nil {

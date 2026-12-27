@@ -217,7 +217,7 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		CubeID string `json:"cube_id"`
 		// Defaults to public (PWS-140 D2).
 		IsPublic *bool `json:"is_public"`
-		// Defaults to "cube".
+		// One of domain.Formats, any case and padding; defaults to "limited".
 		Format *string `json:"format"`
 		// Owner. Empty means the caller; see resolveOwner for who may name someone else.
 		UserID      string `json:"user_id"`
@@ -275,10 +275,11 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	format := domain.FormatCube
+	format := domain.FormatLimited
 	if req.Format != nil {
-		if format = strings.TrimSpace(*req.Format); format == "" {
-			writeErr(w, http.StatusBadRequest, "format cannot be empty")
+		var ok bool
+		if format, ok = parseFormat(*req.Format); !ok {
+			writeErr(w, http.StatusBadRequest, domain.FormatError())
 			return
 		}
 	}
@@ -392,6 +393,9 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		SourceURL   *string `json:"source_url"`
 		DecklistRaw *string `json:"decklist_raw"`
 		Status      *string `json:"status"`
+		// One of domain.Formats. Absent leaves the format alone, even an off-list one
+		// stored before the list existed.
+		Format *string `json:"format"`
 		// "2006-01-02". Absent leaves the date alone; it can be changed, never cleared.
 		PlayedAt *string `json:"played_at"`
 		// Replaces the picks, in order. Absent keeps them (less any a list edit
@@ -468,6 +472,14 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		d.Status = *req.Status
+	}
+	if req.Format != nil {
+		format, ok := parseFormat(*req.Format)
+		if !ok {
+			writeErr(w, http.StatusBadRequest, domain.FormatError())
+			return
+		}
+		d.Format = &format
 	}
 	if req.PlayedAt != nil {
 		// Unlike create, an empty string here is not "today" — it is a form sending a
@@ -565,6 +577,12 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		d = fresh
 	}
 	writeJSON(w, http.StatusOK, withUnresolved(s.decklistView(r, d), unresolved))
+}
+
+// parseFormat normalises a submitted format and reports whether it is on the list.
+func parseFormat(raw string) (string, bool) {
+	f := domain.NormalizeFormat(raw)
+	return f, domain.ValidFormat(f)
 }
 
 func (s *Server) handlePatchDecklistRecord(w http.ResponseWriter, r *http.Request) {

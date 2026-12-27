@@ -115,8 +115,10 @@ holders migrations `0003` and `0005` renamed) that no user may take, compared
 case-insensitively, because profiles live at `/<username>` and such a name would
 shadow an app route (`admin`, `collections`, `decks`, `inbox`, …).
 
-**Format** — `decklists.format`, the game format a deck was built for, lower-case.
-`cube` for every deck the app creates today.
+**Format** — `decklists.format`, the game format a deck was built for: one value from
+the fixed list in `domain.Formats` (standard, pioneer, …, limited, other), default
+`limited`. Cube is **not** a format: a cube deck is `limited` or the format its pool
+imitates (`vintage`, say), and filing under a cube puts no constraint on it.
 
 **Owner** — the user who created a cube (`cubes.owner_id`); administers it (edit list,
 sync, combos, invite, remove members). Distinct from a plain **member**.

@@ -188,7 +188,7 @@ other collections) by its tags, not by a foreign key — see
 
 ```
 id, user_id                     -- uploader; owner + admins get update/delete
-format            text null     -- game format, lower-case; 'cube' for every deck today
+format            text not null -- default 'limited' (0011); one of domain.Formats, checked by the API only
 tags              text[]        -- collections it is filed under, e.g. cubes.deck_tag; GIN-indexed
 is_public         boolean       -- default true; rows from before 0003 are false
 featured_card_ids uuid[]        -- 0–3 cards whose art covers the deck's tile (0010)
@@ -425,6 +425,13 @@ POST   /api/decklists/infer-combos (cube read rule)
 POST   /api/decklists/{id}/view    (deck read rule; idempotent; owner -> 204, nothing recorded)
 PUT    /api/decklists/{id}/star    DELETE /api/decklists/{id}/star   (deck read rule; idempotent; owner PUT -> 403)
 ```
+
+A deck's `format` is one of `domain.Formats` (`domain/formats.go`, mirrored by hand
+in `frontend/lib/formats.ts`). `POST /api/decklists` defaults it to `limited`; both
+it and `PATCH /api/decklists/{id}` trim and lower-case a sent `format` and answer
+`400 {"error": "format must be one of: standard, …, other"}` for anything off the
+list. A PATCH without `format` leaves the stored value alone, even an off-list one
+from before the list existed. There is no DB `CHECK` against the list.
 
 Admin only (site administration; `requireAdmin` answers a signed-out caller 401, as
 `requireAuth` does, and a signed-in non-admin 403): `DELETE /api/users/{id}`,

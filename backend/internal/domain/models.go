@@ -26,10 +26,6 @@ const (
 	StatusArchived = "archived"
 )
 
-// FormatCube is the format of a deck built from a cube's pool — every deck the
-// app creates today.
-const FormatCube = "cube"
-
 // Decklist archetypes.
 const (
 	ArchetypeAggro    = "aggro"
@@ -118,7 +114,8 @@ type Decklist struct {
 	// (its cube was deleted). Derived from Tags on read, not stored: a deck is
 	// filed into a cube by tag. On create it names the cube to file it under.
 	CubeID *uuid.UUID `json:"cube_id,omitempty"`
-	// The game format the deck was built for, e.g. "cube".
+	// The game format the deck was built for, one of Formats (see formats.go). The
+	// list is checked on write only, so a value stored before it existed reads back.
 	Format *string `json:"format,omitempty"`
 	// Every collection the deck is filed under; a cube's tag is its deck_tag.
 	Tags          []string  `json:"tags"`
