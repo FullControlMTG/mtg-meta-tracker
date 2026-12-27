@@ -67,7 +67,7 @@ func (s *Server) profileView(r *http.Request, u *domain.User) (map[string]any, e
 		"user":         u.Public(),
 		"profile":      profile,
 		"pinned_decks": s.deckListItems(r, pinned),
-		"pinned_cubes": cubes,
+		"pinned_cubes": s.withCubeCovers(r, cubes),
 		"is_self":      caller.IsAuthenticated() && caller.UserID == u.ID,
 	}, nil
 }
@@ -332,5 +332,5 @@ func (s *Server) handleListUserCubes(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "could not list cubes")
 		return
 	}
-	writeJSON(w, http.StatusOK, cubes)
+	writeJSON(w, http.StatusOK, s.withCubeCovers(r, cubes))
 }

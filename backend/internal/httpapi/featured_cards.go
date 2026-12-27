@@ -18,6 +18,7 @@ const (
 	errFeaturedTooMany   = "at most 3 featured cards"
 	errFeaturedRepeated  = "featured cards must be unique"
 	errFeaturedNotInDeck = "featured cards must be main-board cards in this deck"
+	errFeaturedNotInPool = "featured cards must be in the cube's pool"
 )
 
 // FeaturedCard is one of a deck's picks as the edit form shows it: the name is the
@@ -124,10 +125,73 @@ func featuredCards(ids []uuid.UUID, cards []store.DecklistCardView) []FeaturedCa
 func (s *Server) deckCovers(r *http.Request, ids []uuid.UUID) map[uuid.UUID][]uuid.UUID {
 	covers, err := s.store.DeckCovers(r.Context(), ids)
 	if err != nil {
-		covers = make(map[uuid.UUID][]uuid.UUID, len(ids))
-		for _, id := range ids {
-			covers[id] = []uuid.UUID{}
-		}
+		return noCovers(ids)
 	}
 	return covers
+}
+
+// cubeCovers is deckCovers for cubes.
+func (s *Server) cubeCovers(r *http.Request, ids []uuid.UUID) map[uuid.UUID][]uuid.UUID {
+	covers, err := s.store.CubeCovers(r.Context(), ids)
+	if err != nil {
+		return noCovers(ids)
+	}
+	return covers
+}
+
+// noCovers gives every id an empty cover, so each serializes as [].
+func noCovers(ids []uuid.UUID) map[uuid.UUID][]uuid.UUID {
+	out := make(map[uuid.UUID][]uuid.UUID, len(ids))
+	for _, id := range ids {
+		out[id] = []uuid.UUID{}
+	}
+	return out
+}
+
+// withCubeCovers fills cover_card_ids on a UserCube listing, in one query.
+func (s *Server) withCubeCovers(r *http.Request, cubes []store.UserCube) []store.UserCube {
+	ids := make([]uuid.UUID, len(cubes))
+	for i := range cubes {
+		ids[i] = cubes[i].Cube.ID
+	}
+	covers := s.cubeCovers(r, ids)
+	for i := range cubes {
+		cubes[i].CoverCardIDs = covers[cubes[i].Cube.ID]
+	}
+	return cubes
+}
+
+// checkCubeFeatured is the shape a cube's picks must have before the pool is asked
+// about them: at most three, none repeated.
+func checkCubeFeatured(ids []uuid.UUID) error {
+	if len(ids) > maxFeaturedCards {
+		return apiError{http.StatusBadRequest, errFeaturedTooMany}
+	}
+	seen := map[uuid.UUID]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			return apiError{http.StatusBadRequest, errFeaturedRepeated}
+		}
+		seen[id] = true
+	}
+	return nil
+}
+
+// setCubeFeatured validates and stores a cube PATCH's featured_card_ids, returning
+// the stored picks (never nil, so they serialize as []).
+func (s *Server) setCubeFeatured(r *http.Request, cubeID uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {
+	if err := checkCubeFeatured(ids); err != nil {
+		return nil, err
+	}
+	if ids == nil {
+		ids = []uuid.UUID{}
+	}
+	ok, err := s.store.SetCubeFeaturedCards(r.Context(), cubeID, ids)
+	if err != nil {
+		return nil, apiError{http.StatusInternalServerError, "could not update cube"}
+	}
+	if !ok {
+		return nil, apiError{http.StatusBadRequest, errFeaturedNotInPool}
+	}
+	return ids, nil
 }

@@ -131,3 +131,121 @@ func TestDecklistFeaturedCardWrites(t *testing.T) {
 		t.Errorf("cleared picks %#v, want empty", got.FeaturedCardIDs)
 	}
 }
+
+// A cube's cover is its picks, else its first active non-basic pool card by
+// position (NULLs last, then name), else nothing. Picks are stored only when every
+// one is active in the pool, and a sync drops the ones that left it, in order.
+func TestCubeCovers(t *testing.T) {
+	st := testStore(t)
+	ctx := context.Background()
+	owner := mustUser(t, st, "owner", domain.RoleUser)
+	card := func(name, typeLine string) uuid.UUID {
+		t.Helper()
+		id := uuid.New()
+		if err := st.UpsertCard(ctx, &domain.Card{ScryfallID: id, Name: name, TypeLine: &typeLine, Raw: []byte(`{}`)}); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	island := card("Island", "Basic Land — Island")
+	bolt := card("Lightning Bolt", "Instant")
+	ring := card("Sol Ring", "Artifact")
+	zap := card("Zap", "Instant")
+	sync := func(c *domain.Cube, pool ...uuid.UUID) {
+		t.Helper()
+		p := make([]PoolCard, len(pool))
+		for i, id := range pool {
+			p[i] = PoolCard{CardID: id, Quantity: 1}
+		}
+		if _, err := st.SyncCubeCards(ctx, c.ID, p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cube := func(name string, pool ...uuid.UUID) *domain.Cube {
+		t.Helper()
+		c := &domain.Cube{Name: name, OwnerID: &owner.ID}
+		if err := st.CreateCube(ctx, c); err != nil {
+			t.Fatal(err)
+		}
+		sync(c, pool...)
+		return c
+	}
+	setPicks := func(c *domain.Cube, ids ...uuid.UUID) bool {
+		t.Helper()
+		ok, err := st.SetCubeFeaturedCards(ctx, c.ID, ids)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+
+	// Zap left the pool: it is inactive, so it can't stand in.
+	fallback := cube("Fallback", island, zap, ring, bolt)
+	sync(fallback, island, ring, bolt)
+	basics := cube("Basics only", island)
+	empty := cube("Empty")
+	featured := cube("Featured", zap, bolt, ring)
+	if !setPicks(featured, ring, zap) {
+		t.Fatal("picks from the pool refused")
+	}
+	unplaced := cube("Unplaced", zap, bolt, ring)
+	mustExec(t, st.pool, `UPDATE cube_cards SET position = NULL WHERE cube_id = $1 AND card_id <> $2`,
+		unplaced.ID, ring)
+	missing := uuid.New()
+
+	got, err := st.CubeCovers(ctx, []uuid.UUID{fallback.ID, basics.ID, empty.ID, featured.ID, unplaced.ID, missing})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[uuid.UUID][]uuid.UUID{
+		fallback.ID: {ring},
+		basics.ID:   {},
+		empty.ID:    {},
+		featured.ID: {ring, zap},
+		unplaced.ID: {ring},
+		missing:     {},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("CubeCovers = %v, want %v", got, want)
+	}
+	mustExec(t, st.pool, `UPDATE cube_cards SET position = NULL WHERE cube_id = $1`, unplaced.ID)
+	if got, err = st.CubeCovers(ctx, []uuid.UUID{unplaced.ID}); err != nil {
+		t.Fatal(err)
+	}
+	if want := []uuid.UUID{bolt}; !reflect.DeepEqual(got[unplaced.ID], want) {
+		t.Errorf("all unplaced: cover %v, want %v (first by name)", got[unplaced.ID], want)
+	}
+
+	picks := func(c *domain.Cube) []uuid.UUID {
+		t.Helper()
+		got, err := st.GetCube(ctx, c.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got.FeaturedCardIDs
+	}
+	// An inactive card, or one never in the pool, refuses the whole set.
+	if setPicks(fallback, ring, zap) || setPicks(fallback, uuid.New()) {
+		t.Error("picks outside the active pool stored")
+	}
+	if got := picks(fallback); len(got) != 0 {
+		t.Errorf("refused picks wrote %v", got)
+	}
+
+	// A sync that drops a pick keeps the others in order, without failing.
+	if !setPicks(featured, bolt, ring, zap) {
+		t.Fatal("picks refused")
+	}
+	sync(featured, zap, bolt)
+	if got, want := picks(featured), []uuid.UUID{bolt, zap}; !reflect.DeepEqual(got, want) {
+		t.Errorf("after sync: picks %v, want %v", got, want)
+	}
+	sync(featured)
+	if got := picks(featured); got == nil || len(got) != 0 {
+		t.Errorf("after emptying the pool: picks %#v, want []", got)
+	}
+	// Clearing stores [] rather than NULL.
+	if !setPicks(basics) || picks(basics) == nil {
+		t.Error("clearing picks failed or stored NULL")
+	}
+}

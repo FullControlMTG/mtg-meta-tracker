@@ -31,6 +31,24 @@ func (s *Store) DeckCovers(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]
 		FROM decklists d WHERE d.id = ANY($1::uuid[])`, ids)
 }
 
+// CubeCovers is DeckCovers for cubes: the cube's featured cards if any are set,
+// else the first active non-basic pool card in card_list order, else none. The
+// pool has no "unresolved" rows to skip: a name that didn't resolve never got one.
+func (s *Store) CubeCovers(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID][]uuid.UUID, error) {
+	// position is NULL for a row the backfill couldn't place (or one not re-synced
+	// since); those sort last, and the card name keeps the pick stable among them.
+	return s.covers(ctx, `
+		SELECT cu.id, CASE WHEN cardinality(cu.featured_card_ids) > 0 THEN cu.featured_card_ids
+			ELSE coalesce((
+				SELECT ARRAY[cc.card_id] FROM cube_cards cc
+				JOIN cards c ON c.scryfall_id = cc.card_id
+				WHERE cc.cube_id = cu.id AND cc.is_active
+				  AND `+coverFallbackCard+`
+				ORDER BY cc.position NULLS LAST, c.name
+				LIMIT 1), '{}') END
+		FROM cubes cu WHERE cu.id = ANY($1::uuid[])`, ids)
+}
+
 // covers runs a batched cover query ($1 the IDs) whose rows are (id, card ids), and
 // gives every requested ID an entry, so a missing row reads as no cover.
 func (s *Store) covers(ctx context.Context, sql string, ids []uuid.UUID) (map[uuid.UUID][]uuid.UUID, error) {

@@ -225,11 +225,13 @@ func (s *Store) PinnedDecklists(ctx context.Context, userID uuid.UUID) ([]domain
 }
 
 // UserCube is a cube in a user's listing: the cube, the user's role in it, and its
-// deck count.
+// deck count, and its tile's cover art.
 type UserCube struct {
 	Cube      domain.Cube `json:"cube"`
 	Role      string      `json:"role"` // "owner" or "member"
 	DeckCount int         `json:"deck_count"`
+	// CoverCardIDs is filled by the API layer from CubeCovers, one query per listing.
+	CoverCardIDs []uuid.UUID `json:"cover_card_ids"`
 }
 
 // userCubeCols selects a UserCube from cubes aliased c, for the profile user in $1.
