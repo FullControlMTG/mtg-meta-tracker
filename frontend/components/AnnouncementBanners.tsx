@@ -13,7 +13,11 @@ import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 // counts as. Nothing renders while it loads or when the list is empty, so the page looks
 // exactly as it did without banners. The caller keys it on the session, so signing in
 // or out refetches for the new audience.
-export function AnnouncementBanners({ locations }: { locations: AnnouncementLocation[] }) {
+export function AnnouncementBanners({
+  locations,
+}: {
+  locations: AnnouncementLocation[];
+}) {
   const [items, setItems] = useState<VisibleAnnouncement[]>([]);
   // Callers pass a fresh array literal each render; refetch only when the values move.
   const key = locations.join(",");

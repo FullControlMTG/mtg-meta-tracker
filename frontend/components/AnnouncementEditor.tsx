@@ -18,6 +18,7 @@ import {
   AUDIENCE_SHORTCUTS,
   announcementLength,
   inEnumOrder,
+  locationLabel,
   unreachableLocations,
 } from "@/lib/announcements";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
@@ -27,7 +28,12 @@ type Field = (typeof FIELDS)[number];
 const isField = (f: string): f is Field => (FIELDS as readonly string[]).includes(f);
 
 // Ticks or unticks one value of a multi-select, keeping the set in enum order.
-function toggled<T extends string>(all: readonly { value: T }[], set: T[], v: T, on: boolean) {
+function toggled<T extends string>(
+  all: readonly { value: T }[],
+  set: T[],
+  v: T,
+  on: boolean,
+) {
   return inEnumOrder(all, on ? [...set, v] : set.filter((x) => x !== v));
 }
 
@@ -51,7 +57,7 @@ export function AnnouncementEditor({
   const [markdown, setMarkdown] = useState(initial?.markdown ?? "");
   const [color, setColor] = useState(initial?.color ?? ANNOUNCEMENT_PRESETS[0].color);
   const [audiences, setAudiences] = useState<AnnouncementAudience[]>(
-    initial?.audiences ?? ["logged_out", "users", "admins"],
+    initial?.audiences ?? [...AUDIENCE_SHORTCUTS[0].audiences],
   );
   const [locations, setLocations] = useState<AnnouncementLocation[]>(
     initial?.locations ?? [],
@@ -64,10 +70,13 @@ export function AnnouncementEditor({
 
   const len = announcementLength(markdown);
   const tooLong = len > ANNOUNCEMENT_MAX_LEN;
+  const missingChoice = audiences.length === 0 || locations.length === 0;
+  const canSave = !busy && !tooLong && markdown.trim() !== "" && !missingChoice;
   // Warnings only: an unreachable location is useless but harmless, so it never blocks
-  // Save.
-  const unreachable = unreachableLocations(audiences, locations);
-  const neverShows = locations.length > 0 && unreachable.length === locations.length;
+  // Save. With no audience ticked the "Pick at least one" error already says enough.
+  const unreachable =
+    audiences.length > 0 ? unreachableLocations(audiences, locations) : [];
+  const neverShows = unreachable.length > 0 && unreachable.length === locations.length;
   const audiencePhrase = ANNOUNCEMENT_AUDIENCES.filter((a) => audiences.includes(a.value))
     .map((a) => a.phrase)
     .join(" or ");
@@ -169,7 +178,9 @@ export function AnnouncementEditor({
               type="checkbox"
               checked={audiences.includes(a.value)}
               onChange={(e) =>
-                setAudiences(toggled(ANNOUNCEMENT_AUDIENCES, audiences, a.value, e.target.checked))
+                setAudiences(
+                  toggled(ANNOUNCEMENT_AUDIENCES, audiences, a.value, e.target.checked),
+                )
               }
             />
             {a.label}
@@ -205,19 +216,17 @@ export function AnnouncementEditor({
         {errFor("locations")}
       </fieldset>
 
-      {audiences.length > 0 && neverShows ? (
+      {neverShows ? (
         <p className="announcement-warning is-strong" role="status">
           This banner will never show: {audiencePhrase} can&apos;t reach any of the chosen
           locations.
         </p>
       ) : (
-        audiences.length > 0 &&
         unreachable.length > 0 && (
           <ul className="announcement-warning" role="status">
             {unreachable.map((l) => (
               <li key={l}>
-                {ANNOUNCEMENT_LOCATIONS.find((x) => x.value === l)!.label} isn&apos;t shown
-                to {audiencePhrase}.
+                {locationLabel(l)} isn&apos;t shown to {audiencePhrase}.
               </li>
             ))}
           </ul>
@@ -250,13 +259,7 @@ export function AnnouncementEditor({
         <button type="button" className="ghost-button" onClick={onCancel}>
           Cancel
         </button>
-        <button className="button" disabled={
-            busy ||
-            tooLong ||
-            !markdown.trim() ||
-            audiences.length === 0 ||
-            locations.length === 0
-          }>
+        <button className="button" disabled={!canSave}>
           {busy ? "Saving…" : initial ? "Save" : "Create"}
         </button>
       </div>

@@ -88,7 +88,10 @@ export const ANNOUNCEMENT_LOCATIONS = [
 export const AUDIENCE_SHORTCUTS = [
   { label: "Everyone", audiences: ["logged_out", "users", "admins"] },
   { label: "Signed in", audiences: ["users", "admins"] },
-] as const satisfies readonly { label: string; audiences: readonly AnnouncementAudience[] }[];
+] as const satisfies readonly {
+  label: string;
+  audiences: readonly AnnouncementAudience[];
+}[];
 
 // Which groups can ever open a page of each type: login and the signed-out landing
 // are logged-out only, and everything behind a session is signed-in only.
@@ -110,7 +113,9 @@ export function unreachableLocations(
   audiences: readonly AnnouncementAudience[],
   locations: readonly AnnouncementLocation[],
 ): AnnouncementLocation[] {
-  return locations.filter((l) => !LOCATION_REACHABLE_BY[l].some((a) => audiences.includes(a)));
+  return locations.filter(
+    (l) => !LOCATION_REACHABLE_BY[l].some((a) => audiences.includes(a)),
+  );
 }
 
 // `picked` restricted to `all`'s values and put in `all`'s order: the server's
@@ -129,16 +134,21 @@ const sameSet = (a: readonly string[], b: readonly string[]) =>
 export function audiencesSummary(audiences: readonly AnnouncementAudience[]): string {
   const shortcut = AUDIENCE_SHORTCUTS.find((s) => sameSet(s.audiences, audiences));
   if (shortcut) return shortcut.label;
-  return inEnumOrder(ANNOUNCEMENT_AUDIENCES, audiences)
-    .map((v) => ANNOUNCEMENT_AUDIENCES.find((x) => x.value === v)!.label)
+  return ANNOUNCEMENT_AUDIENCES.filter((x) => audiences.includes(x.value))
+    .map((x) => x.label)
     .join(", ");
+}
+
+export function locationLabel(l: AnnouncementLocation): string {
+  return ANNOUNCEMENT_LOCATIONS.find((x) => x.value === l)?.label ?? l;
 }
 
 // "All locations" when every one is ticked, else the labels in enum order.
 export function locationsSummary(locations: readonly AnnouncementLocation[]): string {
-  if (sameSet(ANNOUNCEMENT_LOCATIONS.map((x) => x.value), locations)) return "All locations";
-  return inEnumOrder(ANNOUNCEMENT_LOCATIONS, locations)
-    .map((v) => ANNOUNCEMENT_LOCATIONS.find((x) => x.value === v)!.label)
+  const all = ANNOUNCEMENT_LOCATIONS.map((x) => x.value);
+  if (sameSet(all, locations)) return "All locations";
+  return ANNOUNCEMENT_LOCATIONS.filter((x) => locations.includes(x.value))
+    .map((x) => x.label)
     .join(", ");
 }
 
