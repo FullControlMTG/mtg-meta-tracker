@@ -543,7 +543,8 @@ and the picks after a sync finishes, and shows the featured-card 400 on the fiel
 - `/[username]/decks`, `/[username]/cubes` — everything of that user's the viewer can
   read. Decks show `CollectionChips` ("Standalone" when filed under no cube); cubes
   show `RoleBadge` and `PrivacyBadge`.
-- `/decks/[deckId]` — the deck page (card fan, combos, collections), with the
+- `/decks/[deckId]` — the deck page (card fan, combos, collections; the meta line
+  shows date, card count, format label and archetype), with the
   owner's privacy switch (`DeckPrivacyToggle`) and `ObjectEngagement` in the header:
   the view count and `StarButton` (counts only for the owner), plus one
   `recordDeckView` per page load for a signed-in non-owner. *(dynamic: fetched per
@@ -920,6 +921,8 @@ than one invented here, since the playgroup types Scryfall queries anyway.
 The extensibility is the `FIELDS` table, not boolean algebra: a filterable field is
 one entry, and it is then parseable, documentable (the panel's reference is
 generated from it) and linkable for free. There is no OR and no parentheses.
+`format:` (alias `f:`) matches both the stored value and its `lib/formats.ts`
+label, so `format:modern` and `format=limited` read the way the deck page shows them.
 
 Two consequences worth knowing:
 
