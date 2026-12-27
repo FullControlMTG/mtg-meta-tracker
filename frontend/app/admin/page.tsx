@@ -13,6 +13,11 @@ const sections = [
     title: "Add user",
     desc: "Create an account and hand over its first password.",
   },
+  {
+    href: "/admin/announcements",
+    title: "Announcements",
+    desc: "Banners shown on the dashboard: text, color, audience, order.",
+  },
 ];
 
 export default function AdminHome() {

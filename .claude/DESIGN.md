@@ -1011,4 +1011,11 @@ text is untrusted markup: it builds React elements, never `innerHTML`, and with 
 only: `localStorage` key `pws.announcement.dismissed.<id>` holds the dismissed
 `revision`, so an admin edit re-shows the banner (`lib/announcements.ts`).
 
+Admins manage banners at `/admin/announcements` (`AnnouncementAdminList`,
+`AnnouncementEditor`). Every preview there, in the list and in the editor, is the
+same `AnnouncementBanner` in `preview` mode, so it can't drift from what `/` shows.
+Reordering is native HTML5 drag and drop plus ↑/↓ buttons (drag and drop does
+nothing on touch or from a keyboard); the new order is applied optimistically and
+reverted if `PUT /admin/announcements/order` fails.
+
 External: Scryfall only.

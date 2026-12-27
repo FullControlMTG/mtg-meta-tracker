@@ -728,3 +728,25 @@ export async function listVisibleAnnouncements(): Promise<VisibleAnnouncement[]>
     return [];
   }
 }
+
+// --- admin announcements ---
+
+export interface AnnouncementCreate {
+  markdown: string;
+  color: string;
+  audience: AnnouncementAudience;
+  enabled?: boolean;
+}
+export type AnnouncementUpdate = Partial<AnnouncementCreate>;
+
+export const listAdminAnnouncements = () =>
+  apiGetNoStore<Announcement[]>("/admin/announcements");
+export const createAnnouncement = (body: AnnouncementCreate) =>
+  apiPost<Announcement>("/admin/announcements", body);
+export const updateAnnouncement = (id: string, patch: AnnouncementUpdate) =>
+  apiPatch<Announcement>(`/admin/announcements/${seg(id)}`, patch);
+// ids must name every announcement exactly once; the response is the new order.
+export const reorderAnnouncements = (ids: string[]) =>
+  apiPut<Announcement[]>("/admin/announcements/order", { ids });
+export const deleteAnnouncement = (id: string) =>
+  apiDelete<void>(`/admin/announcements/${seg(id)}`);
