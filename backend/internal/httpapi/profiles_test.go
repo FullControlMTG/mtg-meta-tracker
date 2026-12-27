@@ -83,7 +83,8 @@ func TestApplyProfileUpdateFieldErrors(t *testing.T) {
 		{"empty display name", profileUpdate{DisplayName: strp("  ")}, "display_name", "required"},
 		{"long display name", profileUpdate{DisplayName: strp(strings.Repeat("a", 61))}, "display_name", "too_long"},
 		{"long bio", profileUpdate{Bio: strp(strings.Repeat("a", 1001))}, "bio", "too_long"},
-		{"http avatar", profileUpdate{AvatarURL: strp("http://img.example/a.png")}, "avatar_url", "not_https"},
+		{"unknown avatar", profileUpdate{Avatar: strp("nope")}, "avatar", "unknown_avatar"},
+		{"untrimmed avatar", profileUpdate{Avatar: strp(" ral")}, "avatar", "unknown_avatar"},
 		{"long pronouns", profileUpdate{Pronouns: strp(strings.Repeat("a", 41))}, "pronouns", "too_long"},
 		{"long location", profileUpdate{Location: strp(strings.Repeat("a", 81))}, "location", "too_long"},
 	} {
@@ -96,18 +97,35 @@ func TestApplyProfileUpdateFieldErrors(t *testing.T) {
 }
 
 func TestApplyProfileUpdateWritesAndClears(t *testing.T) {
-	u := &domain.User{DisplayName: "old", Bio: strp("bio"), AvatarURL: strp("https://a/b.png")}
+	u := &domain.User{DisplayName: "old", Bio: strp("bio"), Avatar: strp("ral")}
 	p := &store.UserProfile{Pronouns: strp("they/them"), Location: strp("Somewhere")}
 	// Absent fields stay; "" clears; values are trimmed.
-	fe := applyProfileUpdate(u, p, profileUpdate{DisplayName: strp(" New "), AvatarURL: strp(""), Location: strp("")})
+	fe := applyProfileUpdate(u, p, profileUpdate{DisplayName: strp(" New "), Avatar: strp(""), Location: strp("")})
 	if fe != nil {
 		t.Fatal(fe)
 	}
-	if u.DisplayName != "New" || u.Bio == nil || *u.Bio != "bio" || u.AvatarURL != nil {
+	if u.DisplayName != "New" || u.Bio == nil || *u.Bio != "bio" || u.Avatar != nil {
 		t.Errorf("user: %+v", u)
 	}
 	if p.Pronouns == nil || *p.Pronouns != "they/them" || p.Location != nil {
 		t.Errorf("profile: %+v", p)
+	}
+}
+
+// A known key sets the avatar, and avatar_url is accepted and ignored.
+func TestApplyProfileUpdateAvatar(t *testing.T) {
+	u, p := &domain.User{DisplayName: "old"}, &store.UserProfile{}
+	if fe := applyProfileUpdate(u, p, profileUpdate{Avatar: strp("mana-c")}); fe != nil {
+		t.Fatal(fe)
+	}
+	if u.Avatar == nil || *u.Avatar != "mana-c" {
+		t.Errorf("avatar = %v, want mana-c", u.Avatar)
+	}
+	if fe := applyProfileUpdate(u, p, profileUpdate{AvatarURL: strp("https://x/y.png")}); fe != nil {
+		t.Fatal(fe)
+	}
+	if u.Avatar == nil || *u.Avatar != "mana-c" {
+		t.Errorf("avatar_url changed the avatar to %v", u.Avatar)
 	}
 }
 

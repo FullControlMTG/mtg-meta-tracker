@@ -207,7 +207,7 @@ func (s *Store) IsCubeOwner(ctx context.Context, cubeID, userID uuid.UUID) (bool
 // for the owner picker and the members admin panel.
 func (s *Store) ListCubeMembers(ctx context.Context, cubeID uuid.UUID) ([]domain.User, error) {
 	rows, err := s.pool.Query(ctx, `SELECT
-		u.id, u.username, u.email, u.display_name, u.bio, u.avatar_url, u.role, u.password_hash, u.created_at, u.updated_at
+		u.id, u.username, u.email, u.display_name, u.bio, u.avatar, u.role, u.password_hash, u.created_at, u.updated_at
 		FROM cube_members m JOIN users u ON u.id = m.user_id
 		WHERE m.cube_id=$1 ORDER BY m.joined_at`, cubeID)
 	if err != nil {

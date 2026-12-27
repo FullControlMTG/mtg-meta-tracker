@@ -114,7 +114,7 @@ colorless = 0.
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `users` | accounts; `username` is never one of `domain.ReservedUsernames` | `id, username, email, display_name, bio, avatar_url, role, password_hash (nullable)` |
+| `users` | accounts; `username` is never one of `domain.ReservedUsernames` | `id, username, email, display_name, bio, avatar (`0012`, preset key, NULL = default), role, password_hash (nullable)`; `avatar_url` is unused, cleared by `0012`, and dropped in a later migration |
 | `user_profiles` | profile fields not on `users` | `user_id (pk), pronouns (≤40), location (≤80), social_links jsonb array of {label, url}` |
 | `profile_pinned_decks` | a user's pinned decks, ordered | `user_id, decklist_id, position 0–14`, `UNIQUE (user_id, position)` deferred |
 | `profile_pinned_cubes` | a user's pinned cubes, ordered | `user_id, cube_id, position 0–2`, `UNIQUE (user_id, position)` deferred |
@@ -706,12 +706,23 @@ cube re-sync never revalidates decks.
 ### Profiles and pins
 
 A profile lives at `/<username>` and is public. `display_name`, `bio` and
-`avatar_url` stay on `users`; `pronouns`, `location` and `social_links` live in
+`avatar` stay on `users`; `pronouns`, `location` and `social_links` live in
 `user_profiles`. `PUT /me/profile` validates them (`httpapi/profiles.go`): a social
 link takes any label but its URL must be https, on `archidekt.com`, `moxfield.com`,
 `youtube.com`, `youtu.be`, `x.com`, `twitter.com`, `instagram.com` or `facebook.com`
 (or a `www.`/`m.` subdomain), at most six links. Failures are 422 `invalid_field`
 naming the field.
+
+Avatars are presets, not uploads or URLs. `avatar` holds one of
+`domain.AvatarKeys` (`domain/avatars.go`; `frontend/lib/avatars.ts` mirrors it), or
+NULL for the default avatar. `PUT /me/profile {"avatar": key}` sets it, `""` clears
+it, and any other value is 422 `invalid_field` `reason: "unknown_avatar"`. The
+allowlist is enforced in Go only, with no DB CHECK, so a restore never rejects a user
+row and a new avatar needs no migration. An unknown stored key renders as the
+default. User payloads carry `avatar` only when set. Migration `0012` cleared every
+custom `avatar_url`. `PUT /me/profile` still accepts and ignores an `avatar_url`
+field so a frontend from before the change gets no 400 mid-deploy. Admins can't set
+avatars: `PATCH /users/{id}` has no avatar field.
 
 `PUT /me/pins` replaces the caller's pins in order: up to 15 of their own public
 decks and 3 public cubes they're a member of (I2), else 422 `pin_limit` or
