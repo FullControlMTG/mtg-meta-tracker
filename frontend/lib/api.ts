@@ -713,7 +713,10 @@ export interface Announcement {
 }
 
 // What the public endpoint exposes: just enough to render and to key a dismissal.
-export type VisibleAnnouncement = Pick<Announcement, "id" | "markdown" | "color" | "revision">;
+export type VisibleAnnouncement = Pick<
+  Announcement,
+  "id" | "markdown" | "color" | "revision"
+>;
 
 // Resolves to [] on any failure, never throws: banners are decoration, and the root
 // page has to render unchanged when the endpoint is down or not deployed yet.

@@ -32,7 +32,11 @@ const COMPONENTS: Components = {
   h6: BannerHeading,
 };
 
-export function AnnouncementBanner({ announcement, onDismiss, preview }: AnnouncementBannerProps) {
+export function AnnouncementBanner({
+  announcement,
+  onDismiss,
+  preview,
+}: AnnouncementBannerProps) {
   const [hidden, setHidden] = useState(false);
   if (hidden) return null;
 
@@ -47,7 +51,10 @@ export function AnnouncementBanner({ announcement, onDismiss, preview }: Announc
     <div
       className="announcement-banner"
       role="status"
-      style={{ background: announcement.color, color: announcementTextColor(announcement.color) }}
+      style={{
+        background: announcement.color,
+        color: announcementTextColor(announcement.color),
+      }}
     >
       <div className="announcement-banner-body">
         <Markdown skipHtml disallowedElements={DISALLOWED} components={COMPONENTS}>

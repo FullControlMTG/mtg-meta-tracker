@@ -368,7 +368,8 @@ h3 {
 
 /* Admin-authored announcement banners, first thing under the nav on `/`. Kept small:
    a one-line banner is one line tall, so every block margin inside is zeroed and
-   headings render as bold body text (AnnouncementBanner). Background and text colour are inline, per banner. */
+   headings render as bold body text (AnnouncementBanner). Background and text colour
+   are inline, per banner. */
 .announcement-banners {
   display: flex;
   flex-direction: column;
@@ -1696,6 +1697,11 @@ table.table-dense td.cell-fill {
   .mark-read {
     justify-content: center;
     padding-inline: 0;
+  }
+  /* The 2rem ✕ would make a one-line banner taller; the negative margin hands the
+     extra height to the banner's own padding instead, so the row stays put. */
+  .announcement-banner-close {
+    margin-block: -0.35rem;
   }
   label:has(> input[type="checkbox"]) {
     min-height: 2rem;
