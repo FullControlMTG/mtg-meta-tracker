@@ -502,7 +502,11 @@ for the deck form's and cube manage page's featured cards. The deck form offers 
 textarea's main-board names as typed (`lib/decklistNames.ts` mirrors
 `decklist/parse.go`'s section and quantity rules), drops picks a list edit removes,
 sends `featured_card_names` on edit only when the picks changed, and shows the
-server's featured-card 400 on the field.
+server's featured-card 400 on the field. The cube manage page's settings form offers
+the active pool (`GET /cubes/{id}/cards`), not the textarea, since an edited list only
+reaches the pool on its sync. It pre-fills from `cube.featured_card_ids`, sends
+`featured_card_ids` in the same `PATCH` only when the picks changed, reloads the pool
+and the picks after a sync finishes, and shows the featured-card 400 on the field.
 
 - `/` — signed-in **dashboard**: a link to the caller's profile, their latest 10 decks
   and latest 5 cubes by last update, and the pending-invite banner. An empty list
