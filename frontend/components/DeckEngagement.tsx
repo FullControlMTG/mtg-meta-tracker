@@ -30,7 +30,12 @@ export function DeckEngagement({
   }
   return (
     <span className="engagement-stats">
-      <span className="engagement-stat" role="img" aria-label={views(engagement.view_count)}>
+      <span
+        className="engagement-stat"
+        role="img"
+        title={views(engagement.view_count)}
+        aria-label={views(engagement.view_count)}
+      >
         <EyeIcon />
         {engagement.view_count}
       </span>
