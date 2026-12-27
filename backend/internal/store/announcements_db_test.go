@@ -11,9 +11,17 @@ import (
 	"github.com/google/uuid"
 )
 
-func mustAnnouncement(t *testing.T, st *Store, markdown, audience string, enabled bool) Announcement {
+var (
+	allGroups  = []string{"logged_out", "users", "admins"}
+	rootViews  = []string{"home", "dashboard"}
+	signedIn   = []string{"users", "admins"}
+	adminsOnly = []string{"admins"}
+	usersOnly  = []string{"users"}
+)
+
+func mustAnnouncement(t *testing.T, st *Store, markdown string, audiences, locations []string, enabled bool) Announcement {
 	t.Helper()
-	a, err := st.CreateAnnouncement(context.Background(), markdown, "#2e7d32", audience, enabled)
+	a, err := st.CreateAnnouncement(context.Background(), markdown, "#2e7d32", audiences, locations, enabled)
 	if err != nil {
 		t.Fatalf("create announcement %q: %v", markdown, err)
 	}
@@ -37,7 +45,7 @@ func positions(t *testing.T, st *Store) []string {
 func TestCreateAnnouncementAppends(t *testing.T) {
 	st := testStore(t)
 	for i, md := range []string{"a", "b", "c"} {
-		a := mustAnnouncement(t, st, md, "everyone", false)
+		a := mustAnnouncement(t, st, md, allGroups, rootViews, false)
 		if a.Position != i || a.Revision != 1 || a.Enabled {
 			t.Fatalf("%s: position=%d revision=%d enabled=%v, want %d, 1, false",
 				md, a.Position, a.Revision, a.Enabled, i)
@@ -51,9 +59,10 @@ func TestCreateAnnouncementAppends(t *testing.T) {
 func TestUpdateAnnouncementRevisionRule(t *testing.T) {
 	st := testStore(t)
 	ctx := context.Background()
-	a := mustAnnouncement(t, st, "hello", "everyone", false)
+	a := mustAnnouncement(t, st, "hello", allGroups, rootViews, false)
 
 	str := func(s string) *string { return &s }
+	strs := func(s ...string) *[]string { return &s }
 	on := true
 	steps := []struct {
 		name  string
@@ -65,8 +74,11 @@ func TestUpdateAnnouncementRevisionRule(t *testing.T) {
 		{"same markdown", AnnouncementPatch{Markdown: str("hello")}, 1},
 		{"markdown", AnnouncementPatch{Markdown: str("hello, world")}, 2},
 		{"color", AnnouncementPatch{Color: str("#c62828")}, 3},
-		{"audience", AnnouncementPatch{Audience: str("admins")}, 4},
-		{"audience and enabled", AnnouncementPatch{Audience: str("users"), Enabled: new(bool)}, 5},
+		{"same audiences", AnnouncementPatch{Audiences: strs(allGroups...)}, 3},
+		{"audiences", AnnouncementPatch{Audiences: strs("admins")}, 4},
+		{"audiences and enabled", AnnouncementPatch{Audiences: strs("users"), Enabled: new(bool)}, 5},
+		{"same locations", AnnouncementPatch{Locations: strs(rootViews...)}, 5},
+		{"locations", AnnouncementPatch{Locations: strs("cube_pages", "deck_pages")}, 6},
 	}
 	for _, s := range steps {
 		got, err := st.UpdateAnnouncement(ctx, a.ID, s.patch)
@@ -81,8 +93,8 @@ func TestUpdateAnnouncementRevisionRule(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.Markdown != "hello, world" || got.Color != "#c62828" || got.Audience != "users" ||
-		got.Enabled || got.Position != 0 {
+	if got.Markdown != "hello, world" || got.Color != "#c62828" || !reflect.DeepEqual(got.Audiences, usersOnly) ||
+		!reflect.DeepEqual(got.Locations, []string{"cube_pages", "deck_pages"}) || got.Enabled || got.Position != 0 {
 		t.Fatalf("after patches = %+v", got)
 	}
 	if !got.UpdatedAt.After(a.UpdatedAt) {
@@ -100,9 +112,9 @@ func TestUpdateAnnouncementRevisionRule(t *testing.T) {
 func TestReorderAnnouncements(t *testing.T) {
 	st := testStore(t)
 	ctx := context.Background()
-	a := mustAnnouncement(t, st, "a", "everyone", false)
-	b := mustAnnouncement(t, st, "b", "everyone", false)
-	c := mustAnnouncement(t, st, "c", "everyone", false)
+	a := mustAnnouncement(t, st, "a", allGroups, rootViews, false)
+	b := mustAnnouncement(t, st, "b", allGroups, rootViews, false)
+	c := mustAnnouncement(t, st, "c", allGroups, rootViews, false)
 
 	got, err := st.ReorderAnnouncements(ctx, []uuid.UUID{c.ID, a.ID, b.ID})
 	if err != nil {
@@ -148,10 +160,10 @@ func TestReorderNoAnnouncements(t *testing.T) {
 func TestDeleteAnnouncementRedensifies(t *testing.T) {
 	st := testStore(t)
 	ctx := context.Background()
-	mustAnnouncement(t, st, "a", "everyone", false)
-	b := mustAnnouncement(t, st, "b", "everyone", false)
-	mustAnnouncement(t, st, "c", "everyone", false)
-	mustAnnouncement(t, st, "d", "everyone", false)
+	mustAnnouncement(t, st, "a", allGroups, rootViews, false)
+	b := mustAnnouncement(t, st, "b", allGroups, rootViews, false)
+	mustAnnouncement(t, st, "c", allGroups, rootViews, false)
+	mustAnnouncement(t, st, "d", allGroups, rootViews, false)
 
 	if err := st.DeleteAnnouncement(ctx, b.ID); err != nil {
 		t.Fatal(err)
@@ -160,7 +172,7 @@ func TestDeleteAnnouncementRedensifies(t *testing.T) {
 		t.Fatalf("order = %v, want %v", got, want)
 	}
 	// The next create still appends after the renumbered rows.
-	mustAnnouncement(t, st, "e", "everyone", false)
+	mustAnnouncement(t, st, "e", allGroups, rootViews, false)
 	if got, want := positions(t, st), []string{"a@0", "c@1", "d@2", "e@3"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("order = %v, want %v", got, want)
 	}
@@ -172,23 +184,31 @@ func TestDeleteAnnouncementRedensifies(t *testing.T) {
 func TestListVisibleAnnouncements(t *testing.T) {
 	st := testStore(t)
 	ctx := context.Background()
-	mustAnnouncement(t, st, "everyone", "everyone", true)
-	mustAnnouncement(t, st, "everyone-off", "everyone", false)
-	mustAnnouncement(t, st, "signed-in", "signed_in", true)
-	mustAnnouncement(t, st, "admins", "admins", true)
-	mustAnnouncement(t, st, "users", "users", true)
-	mustAnnouncement(t, st, "users-off", "users", false)
+	mustAnnouncement(t, st, "everyone", allGroups, rootViews, true)
+	mustAnnouncement(t, st, "everyone-off", allGroups, rootViews, false)
+	mustAnnouncement(t, st, "signed-in", signedIn, rootViews, true)
+	mustAnnouncement(t, st, "admins", adminsOnly, rootViews, true)
+	mustAnnouncement(t, st, "users", usersOnly, rootViews, true)
+	mustAnnouncement(t, st, "users-off", usersOnly, rootViews, false)
+	mustAnnouncement(t, st, "cube-and-deck", allGroups, []string{"deck_pages", "cube_pages"}, true)
+	mustAnnouncement(t, st, "login", allGroups, []string{"login"}, true)
 
 	for name, tc := range map[string]struct {
-		audiences []string
+		group     string
+		locations []string
 		want      []string
 	}{
-		"signed out": {[]string{"everyone"}, []string{"everyone"}},
-		"user":       {[]string{"everyone", "signed_in", "users"}, []string{"everyone", "signed-in", "users"}},
-		"admin":      {[]string{"everyone", "signed_in", "admins"}, []string{"everyone", "signed-in", "admins"}},
-		"none":       {[]string{}, []string{}},
+		"signed out": {"logged_out", rootViews, []string{"everyone"}},
+		"user":       {"users", rootViews, []string{"everyone", "signed-in", "users"}},
+		"admin":      {"admins", rootViews, []string{"everyone", "signed-in", "admins"}},
+		"one view":   {"users", []string{"dashboard"}, []string{"everyone", "signed-in", "users"}},
+		// A banner on both locations a page asks for comes back once.
+		"cube deck page": {"users", []string{"cube_pages", "deck_pages"}, []string{"cube-and-deck"}},
+		"login":          {"logged_out", []string{"login"}, []string{"login"}},
+		"no match":       {"admins", []string{"settings"}, []string{}},
+		"no locations":   {"admins", []string{}, []string{}},
 	} {
-		got, err := st.ListVisibleAnnouncements(ctx, tc.audiences)
+		got, err := st.ListVisibleAnnouncements(ctx, tc.group, tc.locations)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
@@ -208,16 +228,22 @@ func TestAnnouncementConstraints(t *testing.T) {
 	long := strings.Repeat("x", 2001)
 	// btrim strips only spaces, so the CHECK alone lets a newline-only body through;
 	// the handler's trim is what rejects that.
-	for name, tc := range map[string]struct{ markdown, color, audience string }{
-		"audience":       {"hi", "#2e7d32", "nobody"},
-		"upper-case":     {"hi", "#2E7D32", "everyone"},
-		"no hash":        {"hi", "2e7d32", "everyone"},
-		"short color":    {"hi", "#2e7", "everyone"},
-		"named color":    {"hi", "red", "everyone"},
-		"blank markdown": {"    ", "#2e7d32", "everyone"},
-		"long markdown":  {long, "#2e7d32", "everyone"},
+	for name, tc := range map[string]struct {
+		markdown, color      string
+		audiences, locations []string
+	}{
+		"unknown audience": {"hi", "#2e7d32", []string{"everyone"}, rootViews},
+		"no audiences":     {"hi", "#2e7d32", []string{}, rootViews},
+		"unknown location": {"hi", "#2e7d32", allGroups, []string{"admin"}},
+		"no locations":     {"hi", "#2e7d32", allGroups, []string{}},
+		"upper-case":       {"hi", "#2E7D32", allGroups, rootViews},
+		"no hash":          {"hi", "2e7d32", allGroups, rootViews},
+		"short color":      {"hi", "#2e7", allGroups, rootViews},
+		"named color":      {"hi", "red", allGroups, rootViews},
+		"blank markdown":   {"    ", "#2e7d32", allGroups, rootViews},
+		"long markdown":    {long, "#2e7d32", allGroups, rootViews},
 	} {
-		if _, err := st.CreateAnnouncement(ctx, tc.markdown, tc.color, tc.audience, false); err == nil {
+		if _, err := st.CreateAnnouncement(ctx, tc.markdown, tc.color, tc.audiences, tc.locations, false); err == nil {
 			t.Errorf("%s: insert succeeded, want a CHECK violation", name)
 		}
 	}
@@ -225,10 +251,14 @@ func TestAnnouncementConstraints(t *testing.T) {
 		t.Fatalf("rejected inserts left rows: %v", p)
 	}
 
-	mustAnnouncement(t, st, strings.Repeat("x", 2000), "everyone", false)
-	a := mustAnnouncement(t, st, "ok", "everyone", false)
+	mustAnnouncement(t, st, strings.Repeat("x", 2000), allGroups, rootViews, false)
+	a := mustAnnouncement(t, st, "ok", allGroups, rootViews, false)
 	bad := "#FFFFFF"
 	if _, err := st.UpdateAnnouncement(ctx, a.ID, AnnouncementPatch{Color: &bad}); err == nil {
 		t.Error("update to an upper-case color succeeded, want a CHECK violation")
+	}
+	empty := []string{}
+	if _, err := st.UpdateAnnouncement(ctx, a.ID, AnnouncementPatch{Locations: &empty}); err == nil {
+		t.Error("update to no locations succeeded, want a CHECK violation")
 	}
 }

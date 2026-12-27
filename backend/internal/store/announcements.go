@@ -9,7 +9,8 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// Announcements are the admin-managed banners on / (PWS-184). The store keeps
+// Announcements are the admin-managed banners (PWS-184), each targeted at some
+// viewer groups (audiences) on some pages (locations). The store keeps
 // position dense (0..n-1) on every write and applies the revision rule; input
 // validation is the handler's, and the table's CHECKs are the backstop.
 
@@ -22,7 +23,8 @@ type Announcement struct {
 	ID        uuid.UUID `json:"id"`
 	Markdown  string    `json:"markdown"`
 	Color     string    `json:"color"`
-	Audience  string    `json:"audience"`
+	Audiences []string  `json:"audiences"`
+	Locations []string  `json:"locations"`
 	Enabled   bool      `json:"enabled"`
 	Position  int       `json:"position"`
 	Revision  int       `json:"revision"`
@@ -32,17 +34,19 @@ type Announcement struct {
 
 // AnnouncementPatch is a partial update; a nil field is left as it is.
 type AnnouncementPatch struct {
-	Markdown *string
-	Color    *string
-	Audience *string
-	Enabled  *bool
+	Markdown  *string
+	Color     *string
+	Audiences *[]string
+	Locations *[]string
+	Enabled   *bool
 }
 
 func (p AnnouncementPatch) empty() bool {
-	return p.Markdown == nil && p.Color == nil && p.Audience == nil && p.Enabled == nil
+	return p.Markdown == nil && p.Color == nil && p.Audiences == nil && p.Locations == nil &&
+		p.Enabled == nil
 }
 
-const announcementCols = `id, markdown, color, audience, enabled, position, revision, created_at, updated_at`
+const announcementCols = `id, markdown, color, audiences, locations, enabled, position, revision, created_at, updated_at`
 
 // lockAnnouncements serializes the writes that compute or rewrite positions, so two
 // concurrent creates can't both take max+1 and a reorder can't miss a row inserted
@@ -51,7 +55,7 @@ const lockAnnouncements = `LOCK TABLE announcements IN SHARE ROW EXCLUSIVE MODE`
 
 func scanAnnouncement(row pgx.Row) (Announcement, error) {
 	var a Announcement
-	err := row.Scan(&a.ID, &a.Markdown, &a.Color, &a.Audience, &a.Enabled,
+	err := row.Scan(&a.ID, &a.Markdown, &a.Color, &a.Audiences, &a.Locations, &a.Enabled,
 		&a.Position, &a.Revision, &a.CreatedAt, &a.UpdatedAt)
 	return a, normErr(err)
 }
@@ -84,16 +88,18 @@ func (s *Store) ListAnnouncements(ctx context.Context) ([]Announcement, error) {
 	return queryAnnouncements(ctx, s.pool, listAnnouncementsSQL)
 }
 
-// ListVisibleAnnouncements returns the enabled announcements whose audience is one
-// of audiences, in display order. Which audiences a caller belongs to is the
-// handler's call.
-func (s *Store) ListVisibleAnnouncements(ctx context.Context, audiences []string) ([]Announcement, error) {
+// ListVisibleAnnouncements returns the enabled announcements meant for group on any
+// of locations, in display order, each once however many of locations it matches.
+// Which group a caller is in, and which locations a page is, are the handler's call.
+func (s *Store) ListVisibleAnnouncements(ctx context.Context, group string, locations []string) ([]Announcement, error) {
 	return queryAnnouncements(ctx, s.pool, `SELECT `+announcementCols+` FROM announcements
-		WHERE enabled AND audience = ANY($1) ORDER BY position, id`, audiences)
+		WHERE enabled AND $1 = ANY(audiences) AND locations && $2::text[]
+		ORDER BY position, id`, group, locations)
 }
 
 // CreateAnnouncement appends a new announcement at the end of the order.
-func (s *Store) CreateAnnouncement(ctx context.Context, markdown, color, audience string, enabled bool) (Announcement, error) {
+func (s *Store) CreateAnnouncement(ctx context.Context, markdown, color string,
+	audiences, locations []string, enabled bool) (Announcement, error) {
 	var a Announcement
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, lockAnnouncements); err != nil {
@@ -101,17 +107,18 @@ func (s *Store) CreateAnnouncement(ctx context.Context, markdown, color, audienc
 		}
 		var err error
 		a, err = scanAnnouncement(tx.QueryRow(ctx, `
-			INSERT INTO announcements (markdown, color, audience, enabled, position)
-			VALUES ($1, $2, $3, $4, (SELECT coalesce(max(position), -1) + 1 FROM announcements))
-			RETURNING `+announcementCols, markdown, color, audience, enabled))
+			INSERT INTO announcements (markdown, color, audiences, locations, enabled, position)
+			VALUES ($1, $2, $3, $4, $5, (SELECT coalesce(max(position), -1) + 1 FROM announcements))
+			RETURNING `+announcementCols, markdown, color, audiences, locations, enabled))
 		return err
 	})
 	return a, err
 }
 
-// UpdateAnnouncement applies patch. An edit that changes markdown, color or audience
-// bumps revision, which re-shows the banner to everyone who dismissed it; setting a
-// field to its current value, or toggling enabled, does not. An empty patch writes
+// UpdateAnnouncement applies patch. An edit that changes markdown, color, audiences
+// or locations bumps revision, which re-shows the banner to everyone who dismissed it; setting a
+// field to its current value, or toggling enabled, does not. The arrays compare
+// exactly, so the caller must normalize them as the handler does. An empty patch writes
 // nothing and returns the row. An unknown id is ErrNotFound.
 func (s *Store) UpdateAnnouncement(ctx context.Context, id uuid.UUID, patch AnnouncementPatch) (Announcement, error) {
 	if patch.empty() {
@@ -122,15 +129,27 @@ func (s *Store) UpdateAnnouncement(ctx context.Context, id uuid.UUID, patch Anno
 		UPDATE announcements SET
 			markdown = coalesce($2, markdown),
 			color    = coalesce($3, color),
-			audience = coalesce($4, audience),
-			enabled  = coalesce($5, enabled),
+			audiences = coalesce($4::text[], audiences),
+			locations = coalesce($5::text[], locations),
+			enabled  = coalesce($6, enabled),
 			revision = revision + CASE
-				WHEN (coalesce($2, markdown), coalesce($3, color), coalesce($4, audience))
-				     IS DISTINCT FROM (markdown, color, audience) THEN 1 ELSE 0 END,
+				WHEN (coalesce($2, markdown), coalesce($3, color),
+				      coalesce($4::text[], audiences), coalesce($5::text[], locations))
+				     IS DISTINCT FROM (markdown, color, audiences, locations) THEN 1 ELSE 0 END,
 			updated_at = now()
 		WHERE id = $1
 		RETURNING `+announcementCols,
-		id, patch.Markdown, patch.Color, patch.Audience, patch.Enabled))
+		id, patch.Markdown, patch.Color, textArray(patch.Audiences), textArray(patch.Locations),
+		patch.Enabled))
+}
+
+// textArray is p as a query argument: NULL when not sent, so coalesce keeps the
+// column, and the slice itself otherwise.
+func textArray(p *[]string) any {
+	if p == nil {
+		return nil
+	}
+	return *p
 }
 
 // ReorderAnnouncements sets the display order to ids, which must name every
