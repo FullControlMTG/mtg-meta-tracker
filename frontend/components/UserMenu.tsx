@@ -9,7 +9,14 @@ import { useSignOut } from "@/components/SignOutButton";
 // The account control in the top-right: a single name button that opens a dropdown.
 // Everything about the signed-in user hangs off it, Admin included — the nav bar
 // itself carries only the site icon.
-export function UserMenu({ me }: { me: PublicUser }) {
+export function UserMenu({
+  me,
+  onOpenChange,
+}: {
+  me: PublicUser;
+  // Lets the nav stay pinned on a phone while the dropdown hangs off it.
+  onOpenChange?: (open: boolean) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [unread, setUnread] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
@@ -31,6 +38,8 @@ export function UserMenu({ me }: { me: PublicUser }) {
       document.removeEventListener("keydown", onKey);
     };
   }, [open]);
+
+  useEffect(() => onOpenChange?.(open), [open, onOpenChange]);
 
   // Navigating closes it — the same link that moved the page shouldn't leave the menu
   // hanging open over the new one.

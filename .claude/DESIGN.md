@@ -419,6 +419,15 @@ user dropdown (`UserMenu`): Create deck, Create collection, then Profile, My dec
 My cubes, Inbox (with an unread badge from `/me/inbox/unread`), Settings, Admin
 (admins only), Sign out.
 
+The bar is `--nav-h` (44px) tall. On `/explore`, and on `/` once the session reads
+signed out, `Nav` adds `nav--overlay`: a translucent, blurred tint of `--page` with no
+border, pulled out of the flow by a negative margin so the page starts under it. A
+page there leaves `--nav-h` clear wherever its own content would be covered (the
+announcement stack does it in CSS). At ≤640px the bar is `position: sticky` and
+`useScrollHidden` (`lib/useScrollHidden.ts`) slides it away on scroll down past the
+first `--nav-h` and back on scroll up. It stays put while the account menu is open, and
+under `prefers-reduced-motion` it shows and hides with no transition.
+
 - `/` — signed-in **dashboard**: a link to the caller's profile, their latest 10 decks
   and latest 5 cubes by last update, and the pending-invite banner. An empty list
   shows muted text with a link to create one (`/decks/new`, `/collections/new`).

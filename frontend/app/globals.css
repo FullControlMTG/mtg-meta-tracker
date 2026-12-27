@@ -28,6 +28,12 @@
      sit on does not change with the scheme, so neither do they. */
   --on-marquee: #f4f4f2;
   --on-marquee-secondary: rgba(244, 244, 242, 0.74);
+  /* The global bar's height (Nav.tsx keeps NAV_H in step). A page under the overlay
+     bar leaves this much clear at the top wherever its own content would be covered. */
+  --nav-h: 44px;
+  /* In light mode the bar is the page colour, so it reads as part of the page rather
+     than a brighter strip across it; the border is what separates the two. */
+  --nav-bg: var(--page);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -45,6 +51,9 @@
     /* Well clear of black's #150b00 — on the dark surface the two were the same
        shade of nearly-nothing, which is the whole reason this variable exists. */
     --pip-off: #5c5b54;
+    /* The dark bar keeps its raised surface: a step up from near-black already reads
+       as chrome, not as glare. */
+    --nav-bg: var(--surface);
   }
 }
 
@@ -106,13 +115,33 @@ h3 {
   /* One above the announcement banners (2), which sit right under it: the account
      dropdown hangs below the bar and has to paint over them. */
   z-index: 3;
+  /* border-box, so the border is inside the 44px rather than on top of it. */
+  height: var(--nav-h);
   border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--nav-bg);
+}
+/* Over the landing's marquee and on /explore: a frosted tint of the page rather than a
+   solid bar, with no border to draw a line across the art. The negative margin takes
+   it out of the flow without taking it out of position, so it still scrolls (or, on a
+   phone, sticks) like the normal bar while the page starts underneath it. */
+.nav--overlay {
+  margin-bottom: calc(-1 * var(--nav-h));
+  border-bottom-color: transparent;
+  background: color-mix(in srgb, var(--page) 72%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+/* The page now starts under the overlay bar, so the banner stack that follows it steps
+   down by the bar's height instead of hiding behind it. A general sibling, not `+`:
+   Next puts its own scripts and route announcer between the two. */
+.nav--overlay ~ .announcement-banners {
+  margin-top: var(--nav-h);
 }
 .nav-row {
   max-width: 1040px;
+  height: 100%;
   margin: 0 auto;
-  padding: 0.75rem 1.5rem;
+  padding: 0 1.5rem;
   display: flex;
   align-items: center;
   gap: 1.25rem;
@@ -133,8 +162,8 @@ h3 {
   text-decoration: none;
 }
 .nav-logo {
-  height: 28px;
-  width: 28px;
+  height: 24px;
+  width: 24px;
   display: block;
   border-radius: 6px;
 }
@@ -1178,6 +1207,13 @@ label {
   background: rgba(10, 10, 12, 0.55);
   backdrop-filter: blur(10px);
 }
+/* See the marquee's light-mode block: on a dark marquee base a lighter blur is
+   enough to separate the slab, and the heavy one smeared the art behind it. */
+@media (prefers-color-scheme: light) {
+  .landing-feature-inner {
+    backdrop-filter: blur(6px);
+  }
+}
 .landing-feature-icon {
   font-size: clamp(2.8rem, 6vw, 4rem);
   line-height: 1;
@@ -1304,6 +1340,27 @@ label {
   inset: 0;
   background:
     radial-gradient(ellipse at center, rgba(0, 0, 0, 0.4) 0%, rgba(0, 0, 0, 0.6) 70%, rgba(0, 0, 0, 0.75) 100%);
+}
+/* Light mode. The marquee used to fade its half-opaque art into the near-white page,
+   so the vignette darkened a white haze: a muddy grey that read darker and blurrier
+   than the same art over dark mode's near-black. A literal dark base — like
+   --on-marquee, the marquee surface doesn't follow the scheme — puts the art on the
+   same ground in both schemes, and the vignette eases off a step so the light page
+   around it doesn't make the middle look like a hole. Still dark enough for
+   --on-marquee. The login card's frosted --surface magnified the blur over dark art;
+   it gets more opaque and blurs less. */
+@media (prefers-color-scheme: light) {
+  .marquee {
+    background: #0d0d0d;
+  }
+  .marquee-overlay {
+    background:
+      radial-gradient(ellipse at center, rgba(0, 0, 0, 0.3) 0%, rgba(0, 0, 0, 0.5) 70%, rgba(0, 0, 0, 0.65) 100%);
+  }
+  .login-card {
+    backdrop-filter: blur(3px);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
+  }
 }
 @keyframes marquee-drift-up {
   from { transform: translateY(0); }
@@ -1710,8 +1767,24 @@ ul.announcement-warning {
   .announcement-banner-inner {
     padding-inline: 1rem;
   }
+  /* On a phone the bar sticks to the top, slides away while scrolling down and comes
+     back on any scroll up (Nav.tsx sets .nav--hidden; past the first --nav-h only, and
+     never while the account menu is open). */
+  .nav {
+    position: sticky;
+    top: 0;
+    transition: transform 0.2s ease;
+  }
+  .nav--hidden {
+    transform: translateY(-100%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav {
+      transition: none;
+    }
+  }
   .nav-row {
-    padding: 0.75rem 1rem;
+    padding: 0 1rem;
     gap: 0.85rem;
     font-size: 0.92rem;
   }
