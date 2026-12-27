@@ -46,6 +46,8 @@ func (s *Server) decklistView(r *http.Request, d *domain.Decklist) map[string]an
 		"cards":         cards,
 		"combos":        combos,
 		"collections":   s.deckCollections(r, []uuid.UUID{d.ID})[d.ID],
+		// The picks by name, so the edit form can show them without a card lookup.
+		"featured_cards": featuredCards(d.FeaturedCardIDs, cards),
 	}
 	if u, err := s.store.GetUserByID(r.Context(), d.UserID); err == nil {
 		view["user"] = u.Public()
@@ -232,6 +234,8 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		Wins        int     `json:"wins"`
 		Losses      int     `json:"losses"`
 		EventName   *string `json:"event_name"`
+		// Up to three main-board cards for the deck's tile art, in pick order.
+		FeaturedCardNames []string `json:"featured_card_names"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body")
@@ -313,19 +317,25 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		writeFilingErr(w, err)
 		return
 	}
+	featured, err := s.featuredIDs(r.Context(), req.FeaturedCardNames, resolved.Cards)
+	if err != nil {
+		writeAPIErr(w, err)
+		return
+	}
 
 	d := &domain.Decklist{
-		Tags:          withCubeTags(nil, cubes),
-		Format:        &format,
-		UserID:        ownerID,
-		Name:          req.Name,
-		ColorIdentity: resolved.ColorIdentity,
-		SplashColors:  resolved.SplashColors,
-		DecklistRaw:   req.DecklistRaw,
-		CardCount:     countMain(resolved.Cards),
-		Status:        status,
-		IsPublic:      isPublic,
-		PlayedAt:      playedAt,
+		Tags:            withCubeTags(nil, cubes),
+		Format:          &format,
+		UserID:          ownerID,
+		Name:            req.Name,
+		ColorIdentity:   resolved.ColorIdentity,
+		SplashColors:    resolved.SplashColors,
+		DecklistRaw:     req.DecklistRaw,
+		CardCount:       countMain(resolved.Cards),
+		Status:          status,
+		IsPublic:        isPublic,
+		PlayedAt:        playedAt,
+		FeaturedCardIDs: featured,
 	}
 	if req.Description != "" {
 		d.Description = &req.Description
@@ -384,6 +394,9 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		Status      *string `json:"status"`
 		// "2006-01-02". Absent leaves the date alone; it can be changed, never cleared.
 		PlayedAt *string `json:"played_at"`
+		// Replaces the picks, in order. Absent keeps them (less any a list edit
+		// removes); [] clears them.
+		FeaturedCardNames *[]string `json:"featured_card_names"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body")
@@ -519,6 +532,24 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 			writeFilingErr(w, err)
 			return
 		}
+	}
+
+	// Picks are checked against the list being saved: the new one if it changed.
+	switch {
+	case req.FeaturedCardNames != nil:
+		current := cards
+		if current == nil {
+			if current, err = s.store.GetDecklistCards(ctx, d.ID); err != nil {
+				writeErr(w, http.StatusInternalServerError, "could not load the deck's cards")
+				return
+			}
+		}
+		if d.FeaturedCardIDs, err = s.featuredIDs(ctx, *req.FeaturedCardNames, current); err != nil {
+			writeAPIErr(w, err)
+			return
+		}
+	case listChanged:
+		d.FeaturedCardIDs = keepFeatured(d.FeaturedCardIDs, cards)
 	}
 
 	d.Tags = withCubeTags(d.Tags, next)
