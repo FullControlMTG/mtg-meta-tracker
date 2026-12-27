@@ -56,6 +56,8 @@ var routeTiers = map[string]tier{
 	"GET /api/profiles/{username}":            tierOptional,
 	"GET /api/users/{username}/cubes":         tierOptional,
 	"GET /api/announcements":                  tierOptional,
+	"GET /api/explore/decks":                  tierOptional,
+	"GET /api/explore/cubes":                  tierOptional,
 	"GET /api/users":                          tierAuth,
 	"GET /api/users/{username}":               tierAuth,
 	"PATCH /api/users/{id}":                   tierAuth,

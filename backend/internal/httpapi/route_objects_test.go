@@ -90,6 +90,9 @@ var routeObjects = map[string]struct {
 	// Site-wide banners, filtered by the caller's group and the requested pages, not by
 	// any cube or deck.
 	"GET /api/announcements": {obj: objNone},
+	// Explore lists only public objects, whoever asks (TestExploreFiltersToPublic).
+	"GET /api/explore/decks": {obj: objNone},
+	"GET /api/explore/cubes": {obj: objNone},
 
 	"GET /api/me/invites":       {obj: objSelf},
 	"GET /api/me/notifications": {obj: objSelf},

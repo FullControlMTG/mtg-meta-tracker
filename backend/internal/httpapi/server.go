@@ -131,6 +131,11 @@ func (s *Server) Router() http.Handler {
 			// Banners for the requested pages: only the enabled ones for the
 			// caller's group, so there is nothing per-object to gate.
 			r.Get("/announcements", s.handleListVisibleAnnouncements)
+
+			// Explore lists public objects only (PWS-199 D4), the same for every
+			// caller bar the starred flag, so there is no object to gate.
+			r.Get("/explore/decks", s.handleExploreDecks)
+			r.Get("/explore/cubes", s.handleExploreCubes)
 		})
 
 		// --- Authenticated ---

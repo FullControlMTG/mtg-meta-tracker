@@ -121,7 +121,8 @@ before anything is torn down.
 DB tests are scoped to the critical paths: migrations (empty database to latest,
 pre-migration schema upgraded, the `0003` triggers), the read and write access rules
 (visibility, filing and the pool check, the private-cube cascade, pins), the
-announcement order and revision rules, deck and cube views and stars, and
+announcement order and revision rules, deck and cube views and stars, Explore
+filtering and ordering, and
 decklist create → record → analytics run. New ones use `testdb.Pool`. Nothing in CI calls Scryfall,
 and there are no frontend E2E tests.
 
