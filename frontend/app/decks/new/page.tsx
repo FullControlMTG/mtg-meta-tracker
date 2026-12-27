@@ -11,6 +11,7 @@ import {
   type Today,
 } from "@/lib/api";
 import type { Archetype } from "@/lib/decklist";
+import { DEFAULT_FORMAT } from "@/lib/formats";
 import { DeckForm, type DeckFormSubmit } from "@/components/DeckForm";
 
 // /decks/new — a deck is standalone unless the user files it under collections;
@@ -40,6 +41,7 @@ export default function NewDeckPage({
     const body: DecklistCreate = {
       name: v.name,
       decklist_raw: v.raw,
+      format: v.format,
       played_at: v.playedAt,
       collection_ids: v.collectionIds,
       is_public: v.isPublic,
@@ -77,6 +79,7 @@ export default function NewDeckPage({
         initial={{
           name: "",
           archetype: "",
+          format: DEFAULT_FORMAT,
           status: "active",
           playedAt: today,
           raw: "",

@@ -138,8 +138,8 @@ func TestCreateStandaloneDeck(t *testing.T) {
 	if !v.Decklist.IsPublic || len(v.Decklist.Tags) != 0 || v.Decklist.CubeID != nil || len(v.Collections) != 0 {
 		t.Errorf("standalone deck: %+v, collections %+v", v.Decklist, v.Collections)
 	}
-	if v.Decklist.Format == nil || *v.Decklist.Format != domain.FormatCube {
-		t.Errorf("format %v, want cube", v.Decklist.Format)
+	if v.Decklist.Format == nil || *v.Decklist.Format != domain.FormatLimited {
+		t.Errorf("format %v, want limited", v.Decklist.Format)
 	}
 
 	// Signed out, the user's listing shows only their public decks, newest edit first.

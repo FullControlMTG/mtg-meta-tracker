@@ -15,6 +15,7 @@ import {
   type PublicUser,
 } from "@/lib/api";
 import { ARCHETYPES, STATUSES } from "@/lib/decklist";
+import { FORMATS, formatLabel, isKnownFormat } from "@/lib/formats";
 import { mainBoardNames } from "@/lib/decklistNames";
 import { ColorPips } from "@/components/ColorPips";
 import { CollectionPicker, type CollectionOption } from "@/components/CollectionPicker";
@@ -25,6 +26,7 @@ import { PrivacyBadge } from "@/components/PrivacyBadge";
 export interface DeckFormValues {
   name: string;
   archetype: string;
+  format: string;
   status: string;
   playedAt: string;
   raw: string;
@@ -244,6 +246,27 @@ export function DeckForm(props: Props) {
       <input id="name" value={v.name} onChange={(e) => set("name", e.target.value)} required />
 
       <div className="form-row">
+        <div>
+          <label htmlFor="format">Format</label>
+          <select
+            id="format"
+            value={v.format}
+            onChange={(e) => set("format", e.target.value)}
+            required
+          >
+            {/* A deck stored with a format we no longer list keeps it as an option, so
+                saving without touching the field doesn't silently change it. */}
+            {!isKnownFormat(initial.format) && (
+              <option value={initial.format}>{formatLabel(initial.format)}</option>
+            )}
+            {FORMATS.map((f) => (
+              <option key={f.value} value={f.value}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div>
           <label htmlFor="archetype">Archetype</label>
           <select

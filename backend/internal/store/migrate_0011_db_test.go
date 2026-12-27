@@ -2,28 +2,75 @@ package store
 
 import (
 	"context"
+	"reflect"
 	"testing"
+
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 )
 
-// 0011 adds a nullable avatar with no CHECK on it, clears every custom avatar_url,
-// and leaves the avatar_url column in place for the release that still reads it.
-func TestMigrate0011AvatarPresets(t *testing.T) {
+// 0011 rewrites cube and missing formats to limited, leaves any other value as it
+// was, and makes limited the default of a now-required column.
+func TestMigrate0011DeckFormatLimited(t *testing.T) {
 	ctx := context.Background()
 	pool := migrateTo(t, 10)
-	mustExec(t, pool, `INSERT INTO users (username, display_name, avatar_url)
-		VALUES ('owner', 'Owner', 'https://img.example/a.png')`)
+	mustExec(t, pool, `
+		WITH u AS (INSERT INTO users (username, display_name) VALUES ('owner', 'Owner') RETURNING id)
+		INSERT INTO decklists (user_id, name, decklist_raw, format)
+		SELECT id, n, 'Bolt', f FROM u,
+			(VALUES ('cube', 'cube'), ('none', NULL), ('modern', 'modern'), ('weird', 'weird')) AS v(n, f)`)
 
 	if err := Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	var url, avatar *string
-	if err := pool.QueryRow(ctx,
-		`SELECT avatar_url, avatar FROM users WHERE username = 'owner'`).Scan(&url, &avatar); err != nil {
+	mustExec(t, pool, `INSERT INTO decklists (user_id, name, decklist_raw)
+		SELECT id, 'new', 'Bolt' FROM users`)
+
+	rows, err := pool.Query(ctx, `SELECT name, format FROM decklists`)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if url != nil || avatar != nil {
-		t.Errorf("avatar_url = %v, avatar = %v after migrating, want both NULL", url, avatar)
+	defer rows.Close()
+	got := map[string]string{}
+	for rows.Next() {
+		var name, format string
+		if err := rows.Scan(&name, &format); err != nil {
+			t.Fatal(err)
+		}
+		got[name] = format
 	}
-	// The allowlist is Go's alone: any key stores, so a restore never rejects a row.
-	mustExec(t, pool, `UPDATE users SET avatar = 'not-a-key'`)
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{
+		"cube": "limited", "none": "limited", "modern": "modern", "weird": "weird", "new": "limited",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("formats after 0011 = %v, want %v", got, want)
+	}
+
+	_, err = pool.Exec(ctx, `UPDATE decklists SET format = NULL`)
+	if code := pgCode(err); code != "23502" { // not_null_violation
+		t.Errorf("NULL format: %v (code %q), want not-null violation", err, code)
+	}
+	_, err = pool.Exec(ctx, `UPDATE decklists SET format = 'Modern'`)
+	if code := pgCode(err); code != "23514" { // check_violation: decklists_format_check stays
+		t.Errorf("upper-case format: %v (code %q), want check violation", err, code)
+	}
+}
+
+// A deck saved without a format takes the column default instead of writing NULL.
+func TestCreateDecklistDefaultsFormat(t *testing.T) {
+	st := testStore(t)
+	owner := mustUser(t, st, "owner", domain.RoleUser)
+	d := &domain.Decklist{UserID: owner.ID, Name: "Burn", DecklistRaw: "Bolt", Status: domain.StatusActive}
+	if err := st.CreateDecklist(context.Background(), d, nil); err != nil {
+		t.Fatal(err)
+	}
+	got, err := st.GetDecklist(context.Background(), d.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Format == nil || *got.Format != "limited" {
+		t.Errorf("format = %v, want limited", got.Format)
+	}
 }

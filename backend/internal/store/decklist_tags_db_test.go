@@ -52,8 +52,9 @@ func TestMigrateFilesExistingDecksUnderTheirCube(t *testing.T) {
 	if !reflect.DeepEqual(d.Tags, []string{cube.DeckTag}) {
 		t.Errorf("tags = %v, want [%s]", d.Tags, cube.DeckTag)
 	}
-	if d.Format == nil || *d.Format != domain.FormatCube {
-		t.Errorf("format = %v, want %q", d.Format, domain.FormatCube)
+	// 0002 marked the deck cube; 0011 turns that into limited.
+	if d.Format == nil || *d.Format != "limited" {
+		t.Errorf("format = %v, want %q", d.Format, "limited")
 	}
 	if d.CubeID == nil || *d.CubeID != cube.ID {
 		t.Errorf("derived cube_id = %v, want %s", d.CubeID, cube.ID)
@@ -73,7 +74,7 @@ func TestCubesSelectDecksByTag(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	format := domain.FormatCube
+	format := domain.FormatLimited
 	d := &domain.Decklist{CubeID: &a.ID, Format: &format, Tags: []string{"event:fnm"},
 		UserID: owner.ID, Name: "Burn", DecklistRaw: "4 Lightning Bolt", Status: domain.StatusActive}
 	if err := st.CreateDecklist(ctx, d, nil); err != nil {

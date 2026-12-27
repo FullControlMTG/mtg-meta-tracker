@@ -19,6 +19,7 @@
 import type { DecklistListItem } from "@/lib/api";
 import { colorCount } from "@/lib/colors";
 import { isoDay } from "@/lib/format";
+import { formatLabel } from "@/lib/formats";
 import { matchesQuery, normalizeName } from "@/lib/search";
 
 export type DeckPredicate = (d: DecklistListItem) => boolean;
@@ -228,6 +229,13 @@ export const FIELDS: FieldDef[] = [
     hint: "The cube the deck was built from.",
     example: 'cube:"vintage cube"',
     build: text((d) => [d.cube_name]),
+  },
+  {
+    key: "format",
+    aliases: ["f"],
+    hint: "The game format — standard, modern, limited, …",
+    example: "format:limited",
+    build: text((d) => [d.decklist.format, formatLabel(d.decklist.format)]),
   },
   {
     key: "archetype",

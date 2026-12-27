@@ -12,6 +12,7 @@ import {
   type PublicUser,
 } from "@/lib/api";
 import { isoDay } from "@/lib/format";
+import { DEFAULT_FORMAT, isKnownFormat } from "@/lib/formats";
 import { DeckForm, type DeckFormSubmit } from "@/components/DeckForm";
 
 export default function EditDeckPage({ params }: { params: { deckId: string } }) {
@@ -64,6 +65,9 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
       decklist_raw: v.raw,
       collection_ids: v.collectionIds,
     };
+    // An off-list format can only still be selected if it's the stored one, untouched;
+    // leaving it out keeps it, where sending it would be rejected.
+    if (isKnownFormat(v.format)) body.format = v.format;
     if (canAssign && v.userId) body.user_id = v.userId;
     // Sent only when changed, so a save that didn't touch them can't fail on them;
     // [] clears them.
@@ -148,6 +152,8 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
         initial={{
           name: d.name,
           archetype: d.archetype ?? "",
+          // Always set once the format migration has run; older servers may omit it.
+          format: d.format || DEFAULT_FORMAT,
           status: d.status,
           playedAt: isoDay(d.played_at),
           raw: d.decklist_raw,

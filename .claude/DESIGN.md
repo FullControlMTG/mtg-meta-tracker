@@ -114,7 +114,7 @@ colorless = 0.
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `users` | accounts; `username` is never one of `domain.ReservedUsernames` | `id, username, email, display_name, bio, avatar (`0011`, preset key, NULL = default), role, password_hash (nullable)`; `avatar_url` is unused, cleared by `0011`, and dropped in a later migration |
+| `users` | accounts; `username` is never one of `domain.ReservedUsernames` | `id, username, email, display_name, bio, avatar (`0012`, preset key, NULL = default), role, password_hash (nullable)`; `avatar_url` is unused, cleared by `0012`, and dropped in a later migration |
 | `user_profiles` | profile fields not on `users` | `user_id (pk), pronouns (≤40), location (≤80), social_links jsonb array of {label, url}` |
 | `profile_pinned_decks` | a user's pinned decks, ordered | `user_id, decklist_id, position 0–14`, `UNIQUE (user_id, position)` deferred |
 | `profile_pinned_cubes` | a user's pinned cubes, ordered | `user_id, cube_id, position 0–2`, `UNIQUE (user_id, position)` deferred |
@@ -188,7 +188,7 @@ other collections) by its tags, not by a foreign key — see
 
 ```
 id, user_id                     -- uploader; owner + admins get update/delete
-format            text null     -- game format, lower-case; 'cube' for every deck today
+format            text not null -- default 'limited' (0011); one of domain.Formats, checked by the API only
 tags              text[]        -- collections it is filed under, e.g. cubes.deck_tag; GIN-indexed
 is_public         boolean       -- default true; rows from before 0003 are false
 featured_card_ids uuid[]        -- 0–3 cards whose art covers the deck's tile (0010)
@@ -426,6 +426,13 @@ POST   /api/decklists/{id}/view    (deck read rule; idempotent; owner -> 204, no
 PUT    /api/decklists/{id}/star    DELETE /api/decklists/{id}/star   (deck read rule; idempotent; owner PUT -> 403)
 ```
 
+A deck's `format` is one of `domain.Formats` (`domain/formats.go`, mirrored by hand
+in `frontend/lib/formats.ts`). `POST /api/decklists` defaults it to `limited`; both
+it and `PATCH /api/decklists/{id}` trim and lower-case a sent `format` and answer
+`400 {"error": "format must be one of: standard, …, other"}` for anything off the
+list. A PATCH without `format` leaves the stored value alone, even an off-list one
+from before the list existed. There is no DB `CHECK` against the list.
+
 Admin only (site administration; `requireAdmin` answers a signed-out caller 401, as
 `requireAuth` does, and a signed-in non-admin 403): `DELETE /api/users/{id}`,
 `POST /api/admin/users`, `POST /api/admin/analytics/recompute`, the
@@ -536,7 +543,8 @@ and the picks after a sync finishes, and shows the featured-card 400 on the fiel
 - `/[username]/decks`, `/[username]/cubes` — everything of that user's the viewer can
   read. Decks show `CollectionChips` ("Standalone" when filed under no cube); cubes
   show `RoleBadge` and `PrivacyBadge`.
-- `/decks/[deckId]` — the deck page (card fan, combos, collections), with the
+- `/decks/[deckId]` — the deck page (card fan, combos, collections; the meta line
+  shows date, card count, format label and archetype), with the
   owner's privacy switch (`DeckPrivacyToggle`) and `ObjectEngagement` in the header:
   the view count and `StarButton` (counts only for the owner), plus one
   `recordDeckView` per page load for a signed-in non-owner. *(dynamic: fetched per
@@ -711,7 +719,7 @@ NULL for the default avatar. `PUT /me/profile {"avatar": key}` sets it, `""` cle
 it, and any other value is 422 `invalid_field` `reason: "unknown_avatar"`. The
 allowlist is enforced in Go only, with no DB CHECK, so a restore never rejects a user
 row and a new avatar needs no migration. An unknown stored key renders as the
-default. User payloads carry `avatar` only when set. Migration `0011` cleared every
+default. User payloads carry `avatar` only when set. Migration `0012` cleared every
 custom `avatar_url`. `PUT /me/profile` still accepts and ignores an `avatar_url`
 field so a frontend from before the change gets no 400 mid-deploy. Admins can't set
 avatars: `PATCH /users/{id}` has no avatar field.
@@ -924,6 +932,8 @@ than one invented here, since the playgroup types Scryfall queries anyway.
 The extensibility is the `FIELDS` table, not boolean algebra: a filterable field is
 one entry, and it is then parseable, documentable (the panel's reference is
 generated from it) and linkable for free. There is no OR and no parentheses.
+`format:` (alias `f:`) matches both the stored value and its `lib/formats.ts`
+label, so `format:modern` and `format=limited` read the way the deck page shows them.
 
 Two consequences worth knowing:
 

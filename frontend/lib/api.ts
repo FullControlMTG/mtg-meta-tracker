@@ -301,7 +301,8 @@ export interface Decklist {
   // Deprecated: derived from tags, kept for old callers. Read `collections` instead.
   cube_id?: string;
   is_public: boolean;
-  format?: string;
+  // One of lib/formats.ts, or an older off-list value the server kept as stored.
+  format: string;
   // Every collection the deck is filed under; a cube's is its deck_tag.
   tags: string[];
   user_id: string;
@@ -643,7 +644,7 @@ export interface DecklistCreate {
 }
 // PATCH /decklists/{id}: any subset. `collection_ids` replaces the deck's cube tags
 // wholesale; its other tags are kept.
-export type DecklistUpdate = Partial<Omit<DecklistCreate, "cube_id" | "is_public" | "format">>;
+export type DecklistUpdate = Partial<Omit<DecklistCreate, "cube_id" | "is_public">>;
 export interface CubeCreate {
   name: string;
   description?: string;
