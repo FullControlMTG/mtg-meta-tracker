@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { apiGetOptional, type PublicUser } from "@/lib/api";
+import { AdminBackLink } from "@/components/AdminBackLink";
 
 // Server-side gate for the whole /admin/* tree. The /auth/me fetch is the backend
 // check — a non-admin (or anon) is redirected before any admin page HTML is produced.
@@ -12,11 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <>
-      <div className="container" style={{ paddingBottom: 0 }}>
-        <p className="muted" style={{ margin: "0.5rem 0 0" }}>
-          <Link href="/admin">← Admin</Link>
-        </p>
-      </div>
+      <AdminBackLink />
       {children}
     </>
   );
