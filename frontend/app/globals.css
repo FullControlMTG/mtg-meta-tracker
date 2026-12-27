@@ -391,10 +391,14 @@ h3 {
 .announcement-banner + .announcement-banner {
   border-top: 1px solid rgba(0, 0, 0, 0.15);
 }
+/* Text is always centred on the banner, not on the space left of the ✕: the grid keeps
+   an equal 2rem gutter on each side and the ✕ sits in the right one (2rem is also its
+   touch-target width on a phone). The gutters stay even when there is no ✕. */
 .announcement-banner-inner {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr) 2rem;
+  align-items: start;
+  column-gap: 0.75rem;
   max-width: 1040px;
   margin: 0 auto;
   padding: 0.35rem 1.5rem;
@@ -405,8 +409,8 @@ h3 {
   padding: 0.35rem 0.75rem;
 }
 .announcement-banner-body {
-  flex: 1;
-  min-width: 0;
+  grid-column: 2;
+  text-align: center;
   overflow-wrap: anywhere;
 }
 .announcement-banner-body > * {
@@ -418,8 +422,10 @@ h3 {
 .announcement-banner-heading {
   font-weight: 600;
 }
+/* Markers ride along with the centred text instead of hanging at the left edge. */
 .announcement-banner-body :is(ul, ol) {
-  padding-left: 1.25rem;
+  padding-left: 0;
+  list-style-position: inside;
 }
 .announcement-banner-body a {
   color: inherit;
@@ -431,6 +437,8 @@ h3 {
   padding: 0 0.25rem;
 }
 .announcement-banner-close {
+  grid-column: 3;
+  justify-self: end;
   background: none;
   border: none;
   color: inherit;
