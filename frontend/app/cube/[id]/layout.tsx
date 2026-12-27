@@ -4,6 +4,7 @@ import { apiGetOptional, type CubeView } from "@/lib/api";
 import { CubeTabs } from "@/components/CubeTabs";
 import { CubeAnnouncementBanners } from "@/components/CubeAnnouncementBanners";
 import { CubeManageLink } from "@/components/CubeManageLink";
+import { ObjectEngagement } from "@/components/ObjectEngagement";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 
 // The chrome shared by every page inside a cube: the cube's name and privacy badge, a
@@ -12,7 +13,8 @@ import { PrivacyBadge } from "@/components/PrivacyBadge";
 // the backend 404s a private cube to a non-member (signed out included), so
 // apiGetOptional returns null and we notFound(). A public cube renders for anyone; the
 // layout deliberately doesn't fetch /auth/me, whose 401 would bounce a signed-out
-// visitor to the landing.
+// visitor to the landing. The engagement row lives here too, so its one recorded view
+// per visit doesn't re-fire as the viewer switches tabs.
 export default async function CubeLayout({
   children,
   params,
@@ -44,6 +46,18 @@ export default async function CubeLayout({
             <h1 style={{ margin: 0 }}>
               {view.cube.name} <PrivacyBadge isPublic={view.cube.is_public} />
             </h1>
+            <div style={{ marginTop: "0.25rem" }}>
+              <ObjectEngagement
+                kind="cube"
+                id={params.id}
+                ownerId={view.cube.owner_id}
+                engagement={{
+                  view_count: view.view_count,
+                  star_count: view.star_count,
+                  starred: view.starred,
+                }}
+              />
+            </div>
           </div>
           <CubeManageLink cubeId={params.id} ownerId={view.cube.owner_id} />
         </div>
