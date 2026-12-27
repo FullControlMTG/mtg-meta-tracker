@@ -7,7 +7,7 @@ import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 
 // moveTo returns list with the item at `from` placed before what is now at index `to`
 // (0..length; length means the end). Both a drop and the ↑/↓ buttons go through it.
-export function moveTo<T>(list: T[], from: number, to: number): T[] {
+function moveTo<T>(list: T[], from: number, to: number): T[] {
   const next = list.slice();
   const [item] = next.splice(from, 1);
   next.splice(to > from ? to - 1 : to, 0, item);
@@ -27,7 +27,8 @@ export function AnnouncementAdminList({
   onDelete,
 }: {
   items: Announcement[];
-  // A request is in flight: reordering is held off so two orders can't race.
+  // A request is in flight. Reordering, toggling and deleting are held off: each reply
+  // replaces list state, and the first to finish would clear busy under the others.
   busy: boolean;
   onReorder: (next: Announcement[]) => void;
   onToggle: (a: Announcement) => void;
@@ -103,6 +104,7 @@ export function AnnouncementAdminList({
                 className={`ghost-button${a.enabled ? " active" : ""}`}
                 aria-pressed={a.enabled}
                 aria-label={a.enabled ? "Enabled; turn off" : "Disabled; turn on"}
+                disabled={busy}
                 onClick={() => onToggle(a)}
               >
                 {a.enabled ? "On" : "Off"}
@@ -131,6 +133,7 @@ export function AnnouncementAdminList({
               <button
                 type="button"
                 className="ghost-button"
+                disabled={busy}
                 onClick={() => onDelete(a)}
                 style={{ color: "var(--bad)", borderColor: "var(--bad)" }}
               >

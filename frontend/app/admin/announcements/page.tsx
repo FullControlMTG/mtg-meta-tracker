@@ -79,7 +79,9 @@ export default function AnnouncementsPage() {
     setErr(null);
     setItems((cur) => {
       if (!cur) return [a];
-      return cur.some((x) => x.id === a.id) ? cur.map((x) => (x.id === a.id ? a : x)) : [...cur, a];
+      return cur.some((x) => x.id === a.id)
+        ? cur.map((x) => (x.id === a.id ? a : x))
+        : [...cur, a];
     });
   }
 
