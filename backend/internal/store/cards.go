@@ -366,6 +366,19 @@ func (s *Store) SyncCubeCards(ctx context.Context, cubeID uuid.UUID, active []Po
 		}
 	}
 
+	// F3: a featured card that left the pool is dropped silently, keeping the rest
+	// in pick order. In the same transaction, so no reader sees a cube featuring a
+	// card it no longer holds. An unchanged array doesn't bump updated_at (0010).
+	if _, err := tx.Exec(ctx, `
+		UPDATE cubes SET featured_card_ids = ARRAY(
+			SELECT f.id FROM unnest(featured_card_ids) WITH ORDINALITY AS f(id, n)
+			WHERE EXISTS (SELECT 1 FROM cube_cards cc
+				WHERE cc.cube_id = $1 AND cc.card_id = f.id AND cc.is_active)
+			ORDER BY f.n)
+		WHERE id = $1 AND cardinality(featured_card_ids) > 0`, cubeID); err != nil {
+		return 0, err
+	}
+
 	var rows int
 	if err := tx.QueryRow(ctx,
 		`SELECT count(*) FROM cube_cards WHERE cube_id=$1 AND is_active`, cubeID).

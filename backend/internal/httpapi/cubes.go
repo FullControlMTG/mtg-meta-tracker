@@ -18,19 +18,22 @@ import (
 // card_count is copies, not rows: a cube running 150 Ornithopters is a 150-card cube.
 // unique_count is the printings behind them, which for a singleton cube is the same
 // number and for a themed one is the more interesting of the two. The engagement keys
-// (view_count, star_count, starred) come from one batched query for the whole list.
+// (view_count, star_count, starred) and cover_card_ids each come from one batched
+// query for the whole list.
 func (s *Server) cubeViews(r *http.Request, cubes []domain.Cube) []map[string]any {
 	ids := make([]uuid.UUID, len(cubes))
 	for i := range cubes {
 		ids[i] = cubes[i].ID
 	}
 	eng := s.cubeEngagement(r, ids)
+	covers := s.cubeCovers(r, ids)
 	out := make([]map[string]any, len(cubes))
 	for i := range cubes {
 		c := &cubes[i]
 		unique, _ := s.store.CountActiveCubeCards(r.Context(), c.ID)
 		copies, _ := s.store.CountActiveCubeCopies(r.Context(), c.ID)
-		view := map[string]any{"cube": c, "card_count": copies, "unique_count": unique}
+		view := map[string]any{"cube": c, "card_count": copies, "unique_count": unique,
+			"cover_card_ids": covers[c.ID]}
 		putEngagement(view, eng[c.ID])
 		out[i] = view
 	}
@@ -214,10 +217,23 @@ func (s *Server) handlePatchCube(w http.ResponseWriter, r *http.Request) {
 		MoxfieldURL *string `json:"moxfield_url"`
 		Description *string `json:"description"`
 		CardList    *string `json:"card_list"`
+		// Omitted keeps the picks; [] clears them.
+		FeaturedCardIDs *[]uuid.UUID `json:"featured_card_ids"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid body")
 		return
+	}
+	// Picks go first, so a rejected pick leaves the rest of the edit unapplied too.
+	// They check against the pool as it stands: a card_list change in the same
+	// request only reaches the pool on its sync, which then drops any pick it loses.
+	if req.FeaturedCardIDs != nil {
+		ids, err := s.setCubeFeatured(r, id, *req.FeaturedCardIDs)
+		if err != nil {
+			writeAPIErr(w, err)
+			return
+		}
+		c.FeaturedCardIDs = ids
 	}
 	listChanged := false
 	if req.Name != nil {

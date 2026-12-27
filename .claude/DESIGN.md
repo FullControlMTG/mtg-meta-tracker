@@ -233,6 +233,15 @@ is a no-op once done; a row the list doesn't explain stays `NULL` and sorts last
 The cube content hash is order-independent, so a cube list that is only reordered
 keeps its old positions until its content next changes.
 
+A cube's `PATCH` takes `featured_card_ids` (owner only, 0–3 unique ids, each an
+active pool card, else 400 `featured cards must be in the cube's pool`); omitting it
+keeps the picks and `[]` clears them. `store.SetCubeFeaturedCards` checks the pool
+and writes in one statement, and `SyncCubeCards` drops picks that left the pool, in
+the sync's transaction. `cubeView` (so `/cubes`, `/cubes/{id}`, `/explore/cubes`)
+and `UserCube` (`/users/{u}/cubes`, profile `pinned_cubes`) carry `cover_card_ids`:
+the picks, else the first active non-basic pool card by `position`, else `[]`, from
+one `store.CubeCovers` query per listing.
+
 ## Analytics schema
 
 Every stat table is keyed by `run_id`. `analytics_runs(id, cube_id, trigger,
