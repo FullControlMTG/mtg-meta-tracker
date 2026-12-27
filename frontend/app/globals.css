@@ -906,10 +906,27 @@ label {
   flex-direction: column;
   gap: 2.5rem;
 }
-.card-section-title {
+.card-section-title,
+.section-title {
   text-transform: uppercase;
   letter-spacing: 0.03em;
   font-size: 1rem;
+}
+
+/* A page section's header: its title, with any actions for the section on the same
+   line rather than inside its card. The title takes .section-title, a step below the
+   page's h1: at the browser's 1.5em an h2 read as a second page title. The min-height
+   is a ghost button's, so a section with no actions lines up with one that has them. */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2rem;
+  margin-bottom: 0.5rem;
+}
+.section-head > h2 {
+  margin: 0;
 }
 
 /* --- landing ---
