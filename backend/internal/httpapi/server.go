@@ -122,6 +122,10 @@ func (s *Server) Router() http.Handler {
 			// Profiles are public by design (PWS-140 D1).
 			r.Get("/profiles/{username}", s.handleGetProfile)
 			r.Get("/users/{username}/cubes", s.handleListUserCubes)
+
+			// The root page's banners: only the enabled ones for the caller's
+			// audience, so there is nothing per-object to gate.
+			r.Get("/announcements", s.handleListVisibleAnnouncements)
 		})
 
 		// --- Authenticated ---
@@ -192,6 +196,14 @@ func (s *Server) Router() http.Handler {
 			r.Get("/admin/db/dumps", s.handleListDumps)
 			r.Get("/admin/db/restore", s.handleRestoreStatus)
 			r.Post("/admin/db/restore", s.handleStartRestore)
+
+			// Announcement banners. /order is a static segment, which chi matches
+			// before {id} whatever the method, so a reorder is never read as an id.
+			r.Get("/admin/announcements", s.handleListAnnouncements)
+			r.Post("/admin/announcements", s.handleCreateAnnouncement)
+			r.Put("/admin/announcements/order", s.handleReorderAnnouncements)
+			r.Patch("/admin/announcements/{id}", s.handlePatchAnnouncement)
+			r.Delete("/admin/announcements/{id}", s.handleDeleteAnnouncement)
 		})
 	})
 	return r

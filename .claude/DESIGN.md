@@ -334,6 +334,7 @@ GET  /api/decklists?cube=&user=&sort=played|updated&limit=1-200   (one of cube/u
 GET  /api/decklists/{id}
 GET  /api/analytics/overview|colors|color-trend|cards|pairs   (?cube= required)
 GET  /api/profiles/{username}  GET /api/users/{username}/cubes?limit=
+GET  /api/announcements        (enabled banners for the caller's audience: {id, markdown, color, revision})
 ```
 
 Authenticated — every write, and reads of the caller's own things. Cube
@@ -361,7 +362,22 @@ POST   /api/decklists/infer-combos (cube read rule)
 ```
 
 Admin only (site administration): `DELETE /api/users/{id}`, `POST /api/admin/users`,
-`POST /api/admin/analytics/recompute`, and the `/api/admin/db/*` restore routes.
+`POST /api/admin/analytics/recompute`, the `/api/admin/db/*` restore routes, and the
+announcement banners:
+
+```
+GET    /api/admin/announcements         (all, disabled included, by position)
+POST   /api/admin/announcements         {markdown, color, audience, enabled?} -> 201 (enabled defaults false)
+PATCH  /api/admin/announcements/{id}    any subset of those fields
+PUT    /api/admin/announcements/order   {ids} -> the new order; ids must be an exact permutation
+DELETE /api/admin/announcements/{id}    -> 204
+```
+
+`httpapi/announcements.go` validates (`422 invalid_field` on `markdown`, `color`,
+`audience` or `ids`), trims markdown and lower-cases the color before storing; a
+malformed or unknown `{id}` is 404. `audiencesFor` maps the caller to the audiences
+they see: signed out `everyone`; a user adds `signed_in` and `users`; an admin adds
+`signed_in` and `admins`.
 
 **A read checks exactly what it exposes (I5).** Stored cube data — pool, combos,
 members, decks — needs the cube read rule; a deck needs the deck rule; computing over

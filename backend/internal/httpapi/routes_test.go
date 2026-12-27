@@ -50,6 +50,7 @@ var routeTiers = map[string]tier{
 	"GET /api/analytics/pairs":                tierOptional,
 	"GET /api/profiles/{username}":            tierOptional,
 	"GET /api/users/{username}/cubes":         tierOptional,
+	"GET /api/announcements":                  tierOptional,
 	"GET /api/users":                          tierAuth,
 	"GET /api/users/{username}":               tierAuth,
 	"PATCH /api/users/{id}":                   tierAuth,
@@ -84,12 +85,17 @@ var routeTiers = map[string]tier{
 	"POST /api/decklists/infer-colors":        tierAuth,
 	"POST /api/decklists/infer-combos":        tierAuth,
 
-	"DELETE /api/users/{id}":              tierAdmin,
-	"POST /api/admin/users":               tierAdmin,
-	"POST /api/admin/analytics/recompute": tierAdmin,
-	"GET /api/admin/db/dumps":             tierAdmin,
-	"GET /api/admin/db/restore":           tierAdmin,
-	"POST /api/admin/db/restore":          tierAdmin,
+	"DELETE /api/users/{id}":               tierAdmin,
+	"POST /api/admin/users":                tierAdmin,
+	"POST /api/admin/analytics/recompute":  tierAdmin,
+	"GET /api/admin/db/dumps":              tierAdmin,
+	"GET /api/admin/db/restore":            tierAdmin,
+	"POST /api/admin/db/restore":           tierAdmin,
+	"GET /api/admin/announcements":         tierAdmin,
+	"POST /api/admin/announcements":        tierAdmin,
+	"PUT /api/admin/announcements/order":   tierAdmin,
+	"PATCH /api/admin/announcements/{id}":  tierAdmin,
+	"DELETE /api/admin/announcements/{id}": tierAdmin,
 }
 
 // routeServer is a Server with nothing behind it. A request that gets past the tier
