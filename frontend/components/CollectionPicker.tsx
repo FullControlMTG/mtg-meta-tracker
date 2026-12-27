@@ -10,7 +10,7 @@ export interface CollectionOption {
   role?: CubeRole;
 }
 
-// Appends `id` to the selection, or removes it, leaving the rest in their order.
+// Picking the placeholder (value "") must not add an empty id.
 function addCollection(selected: string[], id: string): string[] {
   return id === "" || selected.includes(id) ? selected : [...selected, id];
 }
