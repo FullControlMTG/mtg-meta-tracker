@@ -1043,196 +1043,84 @@ label {
 }
 
 /* --- landing ---
-   The anonymous entry point. Four full-viewport sections stacked vertically: a hero
-   with the sign-in CTA, then three feature panels. The whole page scrolls over one
-   viewport-pinned card marquee, and that is the parallax: the marquee is a far plane
-   that never moves, each section's colour wash travels at page speed, and the caption
-   inside it is `position: sticky` so it holds while its own wash slides under it.
+   The anonymous entry point: one screen, no scroll. The card marquee is the
+   highlight, with the title, the tagline, and a quiet Explore link on top. The nav
+   overlays the top --nav-h of the page (Nav's nav--overlay), so the page is one
+   viewport minus that bar and fits without a scrollbar.
 
-   Which means *every* background in this block has to stay translucent. An opaque
-   layer here — `var(--page)`, `var(--surface)` — is painted over the marquee and
-   punches a hole in it for the height of that section. The washes below are all rgba
-   or colour-mix for exactly that reason; keep them that way.
-
-   Each section takes one mana colour, in WUBRG order with black skipped: hero W,
-   then U, R, G. The hexes are MTG's own, copied from frontend/lib/colors.ts — CSS
-   can't import them, so keep the two in step. Every wash is a vertical gradient: the
-   section's own colour through its body, easing at each shared edge to the 50/50 mix
-   with its neighbour. Both sides of a boundary read the same `--landing-seam-*`, so
-   the colour is identical across the edge and the scroll shows a blend, not a line.
-   The black scrims follow the same rule — the alpha at each edge matches the
-   neighbour's. The hero's top and G's bottom have no neighbour and stay plain. */
+   The marquee dims less here than behind the login form, which has a card of its own
+   to read; the only things on it are large type with shadows and one small link.
+   The hero still deepens the centre locally, where the type sits. --on-marquee is
+   light in both schemes because the marquee is dark in both. */
 .landing {
+  position: relative;
   padding: 0;
-  /* Mana hexes from frontend/lib/colors.ts: W #fffbe8, U #0e68ab, R #d3202a,
-     G #00733e. White sits lower so the hero glows rather than greying out. */
-  --landing-wash-w: rgba(255, 251, 232, 0.14);
-  --landing-wash-u: rgba(14, 104, 171, 0.26);
-  --landing-wash-r: rgba(211, 32, 42, 0.26);
-  --landing-wash-g: rgba(0, 115, 62, 0.26);
-  --landing-seam-wu: color-mix(in srgb, var(--landing-wash-w), var(--landing-wash-u));
-  --landing-seam-ur: color-mix(in srgb, var(--landing-wash-u), var(--landing-wash-r));
-  --landing-seam-rg: color-mix(in srgb, var(--landing-wash-r), var(--landing-wash-g));
+  min-height: calc(100svh - var(--nav-h));
+  display: flex;
 }
-/* Positioned so it paints above the marquee rather than under it, like the feature
-   sections below. The dark centre radial is first in the stack: the marquee's own
-   vignette is at its lightest in the middle of the viewport, which is where the
-   title sits, so the hero deepens it locally to keep the type off the art. Under it,
-   the W wash, then a black scrim that ramps up to feature a's starting 0.42. */
+.landing .marquee-img {
+  filter: saturate(0.7) brightness(0.72) blur(1px);
+  opacity: 0.75;
+}
+.landing .marquee-overlay {
+  background:
+    radial-gradient(ellipse at center, rgba(0, 0, 0, 0.15) 0%, rgba(0, 0, 0, 0.35) 70%, rgba(0, 0, 0, 0.55) 100%);
+}
+/* Positioned so it paints above the fixed marquee. The radial sits behind the type
+   only, so the art stays bright toward the edges. */
 .landing-hero {
   position: relative;
-  min-height: calc(100vh - 60px);
+  z-index: 1;
+  flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2rem 1.5rem 6rem;
-  background:
-    radial-gradient(900px 650px at 50% 45%, rgba(0, 0, 0, 0.55), transparent 72%),
-    linear-gradient(180deg, var(--landing-wash-w) 0%, var(--landing-wash-w) 65%, var(--landing-seam-wu) 100%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.42) 100%);
-}
-.landing-hero-inner {
-  position: relative;
-  z-index: 1;
-  max-width: 720px;
+  padding: var(--nav-h) 1.5rem 2rem;
   text-align: center;
   color: var(--on-marquee);
+  background: radial-gradient(min(820px, 120vw) 420px at 50% 50%, rgba(0, 0, 0, 0.62), transparent 75%);
 }
-/* The hero's own copy — everything but the CTA, which carries the accent fill and
-   its own white. */
-.landing-hero-inner .muted {
-  color: var(--on-marquee-secondary);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
-}
-/* The hero's type sits straight on the marquee with no panel of its own — it is
-   large enough to carry itself, the way the login page's heading does. The shadow
-   is what covers the case where a pale card drifts directly behind a letterform. */
+/* The shadow is what covers the case where a pale card drifts directly behind a
+   letterform. */
 .landing-title {
-  font-size: clamp(2.4rem, 6vw, 4rem);
+  max-width: 720px;
+  font-size: clamp(2.2rem, 6vw, 4rem);
   letter-spacing: -0.02em;
-  margin-bottom: 1rem;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
+  margin: 0 0 1rem;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.8);
 }
 .landing-tagline {
+  max-width: 600px;
   font-size: clamp(1.05rem, 2vw, 1.25rem);
   color: var(--on-marquee-secondary);
-  margin: 0 0 2rem;
-  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.75);
+  margin: 0 0 1.75rem;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85);
 }
-.landing-cta {
+/* A ghost pill, not the solid .button: it invites without shouting over the art.
+   Light-on-dark in both schemes, like the type above it. */
+.landing-explore {
   display: inline-flex;
-  flex-direction: column;
   align-items: center;
-}
-/* The hint sits under the hero, well below the CTA, so a mouse that reads left-to-right
-   isn't drawn to it before it sees the button. */
-.landing-hero-hint {
-  position: absolute;
-  left: 50%;
-  bottom: -4rem;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.35rem;
-  color: var(--on-marquee-secondary);
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-}
-.landing-hero-hint-arrow {
-  font-size: 1.1rem;
-  animation: landing-bob 2.2s ease-in-out infinite;
-}
-@keyframes landing-bob {
-  0%, 100% { transform: translateY(0); opacity: 0.55; }
-  50% { transform: translateY(4px); opacity: 1; }
-}
-
-/* The middle plane. The section scrolls at page speed carrying its wash, the
-   caption inside it sticks, and the marquee behind both stays where it is. */
-.landing-feature {
-  position: relative;
-  min-height: 100vh;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6rem 1.5rem;
-}
-.landing-feature-bg {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-}
-/* Each panel carries its mana colour (U, R, G) as a vertical wash that blends into
-   its neighbours at the shared edges — see the block comment for the seam rule. Under
-   the wash, a black scrim rather than a page-coloured one — it has to let the marquee
-   through, and it has to darken it, because the caption on top is light type. Its
-   alpha alternates 0.42 / 0.58 at the edges and matches across every boundary. */
-.landing-feature-a .landing-feature-bg {
-  background:
-    linear-gradient(180deg, var(--landing-seam-wu) 0%, var(--landing-wash-u) 35%, var(--landing-wash-u) 65%, var(--landing-seam-ur) 100%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.58) 100%);
-}
-.landing-feature-b .landing-feature-bg {
-  background:
-    linear-gradient(180deg, var(--landing-seam-ur) 0%, var(--landing-wash-r) 35%, var(--landing-wash-r) 65%, var(--landing-seam-rg) 100%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.42) 100%);
-}
-.landing-feature-c .landing-feature-bg {
-  background:
-    linear-gradient(180deg, var(--landing-seam-rg) 0%, var(--landing-wash-g) 35%, var(--landing-wash-g) 100%),
-    linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.58) 100%);
-}
-/* The caption is a panel for the same reason the login form is one: a paragraph of
-   body copy over full card art is unreadable no matter how the art is dimmed, and a
-   translucent blurred slab separates the two without going opaque and killing the
-   backdrop. Dark rather than --surface, because the type on it is light in both
-   colour schemes — see --on-marquee. */
-.landing-feature-inner {
-  position: sticky;
-  top: 30vh;
-  z-index: 1;
-  max-width: 640px;
-  padding: 2.25rem 2rem;
-  text-align: center;
+  padding: 0.4rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--on-marquee) 45%, transparent);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(4px);
   color: var(--on-marquee);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: var(--radius);
-  background: rgba(10, 10, 12, 0.55);
-  backdrop-filter: blur(10px);
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
-.landing-feature-icon {
-  font-size: clamp(2.8rem, 6vw, 4rem);
-  line-height: 1;
-  margin-bottom: 1rem;
-}
-.landing-feature-title {
-  font-size: clamp(1.6rem, 3.5vw, 2.4rem);
-  letter-spacing: -0.015em;
-  margin-bottom: 0.85rem;
-}
-.landing-feature-body {
-  font-size: clamp(1rem, 1.4vw, 1.1rem);
-  color: var(--on-marquee-secondary);
-  line-height: 1.6;
-  margin: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .landing-hero-hint-arrow {
-    animation: none;
-  }
-  .landing-feature-inner {
-    position: static;
-  }
+.landing-explore:hover {
+  text-decoration: none;
+  border-color: var(--on-marquee);
+  background: rgba(0, 0, 0, 0.45);
 }
 
 /* --- card marquee ---
    Full card images drifting behind an anonymous page's content in five vertical
-   lanes — the sign-in form, and the landing hero.
+   lanes — the sign-in form, and the landing.
    Each lane's track holds two identical strips; the animation moves the track
    translateY(0) → translateY(-50%), which is exactly one strip's height, so
    the second strip lands where the first was and the loop is invisible.
@@ -1788,15 +1676,8 @@ ul.announcement-warning {
     gap: 1.5rem;
   }
 
-  /* The sticky caption needs a taller offset on a phone: the header takes a larger
-     share of a short viewport, and the icon + heading + body wants breathing room
-     under it. */
-  .landing-feature {
-    padding: 4rem 1rem;
-  }
-  .landing-feature-inner {
-    top: 20vh;
-    padding: 1.5rem 1.25rem;
+  .landing-hero {
+    padding-inline: 1rem;
   }
 
   /* Five lanes at 375px would be ~65px each — the cards read as vertical
