@@ -133,6 +133,8 @@ colorless = 0.
 | `combo_cards` | the pieces of one combo | `combo_id, card_id, position` |
 | `decklist_views` | unique signed-in views of a deck (`0008`) | `decklist_id, user_id, first_viewed_at`, PK `(decklist_id, user_id)`; both FKs `ON DELETE CASCADE` |
 | `decklist_stars` | a user's star on a deck (`0008`) | `decklist_id, user_id, created_at`, PK `(decklist_id, user_id)`; both FKs `ON DELETE CASCADE` |
+| `cube_views` | unique signed-in views of a cube (`0009`) | `cube_id, user_id, first_viewed_at`, PK `(cube_id, user_id)`; both FKs `ON DELETE CASCADE` |
+| `cube_stars` | a user's star on a cube (`0009`) | `cube_id, user_id, created_at`, PK `(cube_id, user_id)`; both FKs `ON DELETE CASCADE` |
 | `announcements` | admin-managed banners, targeted by viewer group and page (`0006`, `0007`) | `id, markdown (1–2000 chars after trimming spaces), color (#rrggbb, lower-case), audiences text[] (logged_out\|users\|admins), locations text[] (login\|home\|dashboard\|deck_pages\|cube_pages\|own_profile\|all_profiles\|inbox\|settings), enabled (default false), position (dense 0..n-1), revision, created_at, updated_at` |
 
 `cards.slug` is a **generated** `STORED` column powering `/cards/<slug>`, so it
@@ -158,6 +160,12 @@ owner can't star their own deck. Rows outlive a deck going private (it just stop
 being reachable) and go with the deck on delete. `store.DeckEngagement` counts a
 whole listing in one query; every deck list item and the deck detail carry
 `view_count`, `star_count` and `starred` (false signed out).
+
+Cubes get the same in `cube_views`/`cube_stars` (`0009`) with the same rules, owner
+being `cubes.owner_id`: updating a `cubes` row fires `cubes_touch_updated_at`, so a
+view never touches it. An orphaned cube (null owner) excludes nobody.
+`store.CubeEngagement` batches a listing the same way, and every `cubeView`
+(`GET /cubes`, `GET /cubes/{id}`, create and patch responses) carries the three keys.
 
 `cube_sync_progress.unresolved` holds names Scryfall could not resolve on the last
 sync. They are dropped from the pool, so surfacing them is what keeps a typo from
@@ -367,6 +375,8 @@ POST   /api/cubes/{id}/sync        GET /api/cubes/{id}/sync-status              
 POST   /api/cubes/{id}/combos      PATCH /api/combos/{id}   DELETE /api/combos/{id} (owner/admin)
 DELETE /api/cubes/{id}/members/{userId}                                             (owner/admin)
 GET    /api/cubes/{id}/invites     POST /api/cubes/{id}/invites                     (owner/admin)
+POST   /api/cubes/{id}/view        (cube read rule; idempotent; owner -> 204, nothing recorded)
+PUT    /api/cubes/{id}/star        DELETE /api/cubes/{id}/star   (cube read rule; idempotent; owner PUT -> 403)
 GET    /api/me/invites             POST /api/invites/{id}/accept|decline           (invitee)
 GET    /api/me/notifications       POST /api/me/notifications/{id}/read|read-all
 GET    /api/me/inbox/unread        ({invites, notifications} counts for the menu badge)
