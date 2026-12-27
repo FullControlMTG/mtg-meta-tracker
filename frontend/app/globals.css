@@ -366,6 +366,76 @@ h3 {
   color: var(--text);
 }
 
+/* Admin-authored announcement banners, first thing under the nav on `/`. Kept small:
+   a one-line banner is one line tall, so every block margin inside is zeroed and
+   headings render as bold body text (AnnouncementBanner). Background and text colour are inline, per banner. */
+.announcement-banners {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+.announcement-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.announcement-banner-body {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.announcement-banner-body > * {
+  margin: 0;
+}
+.announcement-banner-body > * + * {
+  margin-top: 0.25rem;
+}
+.announcement-banner-heading {
+  font-weight: 600;
+}
+.announcement-banner-body :is(ul, ol) {
+  padding-left: 1.25rem;
+}
+.announcement-banner-body a {
+  color: inherit;
+  text-decoration: underline;
+}
+.announcement-banner-body code {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 4px;
+  padding: 0 0.25rem;
+}
+.announcement-banner-close {
+  background: none;
+  border: none;
+  color: inherit;
+  opacity: 0.8;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  cursor: pointer;
+  padding: 0 0.2rem;
+}
+.announcement-banner-close:hover {
+  opacity: 1;
+}
+/* On the landing the stack sits over the viewport-pinned marquee, so it needs its own
+   stacking order, like the nav; the hero below keeps its full-height layout. */
+.landing-announcements {
+  position: relative;
+  z-index: 2;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 1.5rem;
+}
+.landing-announcements .announcement-banners {
+  margin: 0.75rem 0 0;
+}
+
 /* --- search --- */
 
 /* The bare `input` rule below is width: 100% — a filter box wants to be a box. */
@@ -1612,6 +1682,7 @@ table.table-dense td.cell-fill {
     inset: -10px -6px;
   }
   .invite-banner-close,
+  .announcement-banner-close,
   .modal-close,
   .mark-read {
     min-width: 2rem;

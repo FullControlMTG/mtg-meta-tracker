@@ -12,6 +12,7 @@ import {
 import { useSession } from "@/components/SessionProvider";
 import { CardMarqueeBackground } from "@/components/CardMarqueeBackground";
 import { InviteBanner } from "@/components/InviteBanner";
+import { AnnouncementBanners } from "@/components/AnnouncementBanners";
 import { DashboardDecks } from "@/components/DashboardDecks";
 import { DashboardCubes } from "@/components/DashboardCubes";
 
@@ -29,6 +30,11 @@ export default function Home() {
       {/* One marquee for the whole page, not one per section: it is viewport-pinned,
           so every panel below scrolls over the same continuous drift. */}
       <CardMarqueeBackground />
+      {/* Positioned above the marquee, like the nav. This tree only mounts once the
+          session reads signed out, so a sign-out refetches for that audience. */}
+      <div className="landing-announcements">
+        <AnnouncementBanners key="anon" />
+      </div>
       <section className="landing-hero">
         <div className="landing-hero-inner">
           <h1 className="landing-title">
@@ -41,9 +47,6 @@ export default function Home() {
             <Link href="/login" className="button">
               Sign in
             </Link>
-            <p className="muted" style={{ marginTop: "0.75rem", fontSize: "0.85rem" }}>
-              No account? Ask an admin to create one for you.
-            </p>
           </div>
           <div className="landing-hero-hint" aria-hidden>
             <span>Scroll</span>
@@ -94,6 +97,8 @@ function Dashboard({ me }: { me: PublicUser }) {
 
   return (
     <main className="container">
+      {/* Keyed on the account, so a different sign-in refetches for its audience. */}
+      <AnnouncementBanners key={myId} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem 1rem" }}>
         <h1 style={{ margin: 0 }}>Welcome, {me.display_name || me.username}</h1>
         <Link href={`/${me.username}`} className="tap-target">

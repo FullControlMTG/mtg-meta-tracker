@@ -973,7 +973,17 @@ schema has no columns the old code reads.
 Backend: `go-chi/chi/v5`, `google/uuid`, `jackc/pgx/v5`, `golang.org/x/crypto`,
 `golang.org/x/sync`. Nothing else direct.
 
-Frontend: `next`, `react`, `react-dom` at runtime; `typescript` and `@types/*` in
-dev. No UI, styling, charting, or data-fetching library.
+Frontend: `next`, `react`, `react-dom` and `react-markdown` at runtime;
+`typescript` and `@types/*` in dev. No UI, styling, charting, or data-fetching
+library.
+
+`react-markdown` (v9) renders the admin-authored announcement banners on `/`
+(`AnnouncementBanner`). It was added rather than hand-rolling a parser because the
+text is untrusted markup: it builds React elements, never `innerHTML`, and with no
+`rehype-raw` plugin raw HTML is skipped; its default URL sanitizer neutralises
+`javascript:` links, and `img` is disallowed to keep banners small. Don't add
+`rehype-raw` or swap in an HTML-string renderer. Dismissals live in the browser
+only: `localStorage` key `pws.announcement.dismissed.<id>` holds the dismissed
+`revision`, so an admin edit re-shows the banner (`lib/announcements.ts`).
 
 External: Scryfall only.
