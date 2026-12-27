@@ -1025,14 +1025,33 @@ label {
    Which means *every* background in this block has to stay translucent. An opaque
    layer here — `var(--page)`, `var(--surface)` — is painted over the marquee and
    punches a hole in it for the height of that section. The washes below are all rgba
-   or colour-mix for exactly that reason; keep them that way. */
+   or colour-mix for exactly that reason; keep them that way.
+
+   Each section takes one mana colour, in WUBRG order with black skipped: hero W,
+   then U, R, G. The hexes are MTG's own, copied from frontend/lib/colors.ts — CSS
+   can't import them, so keep the two in step. Every wash is a vertical gradient: the
+   section's own colour through its body, easing at each shared edge to the 50/50 mix
+   with its neighbour. Both sides of a boundary read the same `--landing-seam-*`, so
+   the colour is identical across the edge and the scroll shows a blend, not a line.
+   The black scrims follow the same rule — the alpha at each edge matches the
+   neighbour's. The hero's top and G's bottom have no neighbour and stay plain. */
 .landing {
   padding: 0;
+  /* Mana hexes from frontend/lib/colors.ts: W #fffbe8, U #0e68ab, R #d3202a,
+     G #00733e. White sits lower so the hero glows rather than greying out. */
+  --landing-wash-w: rgba(255, 251, 232, 0.14);
+  --landing-wash-u: rgba(14, 104, 171, 0.26);
+  --landing-wash-r: rgba(211, 32, 42, 0.26);
+  --landing-wash-g: rgba(0, 115, 62, 0.26);
+  --landing-seam-wu: color-mix(in srgb, var(--landing-wash-w), var(--landing-wash-u));
+  --landing-seam-ur: color-mix(in srgb, var(--landing-wash-u), var(--landing-wash-r));
+  --landing-seam-rg: color-mix(in srgb, var(--landing-wash-r), var(--landing-wash-g));
 }
 /* Positioned so it paints above the marquee rather than under it, like the feature
    sections below. The dark centre radial is first in the stack: the marquee's own
    vignette is at its lightest in the middle of the viewport, which is where the
-   title sits, so the hero deepens it locally to keep the type off the art. */
+   title sits, so the hero deepens it locally to keep the type off the art. Under it,
+   the W wash, then a black scrim that ramps up to feature a's starting 0.42. */
 .landing-hero {
   position: relative;
   min-height: calc(100vh - 60px);
@@ -1042,8 +1061,8 @@ label {
   padding: 2rem 1.5rem 6rem;
   background:
     radial-gradient(900px 650px at 50% 45%, rgba(0, 0, 0, 0.55), transparent 72%),
-    radial-gradient(1200px 600px at 20% 10%, rgba(42, 120, 214, 0.2), transparent 60%),
-    radial-gradient(900px 500px at 85% 90%, rgba(208, 59, 59, 0.16), transparent 60%);
+    linear-gradient(180deg, var(--landing-wash-w) 0%, var(--landing-wash-w) 65%, var(--landing-seam-wu) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.42) 100%);
 }
 .landing-hero-inner {
   position: relative;
@@ -1121,26 +1140,24 @@ label {
   z-index: 0;
   pointer-events: none;
 }
-/* Each panel gets a distinct wash so the transitions read; the accent radials are
-   large and off-center so they behave like a lit background, not a graphic. Each
-   stack ends in a black scrim rather than a page-coloured one — it has to let the
-   marquee through, and it has to darken it, because the caption on top is light
-   type. The scrim is what makes three sections of drifting card art read as three
-   different rooms instead of one continuous wall. */
+/* Each panel carries its mana colour (U, R, G) as a vertical wash that blends into
+   its neighbours at the shared edges — see the block comment for the seam rule. Under
+   the wash, a black scrim rather than a page-coloured one — it has to let the marquee
+   through, and it has to darken it, because the caption on top is light type. Its
+   alpha alternates 0.42 / 0.58 at the edges and matches across every boundary. */
 .landing-feature-a .landing-feature-bg {
   background:
-    radial-gradient(800px 600px at 80% 20%, rgba(42, 120, 214, 0.28), transparent 65%),
+    linear-gradient(180deg, var(--landing-seam-wu) 0%, var(--landing-wash-u) 35%, var(--landing-wash-u) 65%, var(--landing-seam-ur) 100%),
     linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.58) 100%);
 }
 .landing-feature-b .landing-feature-bg {
   background:
-    radial-gradient(900px 500px at 20% 70%, rgba(12, 163, 12, 0.24), transparent 65%),
+    linear-gradient(180deg, var(--landing-seam-ur) 0%, var(--landing-wash-r) 35%, var(--landing-wash-r) 65%, var(--landing-seam-rg) 100%),
     linear-gradient(180deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.42) 100%);
 }
 .landing-feature-c .landing-feature-bg {
   background:
-    radial-gradient(700px 600px at 60% 30%, rgba(208, 59, 59, 0.22), transparent 65%),
-    radial-gradient(700px 500px at 30% 80%, rgba(42, 120, 214, 0.18), transparent 65%),
+    linear-gradient(180deg, var(--landing-seam-rg) 0%, var(--landing-wash-g) 35%, var(--landing-wash-g) 100%),
     linear-gradient(180deg, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.58) 100%);
 }
 /* The caption is a panel for the same reason the login form is one: a paragraph of
