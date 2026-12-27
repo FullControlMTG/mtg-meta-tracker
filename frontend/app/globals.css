@@ -1619,6 +1619,66 @@ ul.announcement-warning {
   margin-top: 1rem;
 }
 
+/* --- engagement ---
+   EngagementStats (read-only counts for tiles and headers) and StarButton (the toggle on
+   a deck or cube page). The glyphs are currentColor SVG, so both follow the scheme. */
+.engagement-icon {
+  width: 0.95em;
+  height: 0.95em;
+  flex: none;
+}
+.engagement-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.engagement-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.engagement-sep {
+  color: var(--muted);
+}
+.star-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.star-button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-secondary);
+}
+.star-button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.star-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+/* A signed-out visitor's count: same shape as the button, minus the border, so it
+   doesn't read as something to press. */
+.star-button--static {
+  border-color: transparent;
+  background: none;
+  cursor: default;
+}
+
 /* --- mobile ---
    The app's one width breakpoint. Everything above is written for a desktop; this is the
    whole of what a phone changes. Keep it that way — a second number to remember is a
@@ -1795,7 +1855,8 @@ ul.announcement-warning {
   }
   select,
   button.button,
-  .ghost-button {
+  .ghost-button,
+  .star-button {
     min-height: 2rem;
   }
   .mark-read {

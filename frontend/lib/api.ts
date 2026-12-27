@@ -243,7 +243,15 @@ export interface Collection {
   name: string;
   is_public: boolean;
 }
-export interface CubeView {
+// A deck's or cube's engagement, as every listing and detail view carries it. A view is
+// one signed-in non-owner who has opened it; `starred` is the caller's own star, false
+// when signed out.
+export interface Engagement {
+  view_count: number;
+  star_count: number;
+  starred: boolean;
+}
+export interface CubeView extends Engagement {
   cube: Cube;
   // Copies in the pool, and the distinct printings behind them. Equal for a
   // singleton cube; a themed cube can run many copies of one card.
@@ -374,7 +382,7 @@ export interface PublicUser {
   role: string;
   created_at?: string;
 }
-export interface DecklistListItem {
+export interface DecklistListItem extends Engagement {
   decklist: Decklist;
   color_string: string;
   // Owner and cube, denormalized onto the listing so the deck table can filter on
@@ -386,7 +394,7 @@ export interface DecklistListItem {
   // for a standalone deck.
   collections: Collection[];
 }
-export interface DecklistDetail {
+export interface DecklistDetail extends Engagement {
   decklist: Decklist;
   color_string: string;
   cards: DecklistCard[];
@@ -399,6 +407,13 @@ export interface DecklistDetail {
   // responses; absent on plain reads.
   unresolved?: string[];
 }
+
+// An Explore cube tile: the cube, its public active deck count, and its owner.
+export interface ExploreCube extends CubeView {
+  deck_count: number;
+  owner?: PublicUser;
+}
+export type ExploreSort = "popular" | "recent";
 
 export interface RunMeta {
   id: string;
@@ -679,6 +694,42 @@ export const setCubeVisibility = (id: string, isPublic: boolean, confirm = false
     is_public: isPublic,
     confirm,
   });
+
+// --- engagement: views, stars, explore ---
+
+// A view is a side effect of opening the page, never something the page waits on or
+// reports, so it resolves either way.
+async function recordView(path: string): Promise<void> {
+  try {
+    await apiPost<void>(path);
+  } catch {
+    // ignored: a lost view is not worth surfacing
+  }
+}
+
+// Resolves whether the server accepted the change, so an optimistic toggle can roll
+// back on false (an owner's own deck is a 403, a deck gone private a 404).
+async function setStar(path: string, starred: boolean): Promise<boolean> {
+  try {
+    await (starred ? apiPut<void>(path) : apiDelete<void>(path));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const recordDeckView = (id: string) => recordView(`/decklists/${seg(id)}/view`);
+export const setDeckStar = (id: string, starred: boolean) =>
+  setStar(`/decklists/${seg(id)}/star`, starred);
+export const recordCubeView = (id: string) => recordView(`/cubes/${seg(id)}/view`);
+export const setCubeStar = (id: string, starred: boolean) =>
+  setStar(`/cubes/${seg(id)}/star`, starred);
+// Public objects only, `limit` 1–50 (server default 12). Null on any failure, which
+// the explore page renders as an empty list.
+export const exploreDecks = (sort: ExploreSort, limit?: number) =>
+  apiGetOptional<DecklistListItem[]>(`/explore/decks${query({ sort, limit })}`, 0);
+export const exploreCubes = (sort: ExploreSort, limit?: number) =>
+  apiGetOptional<ExploreCube[]>(`/explore/cubes${query({ sort, limit })}`, 0);
 
 export const listNotifications = (limit?: number) =>
   apiGetOptional<Notification[]>(`/me/notifications${query({ limit })}`, 0);
