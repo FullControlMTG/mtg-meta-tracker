@@ -1010,7 +1010,7 @@ Frontend: `next`, `react`, `react-dom` and `react-markdown` at runtime;
 `typescript` and `@types/*` in dev. No UI, styling, charting, or data-fetching
 library.
 
-`react-markdown` (v9) renders the admin-authored announcement banners on `/`
+`react-markdown` (v9) renders the admin-authored announcement banners
 (`AnnouncementBanner`). It was added rather than hand-rolling a parser because the
 text is untrusted markup: it builds React elements, never `innerHTML`, and with no
 `rehype-raw` plugin raw HTML is skipped; its default URL sanitizer neutralises
@@ -1020,13 +1020,37 @@ only: `localStorage` key `pws.announcement.dismissed.<id>` holds the dismissed
 `revision`, so an admin edit re-shows the banner (`lib/announcements.ts`).
 
 A page renders `<AnnouncementBanners locations={[…]} />` with every location value it
-counts as (`/` passes `["home"]` signed out and `["dashboard"]` signed in); it fetches
+counts as, as the first panel under the nav; it fetches
 `GET /api/announcements?locations=…` and refetches only when the joined value
-changes, so callers can pass an array literal.
+changes, so callers can pass an array literal. Each placement is keyed on the
+session so signing in or out refetches: `/` keys its own, and every other page goes
+through `SessionAnnouncementBanners`, which also waits for the session to load so a
+signed-in visitor never fetches the signed-out set first. Where banners render:
+
+| Route | Locations |
+|---|---|
+| `/` | `home` signed out, `dashboard` signed in |
+| `/login` | `login` |
+| `/decks` (redirects to your decks or `/login`), `/decks/[deckId]` | `deck_pages` |
+| `/cube/[id]` and every tab under it | `cube_pages` |
+| `/[username]`, `/[username]/decks`, `/[username]/cubes` | `own_profile` + `all_profiles` when `is_self`, else `all_profiles` |
+| `/inbox` (and `/invites`, a server redirect to it) | `inbox` |
+| `/settings` | `settings` |
+
+The cube tabs share one placement, in `cube/[id]/layout.tsx` above the cube header:
+`CubeAnnouncementBanners` picks the locations from the path, so no cube page places
+its own stack. It maps `/cube/[id]/decks/[deckId]` to `cube_pages` + `deck_pages`,
+but `next.config.mjs` redirects that path to `/decks/[deckId]` before the layout
+renders, so in practice a cube deck link shows the `deck_pages` set.
+
+Deliberately none: `/admin/**`, `/decks/new`, `/decks/[deckId]/edit`,
+`/cube/[id]/decks/new`, `/cube/[id]/decks/[deckId]/edit` (the layout renders nothing
+for either) and `/collections/new`. Forms and site administration stay clear of
+banners.
 
 Admins manage banners at `/admin/announcements` (`AnnouncementAdminList`,
 `AnnouncementEditor`). Every preview there, in the list and in the editor, is the
-same `AnnouncementBanner` in `preview` mode, so it can't drift from what `/` shows.
+same `AnnouncementBanner` in `preview` mode, so it can't drift from what the pages show.
 The editor's audiences and locations are checkboxes kept in the server's enum order
 (`inEnumOrder`), with **Everyone** / **Signed in** shortcuts; Save waits for at least
 one of each. `LOCATION_REACHABLE_BY` records which groups can ever open each page

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { apiPost } from "@/lib/api";
 import { useSession } from "@/components/SessionProvider";
+import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 
 export default function SettingsPage() {
   const { me } = useSession();
@@ -44,6 +45,7 @@ export default function SettingsPage() {
   if (me === null) {
     return (
       <main className="container">
+        <SessionAnnouncementBanners locations={["settings"]} />
         <h1>Settings</h1>
         <p>
           You need to <Link href="/login">sign in</Link> to change your settings.
@@ -54,6 +56,7 @@ export default function SettingsPage() {
 
   return (
     <main className="container" style={{ maxWidth: 420 }}>
+      <SessionAnnouncementBanners locations={["settings"]} />
       <h1>Settings</h1>
       <p className="muted">
         Signed in as <Link href={`/${me.username}`}>@{me.username}</Link>.

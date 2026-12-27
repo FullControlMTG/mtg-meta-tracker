@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { apiPost, type PublicUser } from "@/lib/api";
 import { useSession } from "@/components/SessionProvider";
 import { CardMarqueeBackground } from "@/components/CardMarqueeBackground";
+import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,6 +36,7 @@ export default function LoginPage() {
   return (
     <main className="container login-shell" style={{ maxWidth: 420 }}>
       <CardMarqueeBackground />
+      <SessionAnnouncementBanners locations={["login"]} />
       <h1>Sign in</h1>
       <form onSubmit={submit} className="card login-card">
         <label htmlFor="login">Username or email</label>

@@ -10,6 +10,7 @@ import { PrivacyBadge } from "@/components/PrivacyBadge";
 import type { CardGroupKey } from "@/lib/colors";
 import { StatTile } from "@/components/StatTile";
 import { OwnerActions } from "@/components/OwnerActions";
+import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 import { fmtDate, pct } from "@/lib/format";
 
 const DECK_MAX_COLS = 5;
@@ -39,6 +40,7 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
 
   return (
     <main className="container">
+      <SessionAnnouncementBanners locations={["deck_pages"]} />
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <h1 style={{ margin: 0 }}>{d.name}</h1>
         <ColorPips bits={d.color_identity} splash={d.splash_colors} showCode />

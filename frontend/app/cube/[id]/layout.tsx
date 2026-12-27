@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGetOptional, type CubeView } from "@/lib/api";
 import { CubeTabs } from "@/components/CubeTabs";
+import { CubeAnnouncementBanners } from "@/components/CubeAnnouncementBanners";
 import { CubeManageLink } from "@/components/CubeManageLink";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 
@@ -24,6 +25,8 @@ export default async function CubeLayout({
 
   return (
     <div className="container">
+      {/* Above the cube header, for every tab; it picks the locations by path. */}
+      <CubeAnnouncementBanners />
       <div
         style={{
           display: "flex",

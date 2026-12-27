@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/SessionProvider";
+import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 
 // /decks has no list of its own: a signed-in user's decks live at /<username>/decks.
 // This resolves on the client because a server-side /auth/me 401 is turned into a
@@ -16,5 +17,9 @@ export default function DecksIndex() {
     router.replace(me ? `/${encodeURIComponent(me.username)}/decks` : "/login");
   }, [me, router]);
 
-  return <main className="container" aria-hidden />;
+  return (
+    <main className="container">
+      <SessionAnnouncementBanners locations={["deck_pages"]} />
+    </main>
+  );
 }

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/SessionProvider";
+import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 import { InviteList } from "@/components/InviteList";
 import { NotificationList } from "@/components/NotificationList";
 
@@ -20,6 +21,7 @@ export default function InboxPage() {
 
   return (
     <main className="container" style={{ maxWidth: 640 }}>
+      <SessionAnnouncementBanners locations={["inbox"]} />
       <h1>Inbox</h1>
 
       <section style={{ marginTop: "1.5rem" }}>

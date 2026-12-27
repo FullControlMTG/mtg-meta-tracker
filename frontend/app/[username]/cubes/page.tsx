@@ -5,6 +5,7 @@ import { cubePath } from "@/lib/cube";
 import { fmtDate } from "@/lib/format";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { RoleBadge } from "@/components/RoleBadge";
+import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,9 @@ export default async function UserCubesPage({ params }: { params: { username: st
 
   return (
     <main className="container">
+      <SessionAnnouncementBanners
+        locations={is_self ? ["own_profile", "all_profiles"] : ["all_profiles"]}
+      />
       <div>
         <p className="muted" style={{ margin: "0 0 0.15rem" }}>
           <Link href={`/${user.username}`}>{user.display_name}</Link>
