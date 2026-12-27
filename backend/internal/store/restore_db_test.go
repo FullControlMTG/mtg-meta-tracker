@@ -89,7 +89,7 @@ func checkReimported(t *testing.T, dst *Store, report *ReimportReport) {
 	}
 	var inCube bool
 	if err := dst.pool.QueryRow(ctx, `
-		SELECT d.tags = ARRAY[c.deck_tag] AND d.format = 'cube' FROM decklists d, cubes c`,
+		SELECT d.tags = ARRAY[c.deck_tag] AND d.format = 'limited' FROM decklists d, cubes c`,
 	).Scan(&inCube); err != nil {
 		t.Fatal(err)
 	}
