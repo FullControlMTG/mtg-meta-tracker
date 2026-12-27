@@ -454,8 +454,10 @@ scroll up; an open account menu keeps it in place.
   read. Decks show `CollectionChips` ("Standalone" when filed under no cube); cubes
   show `RoleBadge` and `PrivacyBadge`.
 - `/decks/[deckId]` — the deck page (card fan, combos, collections), with the
-  owner's privacy switch (`DeckPrivacyToggle`). *(dynamic: fetched per viewer, no
-  cache)* `/cube/[id]/decks/[deckId]`
+  owner's privacy switch (`DeckPrivacyToggle`) and `DeckEngagement` in the header:
+  the view count and `StarButton` (counts only for the owner), plus one
+  `recordDeckView` per page load for a signed-in non-owner. *(dynamic: fetched per
+  viewer, no cache)* `/cube/[id]/decks/[deckId]`
   redirects here, and `/decks` redirects to the caller's `/<username>/decks` (or
   `/login`).
 - `/decks/new[?collection=<cube id>]`, `/decks/[deckId]/edit` — the deck form: list

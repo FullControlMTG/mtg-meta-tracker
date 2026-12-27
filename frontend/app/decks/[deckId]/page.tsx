@@ -5,6 +5,7 @@ import { ColorPips } from "@/components/ColorPips";
 import { CardBrowser } from "@/components/CardBrowser";
 import { CollectionChips } from "@/components/CollectionChips";
 import { ComboList } from "@/components/ComboList";
+import { DeckEngagement } from "@/components/DeckEngagement";
 import { DeckPrivacyToggle } from "@/components/DeckPrivacyToggle";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import type { CardGroupKey } from "@/lib/colors";
@@ -49,6 +50,16 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
           <h1 style={{ margin: 0 }}>{d.name}</h1>
           <ColorPips bits={d.color_identity} splash={d.splash_colors} showCode />
           <PrivacyBadge isPublic={d.is_public} />
+          <DeckEngagement
+            deckId={d.id}
+            ownerId={d.user_id}
+            // Only the three counts: the whole detail would ship every card to the client.
+            engagement={{
+              view_count: detail.view_count,
+              star_count: detail.star_count,
+              starred: detail.starred,
+            }}
+          />
         </div>
         <p className="muted">
           {user && (
