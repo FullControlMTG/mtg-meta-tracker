@@ -7,6 +7,7 @@ import { isApiError, setCubeVisibility, type ConfirmRequiredDetails, type Visibi
 import { Modal } from "@/components/Modal";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { ConflictNotice } from "@/components/ConflictNotice";
+import { plural } from "@/lib/format";
 
 // The manage page's public/private switch. Going private is asked first without
 // `confirm`: a cube with nothing to undo switches at once, and one whose decks or pins
@@ -121,8 +122,4 @@ function ImpactSummary({ impact }: { impact: VisibilityImpact }) {
       </p>
     </>
   );
-}
-
-function plural(n: number, noun: string): string {
-  return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }

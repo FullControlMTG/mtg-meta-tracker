@@ -36,8 +36,12 @@ export default function Explore() {
     let live = true;
     const sorts: ExploreSort[] = ["popular", "recent"];
     for (const sort of sorts) {
-      exploreDecks(sort, ROW_SIZE).then((r) => live && setDecks((s) => ({ ...s, [sort]: r })));
-      exploreCubes(sort, ROW_SIZE).then((r) => live && setCubes((s) => ({ ...s, [sort]: r })));
+      exploreDecks(sort, ROW_SIZE).then(
+        (r) => live && setDecks((s) => ({ ...s, [sort]: r })),
+      );
+      exploreCubes(sort, ROW_SIZE).then(
+        (r) => live && setCubes((s) => ({ ...s, [sort]: r })),
+      );
     }
     return () => {
       live = false;
@@ -91,9 +95,17 @@ function ExploreRow<T>({
   let body: ReactNode;
   if (items === undefined) {
     body = (
-      <div className="explore-grid" aria-busy="true" aria-label={`Loading ${title.toLowerCase()}`}>
+      <div
+        className="explore-grid"
+        aria-busy="true"
+        aria-label={`Loading ${title.toLowerCase()}`}
+      >
         {Array.from({ length: ROW_SIZE }, (_, i) => (
-          <div key={i} className="explore-tile explore-tile--skeleton" aria-hidden="true" />
+          <div
+            key={i}
+            className="explore-tile explore-tile--skeleton"
+            aria-hidden="true"
+          />
         ))}
       </div>
     );

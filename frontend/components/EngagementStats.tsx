@@ -1,3 +1,5 @@
+import { plural } from "@/lib/format";
+
 // The engagement glyphs. Both are SVG in currentColor rather than emoji, so they take
 // the surrounding text colour in either scheme and sit at the same size and weight.
 export function EyeIcon() {
@@ -28,8 +30,6 @@ export function StarIcon({ filled = false }: { filled?: boolean }) {
     </svg>
   );
 }
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // "👁 N · ★ N" for tiles and headers. Read-only; the star toggle is StarButton.
 // role="img" because an aria-label on a bare span is ignored, and the glyphs are

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import type { ExploreCube } from "@/lib/api";
 import { EngagementStats } from "@/components/EngagementStats";
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+import { plural } from "@/lib/format";
 
 // One cube on the Explore page: name, owner, how many public decks are filed under it
 // and how many cards its pool holds, and its counts. The whole tile is the link.
