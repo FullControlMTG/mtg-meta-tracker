@@ -264,7 +264,7 @@ func (s *Store) GetDecklistCards(ctx context.Context, decklistID uuid.UUID) ([]d
 // when the raw list changed). The caller keeps d.FeaturedCardIDs inside the new
 // list's resolved main board. is_public is deliberately not written: visibility
 // has its own write path, and saving a stale copy here would undo a cube's cascade
-// to private.
+// to private. A nil d.Format leaves the stored format alone.
 func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []domain.DecklistCard) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -275,11 +275,11 @@ func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []
 	ct, err := tx.Exec(ctx, `
 		UPDATE decklists SET user_id=$2, name=$3, description=$4, color_identity=$5, splash_colors=$6,
 			archetype=$7, source_url=$8, decklist_raw=$9, card_count=$10, status=$11, played_at=$12,
-			tags=$13, featured_card_ids=$14, updated_at=now()
+			tags=$13, featured_card_ids=$14, format=COALESCE($15, format), updated_at=now()
 		WHERE id=$1`,
 		d.ID, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors, d.Archetype,
 		d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, tagsOrEmpty(d.Tags),
-		idsOrEmpty(d.FeaturedCardIDs))
+		idsOrEmpty(d.FeaturedCardIDs), d.Format)
 	if err != nil {
 		return err
 	}
