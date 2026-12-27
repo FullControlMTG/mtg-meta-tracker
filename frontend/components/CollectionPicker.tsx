@@ -19,8 +19,8 @@ function removeCollection(selected: string[], id: string): string[] {
   return selected.filter((s) => s !== id);
 }
 
-// The Collections field of the deck form: a select of the cubes not yet chosen, and
-// the chosen ones as removable chips. Nothing chosen means a standalone deck. The
+// The deck form's collection picker: a select of the cubes not yet chosen, and the
+// chosen ones as removable chips. Nothing chosen means a standalone deck. The
 // order of `selected` is the order they were added in, and the first one is the cube
 // the backend resolves printings against, so it is preserved.
 export function CollectionPicker({
@@ -32,13 +32,7 @@ export function CollectionPicker({
   selected: string[];
   onChange: (ids: string[]) => void;
 }) {
-  if (options.length === 0) {
-    return (
-      <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
-        You aren&apos;t in any cubes yet, so this deck will be standalone.
-      </p>
-    );
-  }
+  if (options.length === 0) return null;
 
   const byId = new Map(options.map((o) => [o.cube.id, o]));
   const chosen = selected.flatMap((id) => byId.get(id) ?? []);
@@ -62,21 +56,16 @@ export function CollectionPicker({
         ))}
       </select>
 
-      {chosen.length === 0 ? (
-        <span className="muted" style={{ fontSize: "0.8rem" }}>
-          Standalone deck
-        </span>
-      ) : (
+      {chosen.length > 0 && (
         <ul
           className="chips"
           aria-label="Selected collections"
           style={{ listStyle: "none", margin: 0, padding: 0, maxWidth: "100%" }}
         >
-          {chosen.map(({ cube, role }, i) => (
+          {chosen.map(({ cube, role }) => (
             <li
               key={cube.id}
               className="chip"
-              title={i === 0 ? "Primary cube: card printings resolve against it" : undefined}
               style={{ gap: "0.35rem", padding: "0 0 0 8px", maxWidth: "100%", minWidth: 0 }}
             >
               <span

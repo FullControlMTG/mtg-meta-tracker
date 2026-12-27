@@ -58,7 +58,8 @@ type Props = {
 } & ({ mode: "create" } | { mode: "edit"; deckId: string });
 
 // The deck fields shared by /decks/new and /decks/<id>/edit: the owner picker, the
-// collection picker, privacy, and the live color/combo preview.
+// opt-in collection picker, privacy, the live color/combo preview, and (create only)
+// an opt-in record for a deck filed under a collection.
 export function DeckForm(props: Props) {
   const { me, initial, initialOwner, currentCollections, mode } = props;
   const isAdmin = me.role === "admin";
@@ -66,6 +67,13 @@ export function DeckForm(props: Props) {
   const [v, setV] = useState<DeckFormValues>(initial);
   const set = <K extends keyof DeckFormValues>(k: K, val: DeckFormValues[K]) =>
     setV((prev) => ({ ...prev, [k]: val }));
+
+  // Filing and a record are both opt-in. A preselected cube (?collection=<id>) or a
+  // deck already filed starts with the box checked. A record only means something
+  // inside a collection, so it is offered only once one is chosen.
+  const [addToCollection, setAddToCollection] = useState(initial.collectionIds.length > 0);
+  const [trackRecord, setTrackRecord] = useState(false);
+  const showRecord = mode === "create" && v.collectionIds.length > 0;
 
   const [options, setOptions] = useState<CollectionOption[]>([]);
   const [users, setUsers] = useState<Record<string, PublicUser[]>>({});
@@ -165,16 +173,21 @@ export function DeckForm(props: Props) {
     };
   }, [v.raw, collectionKey]);
 
-  const privateChosen = options.filter(
-    (o) => !o.cube.is_public && v.collectionIds.includes(o.cube.id),
-  );
+  function toggleCollections(on: boolean) {
+    setAddToCollection(on);
+    // Unchecking files the deck nowhere; re-checking starts from an empty picker.
+    if (!on) set("collectionIds", []);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setErr(null);
     try {
-      await props.onSubmit({ values: v, canAssign });
+      // A record typed and then hidden (box unchecked, or every cube removed) must not
+      // be sent.
+      const values = showRecord && trackRecord ? v : { ...v, wins: "", losses: "" };
+      await props.onSubmit({ values, canAssign });
     } catch (e) {
       setErr(e);
     } finally {
@@ -247,10 +260,7 @@ export function DeckForm(props: Props) {
       </div>
 
       {mode === "create" ? (
-        <label
-          className="form-check"
-          title="Anyone, signed out included, can view a public deck."
-        >
+        <label className="form-check">
           <input
             type="checkbox"
             checked={v.isPublic}
@@ -268,20 +278,20 @@ export function DeckForm(props: Props) {
         </div>
       )}
 
-      <label>Collections</label>
-      <CollectionPicker
-        options={options}
-        selected={v.collectionIds}
-        onChange={(ids) => set("collectionIds", ids)}
-      />
-      {v.isPublic && privateChosen.length > 0 && (
-        <p className="muted" style={{ margin: "0.5rem 0 0", fontSize: "0.85rem" }}>
-          A public deck can&apos;t be filed under a private cube (
-          {privateChosen.map((o) => o.cube.name).join(", ")}).{" "}
-          {mode === "create"
-            ? "Uncheck Public, or remove that collection."
-            : "Remove that collection, or make the deck private first."}
-        </p>
+      <label className="form-check">
+        <input
+          type="checkbox"
+          checked={addToCollection}
+          onChange={(e) => toggleCollections(e.target.checked)}
+        />
+        Add to a collection
+      </label>
+      {addToCollection && (
+        <CollectionPicker
+          options={options}
+          selected={v.collectionIds}
+          onChange={(ids) => set("collectionIds", ids)}
+        />
       )}
 
       <label htmlFor="list">Decklist</label>
@@ -318,7 +328,17 @@ export function DeckForm(props: Props) {
         </div>
       )}
 
-      {mode === "create" && (
+      {showRecord && (
+        <label className="form-check">
+          <input
+            type="checkbox"
+            checked={trackRecord}
+            onChange={(e) => setTrackRecord(e.target.checked)}
+          />
+          Track record
+        </label>
+      )}
+      {showRecord && trackRecord && (
         <>
           <label>Record</label>
           <div className="record-input" role="group" aria-label="Record">
