@@ -124,10 +124,8 @@ func featuredCards(ids []uuid.UUID, cards []store.DecklistCardView) []FeaturedCa
 func (s *Server) deckCovers(r *http.Request, ids []uuid.UUID) map[uuid.UUID][]uuid.UUID {
 	covers, err := s.store.DeckCovers(r.Context(), ids)
 	if err != nil {
-		covers = map[uuid.UUID][]uuid.UUID{}
-	}
-	for _, id := range ids {
-		if covers[id] == nil {
+		covers = make(map[uuid.UUID][]uuid.UUID, len(ids))
+		for _, id := range ids {
 			covers[id] = []uuid.UUID{}
 		}
 	}

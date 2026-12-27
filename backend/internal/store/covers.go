@@ -58,27 +58,3 @@ func (s *Store) covers(ctx context.Context, sql string, ids []uuid.UUID) (map[uu
 	}
 	return out, rows.Err()
 }
-
-// CardNames returns the canonical name of each given card that is cached, in one
-// query. A deck's featured picks match on these as well as on the names as written.
-func (s *Store) CardNames(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]string, error) {
-	out := make(map[uuid.UUID]string, len(ids))
-	if len(ids) == 0 {
-		return out, nil
-	}
-	rows, err := s.pool.Query(ctx,
-		`SELECT scryfall_id, name FROM cards WHERE scryfall_id = ANY($1::uuid[])`, ids)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id uuid.UUID
-		var name string
-		if err := rows.Scan(&id, &name); err != nil {
-			return nil, err
-		}
-		out[id] = name
-	}
-	return out, rows.Err()
-}

@@ -262,8 +262,9 @@ func (s *Store) GetDecklistCards(ctx context.Context, decklistID uuid.UUID) ([]d
 // UpdateDecklist rewrites metadata, featured cards and tags (which file the deck
 // under its cubes); when cards is non-nil the card rows are fully replaced (used
 // when the raw list changed). The caller keeps d.FeaturedCardIDs inside the new
-// list's resolved main board. is_public is deliberately not written: visibility has its own write
-// path, and saving a stale copy here would undo a cube's cascade to private.
+// list's resolved main board. is_public is deliberately not written: visibility
+// has its own write path, and saving a stale copy here would undo a cube's cascade
+// to private.
 func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []domain.DecklistCard) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
