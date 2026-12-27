@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { useSession } from "@/components/SessionProvider";
 import { StarIcon } from "@/components/EngagementStats";
 
+const plural = (n: number) => `${n} star${n === 1 ? "" : "s"}`;
+
 // The star toggle on a deck or cube page. The flip shows at once and rolls back if
 // onToggle (setDeckStar / setCubeStar) resolves false. A signed-out visitor gets the
 // count alone, not a button; `disabled` is for an owner, who cannot star their own.
@@ -27,7 +29,12 @@ export function StarButton({
 
   if (me === null) {
     return (
-      <span className="star-button star-button--static" title="Sign in to star">
+      <span
+        className="star-button star-button--static"
+        role="img"
+        title="Sign in to star"
+        aria-label={`${plural(count)}. Sign in to star`}
+      >
         <StarIcon />
         {count}
       </span>
@@ -49,6 +56,9 @@ export function StarButton({
       type="button"
       className="star-button"
       aria-pressed={state.starred}
+      // The visible content is only the count; name the control, and let aria-pressed
+      // carry whether it is on.
+      aria-label={`Star, ${plural(state.count)}`}
       // Still loading the session counts as disabled: a click before we know who is
       // asking would only come back a 401.
       disabled={disabled || busy || me === undefined}

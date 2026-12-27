@@ -32,10 +32,12 @@ export function StarIcon({ filled = false }: { filled?: boolean }) {
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // "👁 N · ★ N" for tiles and headers. Read-only; the star toggle is StarButton.
+// role="img" because an aria-label on a bare span is ignored, and the glyphs are
+// aria-hidden, so a screen reader would otherwise hear two unlabelled numbers.
 export function EngagementStats({ views, stars }: { views: number; stars: number }) {
   const label = `${plural(views, "view")} · ${plural(stars, "star")}`;
   return (
-    <span className="engagement-stats" title={label} aria-label={label}>
+    <span className="engagement-stats" role="img" title={label} aria-label={label}>
       <span className="engagement-stat">
         <EyeIcon />
         {views}
