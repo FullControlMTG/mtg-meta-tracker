@@ -695,3 +695,36 @@ export const listUserCubes = (username: string, limit?: number) =>
   apiGetOptional<UserCube[]>(`/users/${seg(username)}/cubes${query({ limit })}`, 0);
 
 export const createUser = (body: AdminUserCreate) => apiPost<PublicUser>("/admin/users", body);
+
+// --- announcements ---
+
+export type AnnouncementAudience = "everyone" | "signed_in" | "admins" | "users";
+
+export interface Announcement {
+  id: string;
+  markdown: string;
+  color: string; // "#rrggbb", lower-case
+  audience: AnnouncementAudience;
+  enabled: boolean;
+  position: number;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+}
+
+// What the public endpoint exposes: just enough to render and to key a dismissal.
+export type VisibleAnnouncement = Pick<
+  Announcement,
+  "id" | "markdown" | "color" | "revision"
+>;
+
+// Resolves to [] on any failure, never throws: banners are decoration, and the root
+// page has to render unchanged when the endpoint is down or not deployed yet.
+export async function listVisibleAnnouncements(): Promise<VisibleAnnouncement[]> {
+  try {
+    const list = await apiGetNoStore<VisibleAnnouncement[]>("/announcements");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
