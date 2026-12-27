@@ -1019,9 +1019,21 @@ text is untrusted markup: it builds React elements, never `innerHTML`, and with 
 only: `localStorage` key `pws.announcement.dismissed.<id>` holds the dismissed
 `revision`, so an admin edit re-shows the banner (`lib/announcements.ts`).
 
+A page renders `<AnnouncementBanners locations={[…]} />` with every location value it
+counts as (`/` passes `["home"]` signed out and `["dashboard"]` signed in); it fetches
+`GET /api/announcements?locations=…` and refetches only when the joined value
+changes, so callers can pass an array literal.
+
 Admins manage banners at `/admin/announcements` (`AnnouncementAdminList`,
 `AnnouncementEditor`). Every preview there, in the list and in the editor, is the
 same `AnnouncementBanner` in `preview` mode, so it can't drift from what `/` shows.
+The editor's audiences and locations are checkboxes kept in the server's enum order
+(`inEnumOrder`), with **Everyone** / **Signed in** shortcuts; Save waits for at least
+one of each. `LOCATION_REACHABLE_BY` records which groups can ever open each page
+type, and `unreachableLocations` drives a warning that never blocks Save: one line per
+location no chosen group can reach, or "This banner will never show" when that is all
+of them. The list sums each banner up as "Everyone · Deck pages, Cube pages", naming a
+shortcut when the set is exactly one and "All locations" when all nine are ticked.
 Reordering is native HTML5 drag and drop plus ↑/↓ buttons (drag and drop does
 nothing on touch or from a keyboard); the new order is applied optimistically and
 reverted if `PUT /admin/announcements/order` fails.

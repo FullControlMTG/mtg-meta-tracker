@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Announcement } from "@/lib/api";
-import { audienceLabel } from "@/lib/announcements";
+import { audiencesSummary, locationsSummary } from "@/lib/announcements";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 
 // moveTo returns list with the item at `from` placed before what is now at index `to`
@@ -96,9 +96,7 @@ export function AnnouncementAdminList({
               <AnnouncementBanner preview announcement={a} />
             </div>
             <span className="announcement-row-controls">
-              <span className="pill" title="Audience">
-                {audienceLabel(a.audience)}
-              </span>
+              <AudienceAndLocations a={a} />
               <button
                 type="button"
                 className={`ghost-button${a.enabled ? " active" : ""}`}
@@ -144,5 +142,16 @@ export function AnnouncementAdminList({
         );
       })}
     </ul>
+  );
+}
+
+// "Everyone · Cube pages, Deck pages": who, then where. The pill truncates long lists,
+// so the full text is in its title.
+function AudienceAndLocations({ a }: { a: Announcement }) {
+  const text = `${audiencesSummary(a.audiences)} · ${locationsSummary(a.locations)}`;
+  return (
+    <span className="pill announcement-target" title={text}>
+      {text}
+    </span>
   );
 }

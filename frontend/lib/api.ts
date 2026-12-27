@@ -698,13 +698,25 @@ export const createUser = (body: AdminUserCreate) => apiPost<PublicUser>("/admin
 
 // --- announcements ---
 
-export type AnnouncementAudience = "everyone" | "signed_in" | "admins" | "users";
+// Viewer groups and page types, each in the enum order the server normalizes to.
+export type AnnouncementAudience = "logged_out" | "users" | "admins";
+export type AnnouncementLocation =
+  | "login"
+  | "home"
+  | "dashboard"
+  | "deck_pages"
+  | "cube_pages"
+  | "own_profile"
+  | "all_profiles"
+  | "inbox"
+  | "settings";
 
 export interface Announcement {
   id: string;
   markdown: string;
   color: string; // "#rrggbb", lower-case
-  audience: AnnouncementAudience;
+  audiences: AnnouncementAudience[]; // non-empty, de-duplicated, enum order
+  locations: AnnouncementLocation[]; // likewise
   enabled: boolean;
   position: number;
   revision: number;
@@ -719,10 +731,17 @@ export type VisibleAnnouncement = Pick<
 >;
 
 // Resolves to [] on any failure, never throws: banners are decoration, and the root
-// page has to render unchanged when the endpoint is down or not deployed yet.
-export async function listVisibleAnnouncements(): Promise<VisibleAnnouncement[]> {
+// page has to render unchanged when the endpoint is down. `locations` are every page
+// type the current page counts as; the server returns each matching banner once.
+export async function listVisibleAnnouncements(
+  locations: AnnouncementLocation[],
+): Promise<VisibleAnnouncement[]> {
+  if (locations.length === 0) return [];
   try {
-    const list = await apiGetNoStore<VisibleAnnouncement[]>("/announcements");
+    // Enum values need no escaping, and a literal comma is what the server splits on.
+    const list = await apiGetNoStore<VisibleAnnouncement[]>(
+      `/announcements?locations=${locations.join(",")}`,
+    );
     return Array.isArray(list) ? list : [];
   } catch {
     return [];
@@ -734,7 +753,8 @@ export async function listVisibleAnnouncements(): Promise<VisibleAnnouncement[]>
 export interface AnnouncementCreate {
   markdown: string;
   color: string;
-  audience: AnnouncementAudience;
+  audiences: AnnouncementAudience[];
+  locations: AnnouncementLocation[];
   enabled?: boolean;
 }
 export type AnnouncementUpdate = Partial<AnnouncementCreate>;

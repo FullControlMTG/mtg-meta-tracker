@@ -33,7 +33,7 @@ export default function Home() {
       {/* Positioned above the marquee, like the nav. This tree only mounts once the
           session reads signed out, so a sign-out refetches for that audience. */}
       <div className="landing-announcements">
-        <AnnouncementBanners key="anon" />
+        <AnnouncementBanners key="anon" locations={["home"]} />
       </div>
       <section className="landing-hero">
         <div className="landing-hero-inner">
@@ -98,7 +98,7 @@ function Dashboard({ me }: { me: PublicUser }) {
   return (
     <main className="container">
       {/* Keyed on the account, so a different sign-in refetches for its audience. */}
-      <AnnouncementBanners key={myId} />
+      <AnnouncementBanners key={myId} locations={["dashboard"]} />
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem 1rem" }}>
         <h1 style={{ margin: 0 }}>Welcome, {me.display_name || me.username}</h1>
         <Link href={`/${me.username}`} className="tap-target">
