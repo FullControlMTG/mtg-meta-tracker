@@ -443,7 +443,11 @@ Google OAuth is **not implemented**: only the `oauth_accounts` table exists. The
 Decks and profiles are first-party, top-level pages; everything cube-specific lives
 under `/cube/[id]/…`. The cube's tab bar (Overview / Cards / Decks / Manage) is on
 the cube *layout* (`app/cube/[id]/layout.tsx`), not the global nav. The layout fetches
-the cube, which 404s anyone who can't read it — that fetch is the access gate.
+the cube, which 404s anyone who can't read it — that fetch is the access gate. The
+layout's header also holds the cube's `ObjectEngagement` (view count and
+`StarButton`, counts only for the owner). It records one `recordCubeView` per cube
+visit for a signed-in non-owner. Because the layout stays mounted across tab
+switches, changing tabs doesn't record another view.
 
 The header shows only the site icon. Everything about the signed-in user is in the
 user dropdown (`UserMenu`): Create deck, Create collection, then Profile, My decks,
@@ -473,7 +477,7 @@ scroll up; an open account menu keeps it in place.
   read. Decks show `CollectionChips` ("Standalone" when filed under no cube); cubes
   show `RoleBadge` and `PrivacyBadge`.
 - `/decks/[deckId]` — the deck page (card fan, combos, collections), with the
-  owner's privacy switch (`DeckPrivacyToggle`) and `DeckEngagement` in the header:
+  owner's privacy switch (`DeckPrivacyToggle`) and `ObjectEngagement` in the header:
   the view count and `StarButton` (counts only for the owner), plus one
   `recordDeckView` per page load for a signed-in non-owner. *(dynamic: fetched per
   viewer, no cache)* `/cube/[id]/decks/[deckId]`
