@@ -218,7 +218,7 @@ func TestAnnouncementReorderAndDelete(t *testing.T) {
 	}
 }
 
-// The tier test covers a signed-out caller; this adds a signed-in non-admin.
+// The same refusals as the tier test, through real sessions.
 func TestAnnouncementAdminRoutesRefuseUsers(t *testing.T) {
 	f := newReadFixture(t)
 	id := uuid.NewString()
@@ -232,9 +232,7 @@ func TestAnnouncementAdminRoutesRefuseUsers(t *testing.T) {
 		if w := f.send("outsider", r.method, r.path, `{}`); w.Code != http.StatusForbidden {
 			t.Errorf("%s %s as user: %d", r.method, r.path, w.Code)
 		}
-		// requireAdmin answers 403 to a signed-out caller as well, as it does for
-		// every admin route; the admin group does not sit behind requireAuth.
-		if w := f.send("", r.method, r.path, `{}`); w.Code != http.StatusForbidden {
+		if w := f.send("", r.method, r.path, `{}`); w.Code != http.StatusUnauthorized {
 			t.Errorf("%s %s signed out: %d", r.method, r.path, w.Code)
 		}
 	}

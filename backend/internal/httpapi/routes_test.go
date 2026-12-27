@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -11,8 +12,12 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/auth"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/config"
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/store"
 )
 
 type tier int
@@ -98,11 +103,26 @@ var routeTiers = map[string]tier{
 	"DELETE /api/admin/announcements/{id}": tierAdmin,
 }
 
-// routeServer is a Server with nothing behind it. A request that gets past the tier
+// routeServer is a Server with nothing behind it but a session store that knows one
+// plain user, whose token is routeUserToken. A request that gets past the tier
 // middleware reaches a handler that fails fast on the placeholder path ("x" is never
 // a valid id, and no query param is sent) before it touches the store.
 func routeServer() *Server {
-	return &Server{cfg: config.Config{Timezone: time.UTC, SessionCookieName: "session"}}
+	return &Server{
+		cfg:      config.Config{Timezone: time.UTC, SessionCookieName: "session"},
+		sessions: routeSessions{},
+	}
+}
+
+const routeUserToken = "user-token"
+
+type routeSessions struct{}
+
+func (routeSessions) GetValidSessionUser(_ context.Context, id string) (*domain.User, error) {
+	if id != auth.HashToken(routeUserToken) {
+		return nil, store.ErrNotFound
+	}
+	return &domain.User{ID: uuid.New(), Username: "user", Role: domain.RoleUser}, nil
 }
 
 func TestEveryRouteHasATier(t *testing.T) {
@@ -131,33 +151,53 @@ func TestEveryRouteHasATier(t *testing.T) {
 
 var pathParam = regexp.MustCompile(`\{[^}]+\}`)
 
-// An anonymous request tells the tiers apart: requireAuth and requireAdmin answer
-// with their own messages before any handler runs, and every other route lets the
-// request through to its handler.
+// routeRefusal is how the tier middleware answered: "auth" for requireAuth's (or
+// requireAdmin's) 401, "admin" for requireAdmin's 403, "" when the request reached
+// the handler.
+func routeRefusal(h http.Handler, route, token string) string {
+	method, path, _ := strings.Cut(route, " ")
+	req := httptest.NewRequest(method, pathParam.ReplaceAllString(path, "x"), strings.NewReader("x"))
+	if token != "" {
+		req.AddCookie(&http.Cookie{Name: "session", Value: token})
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	var body struct {
+		Error string `json:"error"`
+	}
+	_ = json.Unmarshal(w.Body.Bytes(), &body)
+	switch {
+	case w.Code == http.StatusUnauthorized && body.Error == "authentication required":
+		return "auth"
+	case w.Code == http.StatusForbidden && body.Error == "admin required":
+		return "admin"
+	}
+	return ""
+}
+
+// Two requests tell the tiers apart. A signed-out one is refused with 401 by the
+// authenticated and admin tiers and reaches the handler everywhere else; of those
+// two, a signed-in plain user's is refused with 403 by the admin tier only.
 func TestRouteTiers(t *testing.T) {
 	h := routeServer().Router()
 	for route, want := range routeTiers {
-		method, path, _ := strings.Cut(route, " ")
-		req := httptest.NewRequest(method, pathParam.ReplaceAllString(path, "x"), strings.NewReader("x"))
-		w := httptest.NewRecorder()
-		h.ServeHTTP(w, req)
-		var body struct {
-			Error string `json:"error"`
+		wantAnon, wantUser := "", ""
+		switch want {
+		case tierAuth:
+			wantAnon = "auth"
+		case tierAdmin:
+			wantAnon, wantUser = "auth", "admin"
 		}
-		_ = json.Unmarshal(w.Body.Bytes(), &body)
-		switch {
-		case w.Code == http.StatusUnauthorized && body.Error == "authentication required":
-			if want != tierAuth {
-				t.Errorf("%s: rejected as authenticated-only, want tier %d", route, want)
-			}
-		case w.Code == http.StatusForbidden && body.Error == "admin required":
-			if want != tierAdmin {
-				t.Errorf("%s: rejected as admin-only, want tier %d", route, want)
-			}
-		default:
-			if want == tierAuth || want == tierAdmin {
-				t.Errorf("%s: anonymous request reached the handler (status %d)", route, w.Code)
-			}
+		if got := routeRefusal(h, route, ""); got != wantAnon {
+			t.Errorf("%s signed out: refused %q, want %q (tier %d)", route, got, wantAnon, want)
+		}
+		// Only a route that refuses a signed-out caller can be admin-only. Probing
+		// the rest as a user would run handlers that, signed in, go to the store.
+		if wantAnon == "" {
+			continue
+		}
+		if got := routeRefusal(h, route, routeUserToken); got != wantUser {
+			t.Errorf("%s as a user: refused %q, want %q (tier %d)", route, got, wantUser, want)
 		}
 	}
 }

@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"time"
 
@@ -9,11 +10,15 @@ import (
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 )
 
+type sessionStore interface {
+	GetValidSessionUser(ctx context.Context, sessionID string) (*domain.User, error)
+}
+
 func (s *Server) resolveCaller(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		caller := appctx.PublicCaller
 		if ck, err := r.Cookie(s.cfg.SessionCookieName); err == nil && ck.Value != "" {
-			if u, err := s.store.GetValidSessionUser(r.Context(), auth.HashToken(ck.Value)); err == nil {
+			if u, err := s.sessions.GetValidSessionUser(r.Context(), auth.HashToken(ck.Value)); err == nil {
 				caller = appctx.Caller{
 					Kind:   appctx.Authenticated,
 					UserID: u.ID,
@@ -37,7 +42,15 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 
 func (s *Server) requireAdmin(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !appctx.From(r.Context()).IsAdmin() {
+		// No session is the same 401 requireAuth gives, so the frontend's "signed
+		// out" handling covers admin routes too; 403 is only for a signed-in
+		// non-admin.
+		caller := appctx.From(r.Context())
+		if !caller.IsAuthenticated() {
+			writeErr(w, http.StatusUnauthorized, "authentication required")
+			return
+		}
+		if !caller.IsAdmin() {
 			writeErr(w, http.StatusForbidden, "admin required")
 			return
 		}

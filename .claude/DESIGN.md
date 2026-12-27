@@ -361,7 +361,8 @@ POST   /api/decklists/infer-colors (no object check; optional cube_id only steer
 POST   /api/decklists/infer-combos (cube read rule)
 ```
 
-Admin only (site administration): `DELETE /api/users/{id}`, `POST /api/admin/users`,
+Admin only (site administration; `requireAdmin` answers a signed-out caller 401, as
+`requireAuth` does, and a signed-in non-admin 403): `DELETE /api/users/{id}`, `POST /api/admin/users`,
 `POST /api/admin/analytics/recompute`, the `/api/admin/db/*` restore routes, and the
 announcement banners:
 

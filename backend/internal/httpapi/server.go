@@ -21,7 +21,10 @@ import (
 type Server struct {
 	store *store.Store
 	// members is store, narrowed to what the access helpers read; see memberStore.
-	members  memberStore
+	members memberStore
+	// sessions is store, narrowed to the session lookup resolveCaller does, so the
+	// route tier test can sign a caller in without a database.
+	sessions sessionStore
 	cfg      config.Config
 	resolver *decklist.Resolver
 	images   *images.Cache
@@ -33,6 +36,7 @@ func New(s *store.Store, cfg config.Config, resolver *decklist.Resolver, imgs *i
 	return &Server{
 		store:    s,
 		members:  s,
+		sessions: s,
 		cfg:      cfg,
 		resolver: resolver,
 		images:   imgs,
