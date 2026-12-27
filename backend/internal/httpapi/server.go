@@ -157,6 +157,11 @@ func (s *Server) Router() http.Handler {
 			r.Put("/cubes/{id}/visibility", s.handlePutCubeVisibility)
 			r.Post("/cubes/{id}/sync", s.handleSyncCube)
 			r.Get("/cubes/{id}/sync-status", s.handleCubeSyncStatus)
+
+			// Views and stars: per-user rows, gated on reading the cube.
+			r.Post("/cubes/{id}/view", s.handleRecordCubeView)
+			r.Put("/cubes/{id}/star", s.handleStarCube)
+			r.Delete("/cubes/{id}/star", s.handleUnstarCube)
 			r.Post("/cubes/{id}/combos", s.handleCreateCombo)
 			r.Patch("/combos/{id}", s.handlePatchCombo)
 			r.Delete("/combos/{id}", s.handleDeleteCombo)

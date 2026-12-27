@@ -17,11 +17,28 @@ import (
 
 // card_count is copies, not rows: a cube running 150 Ornithopters is a 150-card cube.
 // unique_count is the printings behind them, which for a singleton cube is the same
-// number and for a themed one is the more interesting of the two.
+// number and for a themed one is the more interesting of the two. The engagement keys
+// (view_count, star_count, starred) come from one batched query for the whole list.
+func (s *Server) cubeViews(r *http.Request, cubes []domain.Cube) []map[string]any {
+	ids := make([]uuid.UUID, len(cubes))
+	for i := range cubes {
+		ids[i] = cubes[i].ID
+	}
+	eng := s.cubeEngagement(r, ids)
+	out := make([]map[string]any, len(cubes))
+	for i := range cubes {
+		c := &cubes[i]
+		unique, _ := s.store.CountActiveCubeCards(r.Context(), c.ID)
+		copies, _ := s.store.CountActiveCubeCopies(r.Context(), c.ID)
+		view := map[string]any{"cube": c, "card_count": copies, "unique_count": unique}
+		putEngagement(view, eng[c.ID])
+		out[i] = view
+	}
+	return out
+}
+
 func (s *Server) cubeView(r *http.Request, c *domain.Cube) map[string]any {
-	unique, _ := s.store.CountActiveCubeCards(r.Context(), c.ID)
-	copies, _ := s.store.CountActiveCubeCopies(r.Context(), c.ID)
-	return map[string]any{"cube": c, "card_count": copies, "unique_count": unique}
+	return s.cubeViews(r, []domain.Cube{*c})[0]
 }
 
 func (s *Server) enqueueCubeSync(r *http.Request, id uuid.UUID) {
@@ -46,11 +63,7 @@ func (s *Server) handleListCubes(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusInternalServerError, "could not list cubes")
 		return
 	}
-	out := make([]map[string]any, len(cubes))
-	for i := range cubes {
-		out[i] = s.cubeView(r, &cubes[i])
-	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, http.StatusOK, s.cubeViews(r, cubes))
 }
 
 func (s *Server) handleGetCube(w http.ResponseWriter, r *http.Request) {
