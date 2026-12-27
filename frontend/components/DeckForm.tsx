@@ -231,7 +231,11 @@ export function DeckForm(props: Props) {
         {mode === "edit" && (
           <div>
             <label htmlFor="status">Status</label>
-            <select id="status" value={v.status} onChange={(e) => set("status", e.target.value)}>
+            <select
+              id="status"
+              value={v.status}
+              onChange={(e) => set("status", e.target.value)}
+            >
               {STATUSES.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -258,11 +262,7 @@ export function DeckForm(props: Props) {
         <div className="form-check">
           <span>Privacy</span>
           <PrivacyBadge isPublic={v.isPublic} />
-          <Link
-            href={`/decks/${props.deckId}`}
-            className="tap-target"
-            style={{ fontSize: "0.85rem" }}
-          >
+          <Link href={`/decks/${props.deckId}`} className="tap-target">
             Change it on the deck page
           </Link>
         </div>
