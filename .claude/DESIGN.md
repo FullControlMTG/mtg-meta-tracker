@@ -580,7 +580,7 @@ and the picks after a sync finishes, and shows the featured-card 400 on the fiel
   the confirm-impact modal, `CubeVisibilityPanel`), members + invites, combos. *(client)*
 - `/inbox` — the caller's pending cube invites (accept/decline), then system messages
   (newest first, mark read / mark all read). `/invites` redirects here. *(client)*
-- `/login`, `/settings` (change password), `/admin` (an index of admin pages), with
+- `/login`, `/settings` (avatar picker, change password), `/admin` (an index of admin pages), with
   `/admin/users/manage` and `/admin/users/add` (site admin: roles, delete, create
   users, reset passwords).
 
@@ -726,6 +726,9 @@ avatars: `PATCH /users/{id}` has no avatar field. The frontend renders every ava
 `components/Avatar.tsx` (`avatarSrc` maps a missing or unknown key to
 `/avatars/default.svg`): 72px in the profile header, 24px in the nav user menu,
 20px on deck owner lines (deck page and `DeckTile`).
+Users pick one on `/settings` (`components/AvatarPicker.tsx`): a click saves at
+once with `PUT /me/profile {avatar}`, highlighting optimistically and reverting if the
+save fails, then calls the session `refresh()` so the nav updates without a reload.
 
 `PUT /me/pins` replaces the caller's pins in order: up to 15 of their own public
 decks and 3 public cubes they're a member of (I2), else 422 `pin_limit` or
