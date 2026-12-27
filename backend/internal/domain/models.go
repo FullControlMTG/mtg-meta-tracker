@@ -84,8 +84,10 @@ type Cube struct {
 	LastSyncedAt     *time.Time `json:"last_synced_at,omitempty"`
 	// Public cubes are readable by anyone, signed out included; private ones by
 	// members and admins only. See httpapi.requireCubeAccess.
-	IsPublic  bool      `json:"is_public"`
-	CreatedAt time.Time `json:"created_at"`
+	IsPublic bool `json:"is_public"`
+	// Up to 3 pool cards whose art covers the cube's tile, in render order.
+	FeaturedCardIDs []uuid.UUID `json:"featured_card_ids"`
+	CreatedAt       time.Time   `json:"created_at"`
 	// Kept by triggers (migration 0003), never written from Go.
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -135,6 +137,8 @@ type Decklist struct {
 	// Public decks are readable by anyone; see store.DeckReadable for who else
 	// reads a private one.
 	IsPublic bool `json:"is_public"`
+	// Up to 3 main-board cards whose art covers the deck's tile, in render order.
+	FeaturedCardIDs []uuid.UUID `json:"featured_card_ids"`
 
 	// The date the deck was played. A deck property, not part of its record — it is set
 	// when the deck is created (today, unless the uploader picks another day) and stays

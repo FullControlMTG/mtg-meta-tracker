@@ -108,9 +108,7 @@ func scanExploreCubes(rows pgx.Rows) ([]ExploreCube, error) {
 	for rows.Next() {
 		var ec ExploreCube
 		c := &ec.Cube
-		if err := rows.Scan(&c.ID, &c.Name, &c.OwnerID, &c.MoxfieldPublicID, &c.Description,
-			&c.CardList, &c.DeckTag, &c.ContentHash, &c.LastSyncedAt, &c.IsPublic,
-			&c.CreatedAt, &c.UpdatedAt, &ec.DeckCount); err != nil {
+		if err := rows.Scan(append(cubeDest(c), &ec.DeckCount)...); err != nil {
 			return nil, err
 		}
 		out = append(out, ec)

@@ -1,6 +1,12 @@
 package decklist
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/store"
+)
 
 func find(cards []ParsedCard, name string) (ParsedCard, bool) {
 	for _, c := range cards {
@@ -136,5 +142,25 @@ func TestParseListSectionHeaderOrdering(t *testing.T) {
 	cards = ParseList("1 Commander")
 	if len(cards) != 1 || cards[0].Name != "Commander" {
 		t.Fatalf("'1 Commander' should be a card: %+v", cards)
+	}
+}
+
+// ListEntries keeps ParseList's order and merges, so the position backfill numbers
+// deck rows exactly as a save through the resolver does.
+func TestListEntries(t *testing.T) {
+	raw := "2 Lightning Bolt (LEA) 161\nCounterspell\n// comment\nlightning bolt\n\nSideboard\nSB: Pyroblast\nDuress"
+	got := ListEntries(raw)
+	want := []store.ListEntry{
+		{Name: "Lightning Bolt", Board: domain.BoardMain},
+		{Name: "Counterspell", Board: domain.BoardMain},
+		{Name: "Pyroblast", Board: domain.BoardSide},
+		{Name: "Duress", Board: domain.BoardSide},
+	}
+	parsed := ParseList(raw)
+	if len(parsed) != len(want) {
+		t.Fatalf("ParseList gave %d entries, want %d: %+v", len(parsed), len(want), parsed)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("ListEntries = %+v, want %+v", got, want)
 	}
 }
