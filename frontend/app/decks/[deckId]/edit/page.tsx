@@ -26,6 +26,9 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
   // Record fields.
   const [wins, setWins] = useState("");
   const [losses, setLosses] = useState("");
+  // Opt-in, seeded from whether the deck already has a record. Unchecking only hides
+  // the inputs: the stored W/L is kept, and zeroing it means saving 0–0.
+  const [trackRecord, setTrackRecord] = useState(false);
   const [recErr, setRecErr] = useState<string | null>(null);
   const [recBusy, setRecBusy] = useState(false);
   const [recMsg, setRecMsg] = useState<string | null>(null);
@@ -42,6 +45,7 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
           if (d.games_played > 0 || d.wins || d.losses) {
             setWins(String(d.wins));
             setLosses(String(d.losses));
+            setTrackRecord(true);
           }
         }
         setMe(u);
@@ -119,6 +123,10 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
   }
 
   const d = detail.decklist;
+  // A record belongs to a deck filed under a collection; a standalone deck's stored
+  // W/L stays hidden until it is filed again. Uses the saved collections, not the
+  // form's unsaved selection.
+  const filed = (detail.collections ?? []).length > 0;
   return (
     <main className="container" style={{ maxWidth: 760 }}>
       <p className="muted" style={{ marginBottom: "0.25rem" }}>
@@ -149,33 +157,57 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
         onSubmit={saveDeck}
       />
 
-      <form onSubmit={saveRecord} className="card" id="record">
-        <h3 style={{ marginTop: 0 }}>Record</h3>
-        <p className="muted" style={{ marginTop: 0, fontSize: "0.85rem" }}>
-          Add or update your win/loss record. Games played is the sum of wins and losses.
-        </p>
-        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-          <div>
-            <span className="muted" style={{ fontSize: "0.8rem" }}>
-              Wins
-            </span>
-            <input type="number" min={0} value={wins} onChange={(e) => setWins(e.target.value)} style={{ width: 90 }} />
-          </div>
-          <div>
-            <span className="muted" style={{ fontSize: "0.8rem" }}>
-              Losses
-            </span>
-            <input type="number" min={0} value={losses} onChange={(e) => setLosses(e.target.value)} style={{ width: 90 }} />
-          </div>
-        </div>
+      {filed && (
+        <form onSubmit={saveRecord} className="card" id="record">
+          <h3 style={{ marginTop: 0 }}>Record</h3>
+          <label className="form-check">
+            <input
+              type="checkbox"
+              checked={trackRecord}
+              onChange={(e) => setTrackRecord(e.target.checked)}
+            />
+            Track record
+          </label>
 
-        {recErr && <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{recErr}</p>}
-        {recMsg && <p className="muted" style={{ marginTop: "0.75rem" }}>{recMsg}</p>}
+          {trackRecord && (
+            <>
+              <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
+                <div>
+                  <span className="muted" style={{ fontSize: "0.8rem" }}>
+                    Wins
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={wins}
+                    onChange={(e) => setWins(e.target.value)}
+                    style={{ width: 90 }}
+                  />
+                </div>
+                <div>
+                  <span className="muted" style={{ fontSize: "0.8rem" }}>
+                    Losses
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={losses}
+                    onChange={(e) => setLosses(e.target.value)}
+                    style={{ width: 90 }}
+                  />
+                </div>
+              </div>
 
-        <button className="button" style={{ marginTop: "1rem" }} disabled={recBusy}>
-          {recBusy ? "Saving…" : "Save record"}
-        </button>
-      </form>
+              {recErr && <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{recErr}</p>}
+              {recMsg && <p className="muted" style={{ marginTop: "0.75rem" }}>{recMsg}</p>}
+
+              <button className="button" style={{ marginTop: "1rem" }} disabled={recBusy}>
+                {recBusy ? "Saving…" : "Save record"}
+              </button>
+            </>
+          )}
+        </form>
+      )}
 
       <div className="card">
         <h3 style={{ marginTop: 0 }}>Danger zone</h3>
