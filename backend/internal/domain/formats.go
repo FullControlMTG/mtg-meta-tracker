@@ -1,6 +1,9 @@
 package domain
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // Formats is the fixed list of game formats a deck may be tagged with, in the
 // order the deck form offers them. The list is ours, not the user's: there are no
@@ -32,12 +35,7 @@ const FormatLimited = "limited"
 // ValidFormat reports whether s is on the list. It matches exactly: callers
 // normalise input (see NormalizeFormat) before asking.
 func ValidFormat(s string) bool {
-	for _, f := range Formats {
-		if s == f {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(Formats, s)
 }
 
 // NormalizeFormat is what the API does to a submitted format before checking it.
