@@ -491,7 +491,11 @@ be covered (announcement banners are pushed down for it). At ≤640px the bar is
 and `useHideOnScroll` slides it away on scroll down past its own height and back on
 scroll up; an open account menu keeps it in place.
 
-Tile art is two shared components; tiles and forms reuse them rather than fork them.
+Deck and cube tiles are `DeckTile` and `CubeTile`, the only tile markup: Explore and
+profile pins both use them, in a `.tile-grid` (one column at ≤640px). A tile with
+`cover_card_ids` gets `.item-tile--art` (text in `--on-marquee` over the art); an
+empty list keeps the plain surface tile. Tile art is two shared components; tiles
+and forms reuse them rather than fork them.
 `CardArtBackground` takes a listing's `cover_card_ids` and fills its
 `position: relative` parent with 0–3 art crops (`cardArtUrl`): one fills the tile,
 two or three are split by "/" seams 20° off vertical (clip-path polygons in container
@@ -511,13 +515,15 @@ server's featured-card 400 on the field.
   "Explore →" link to `/explore` (Sign in is in the header). *(client)*
 - `/explore` — public, signed in or out: **Decks** and **Cubes**, each a **Popular**
   and a **Recent** grid of 12 tiles from `/api/explore/*` (four reads in parallel).
-  Deck tiles (`ExploreDeckTile`) show name, `ColorPips`, owner, archetype and
-  `EngagementStats`; cube tiles (`ExploreCubeTile`) show name, owner, public deck
+  Deck tiles (`DeckTile`) show name, `ColorPips`, owner, archetype and
+  `EngagementStats`; cube tiles (`CubeTile`) show name, owner, public deck
   count, card count and `EngagementStats`. Skeleton tiles while loading; an empty or
   failed read shows "No public decks/cubes yet." Sits under the overlay nav, so it
   pads `--nav-h` at the top. *(client)*
 - `/[username]` — the public profile, readable signed out: header (avatar, bio,
-  pronouns, location, social links), pinned decks and cubes. With `?cube=` it adds the
+  pronouns, location, social links), pinned decks and cubes as `DeckTile`/`CubeTile`
+  grids (decks without the owner line; cubes with the profile owner's `RoleBadge`
+  and deck count). With `?cube=` it adds the
   player's stats and decks **within that cube** (radars, the 31-combination wheel, a
   deck list). The owner edits it in place (`ProfileEditor`, `PinPicker`). Dynamic, not
   ISR: the response is per-viewer. `/users/:username[/*]` 301s here, query string

@@ -1704,17 +1704,22 @@ ul.announcement-warning {
   font-weight: 600;
   color: var(--text-secondary);
 }
-/* As many ~220px columns as fit: four in the 1040px container, two on a tablet. The
-   min() lets a column shrink below 220px rather than overflow a narrow screen. */
-.explore-grid {
+/* --- item tiles ---
+   DeckTile and CubeTile: Explore's grids and a profile's pins. ("item-" because .tile
+   is StatTile's.) As many ~220px columns as fit: four in the 1040px container, two on
+   a tablet. The min() lets a column shrink below 220px rather than overflow a narrow
+   screen. */
+.tile-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
   gap: 0.75rem;
 }
 /* A tile is a .card-like link. Every line but the name is one line that truncates, so
    tiles in a grid row stay the same height; the full name is in its title and on the
-   item's page. */
-.explore-tile {
+   item's page. Relative and isolated so CardArtBackground's layer stays inside it. */
+.item-tile {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: 0.3rem;
@@ -1727,11 +1732,20 @@ ul.announcement-warning {
   color: var(--text);
   transition: border-color 0.15s ease;
 }
-.explore-tile:hover {
+.item-tile:hover {
   text-decoration: none;
   border-color: var(--text-secondary);
 }
-.explore-tile-title {
+.item-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The text sits above the art layer (z-index 0). */
+.item-tile > :not(.card-art) {
+  position: relative;
+  z-index: 1;
+}
+.item-tile-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1739,7 +1753,7 @@ ul.announcement-warning {
 }
 /* The min-height is one line of its text, so a deck with pips and no archetype keeps
    the owner line where its neighbours have it. */
-.explore-tile-meta {
+.item-tile-meta {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1749,10 +1763,10 @@ ul.announcement-warning {
   color: var(--text-secondary);
   white-space: nowrap;
 }
-.explore-tile-tag {
+.item-tile-tag {
   text-transform: capitalize;
 }
-.explore-tile-owner {
+.item-tile-owner {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1761,11 +1775,31 @@ ul.announcement-warning {
 }
 /* Pinned to the bottom, so the counts line up across a row whatever lines a tile
    above them skipped (no archetype, no owner). */
-.explore-tile-foot {
+.item-tile-foot {
   margin-top: auto;
 }
+/* Over art the scrim is dark in both schemes, so the text takes the marquee colors
+   rather than the scheme's. The dark fill shows while the art loads, and keeps a
+   tile whose every image failed legible. The border stays the scheme's: it sits on
+   the page, not on the art. */
+.item-tile--art {
+  --pip-ring: rgba(255, 255, 255, 0.5); /* the dark scheme's, or a black pip vanishes */
+  background: #1a1a1a;
+  color: var(--on-marquee);
+}
+.item-tile--art .item-tile-meta,
+.item-tile--art .item-tile-owner,
+.item-tile--art .engagement-stats,
+.item-tile--art .engagement-sep {
+  color: var(--on-marquee-secondary);
+}
+.item-tile--art .badge {
+  color: var(--on-marquee);
+  border-color: color-mix(in srgb, var(--on-marquee) 45%, transparent);
+  background: none;
+}
 /* A placeholder the size of a real tile, pulsing until its row arrives. */
-.explore-tile--skeleton {
+.item-tile--skeleton {
   background: var(--grid);
   border-color: transparent;
   animation: explore-pulse 1.2s ease-in-out infinite alternate;
@@ -1779,18 +1813,18 @@ ul.announcement-warning {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .explore-tile--skeleton {
+  .item-tile--skeleton {
     animation: none;
     opacity: 0.6;
   }
 }
-/* The app's one breakpoint, repeated here so Explore's rules stay in one section: one
-   tile per line, and the container's phone padding under the bar. */
+/* The app's one breakpoint, repeated here so these rules stay in one section: one
+   tile per line, and Explore's phone padding under the bar. */
 @media (max-width: 640px) {
   .container.explore {
     padding-top: calc(var(--nav-h) + 1rem);
   }
-  .explore-grid {
+  .tile-grid {
     grid-template-columns: 1fr;
   }
 }
