@@ -419,6 +419,13 @@ user dropdown (`UserMenu`): Create deck, Create collection, then Profile, My dec
 My cubes, Inbox (with an unread badge from `/me/inbox/unread`), Settings, Admin
 (admins only), Sign out.
 
+The bar is `--nav-h` (44px) tall. On `/explore`, and on `/` signed out, `Nav` adds
+`nav--overlay`: a translucent, borderless bar whose negative bottom margin lets the
+page run under it, so a page there leaves `--nav-h` of top room if its content would
+be covered (announcement banners are pushed down for it). At ≤640px the bar is sticky
+and `useHideOnScroll` slides it away on scroll down past its own height and back on
+scroll up; an open account menu keeps it in place.
+
 - `/` — signed-in **dashboard**: a link to the caller's profile, their latest 10 decks
   and latest 5 cubes by last update, and the pending-invite banner. An empty list
   shows muted text with a link to create one (`/decks/new`, `/collections/new`).

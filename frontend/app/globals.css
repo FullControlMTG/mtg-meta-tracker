@@ -11,6 +11,14 @@
   --good: #0ca30c;
   --bad: #d03b3b;
   --radius: 10px;
+  /* The global bar's height. Nav.tsx's NAV_H mirrors it, and a page under the overlay
+     bar (nav--overlay) leaves this much room at the top if its content would be
+     covered. */
+  --nav-h: 44px;
+  /* The bar blends into the page in light mode: --surface is the brighter of the two
+     there, and a bright strip across the top read as a separate, heavier object. In
+     the dark scheme --surface is the lift that separates the bar, so it keeps it. */
+  --nav-bg: var(--page);
   /* Ring around anything filled with a mana color. The palette is MTG's own, so white is
      a near-white and black is a near-black: each vanishes into one of the two surfaces,
      and the ring is what keeps it a shape. */
@@ -41,6 +49,7 @@
     --border: rgba(255, 255, 255, 0.1);
     --accent: #3987e5;
     --accent-weak: #184f95;
+    --nav-bg: var(--surface);
     --pip-ring: rgba(255, 255, 255, 0.5);
     /* Well clear of black's #150b00 — on the dark surface the two were the same
        shade of nearly-nothing, which is the whole reason this variable exists. */
@@ -106,13 +115,31 @@ h3 {
   /* One above the announcement banners (2), which sit right under it: the account
      dropdown hangs below the bar and has to paint over them. */
   z-index: 3;
+  /* A fixed height, border included, so the overlay variant's negative margin and
+     the --nav-h room pages leave under it are exact. */
+  height: var(--nav-h);
   border-bottom: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--nav-bg);
+}
+/* Over the marquee pages the bar floats on the art instead of pushing it down: the
+   negative margin pulls the next block up under it, and the page-tinted glass keeps
+   the icon and account legible over whatever card drifts behind. An announcement
+   banner is the one thing that must not slide under it, so it is pushed back down —
+   by `~`, not `+`: Next streams <script> tags in between the nav and the page. */
+.nav--overlay {
+  margin-bottom: calc(-1 * var(--nav-h));
+  border-bottom-color: transparent;
+  background: color-mix(in srgb, var(--page) 72%, transparent);
+  backdrop-filter: blur(6px);
+}
+.nav--overlay ~ .announcement-banners {
+  margin-top: var(--nav-h);
 }
 .nav-row {
   max-width: 1040px;
+  height: 100%;
   margin: 0 auto;
-  padding: 0.75rem 1.5rem;
+  padding: 0 1.5rem;
   display: flex;
   align-items: center;
   gap: 1.25rem;
@@ -133,8 +160,8 @@ h3 {
   text-decoration: none;
 }
 .nav-logo {
-  height: 28px;
-  width: 28px;
+  height: 24px;
+  width: 24px;
   display: block;
   border-radius: 6px;
 }
@@ -1245,6 +1272,13 @@ label {
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  /* The art is translucent (opacity on .marquee-img), so whatever sits behind it is
+     part of the picture. Behind it in light mode was the near-white page: it washed
+     every card grey, filled the gaps between them, and under the dark vignette and
+     the slabs' backdrop blur that grey read as a heavy fog. Backing the marquee with
+     the dark page colour makes it the same dark surface in both schemes, as
+     --on-marquee already assumes; dark mode, whose page this is, is unchanged. */
+  background: #0d0d0d;
   display: flex;
   gap: 14px;
   padding: 0 14px;
@@ -1710,8 +1744,25 @@ ul.announcement-warning {
   .announcement-banner-inner {
     padding-inline: 1rem;
   }
+  /* On a phone the bar stays reachable without costing a strip of the screen: it
+     sticks to the top, slides away while the reader scrolls down and returns on any
+     scroll up (useHideOnScroll). An open account menu pins it, or the dropdown would
+     slide off with it. */
+  .nav {
+    position: sticky;
+    top: 0;
+    transition: transform 0.2s ease;
+  }
+  .nav--hidden:not(:has(.user-menu-panel)) {
+    transform: translateY(-100%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nav {
+      transition: none;
+    }
+  }
   .nav-row {
-    padding: 0.75rem 1rem;
+    padding: 0 1rem;
     gap: 0.85rem;
     font-size: 0.92rem;
   }
