@@ -167,6 +167,14 @@ view never touches it. An orphaned cube (null owner) excludes nobody.
 `store.CubeEngagement` batches a listing the same way, and every `cubeView`
 (`GET /cubes`, `GET /cubes/{id}`, create and patch responses) carries the three keys.
 
+Explore (`store/explore.go`) lists public active decks and public cubes only, the same
+for every caller (a member or admin never sees a private object there; only `starred`
+differs). Popular is `star_count DESC, view_count DESC, created_at DESC`, Recent is
+`created_at DESC`, both ending on `id` so ties are stable; the counts are joined as
+aggregates so ordering and `LIMIT` run in SQL. Decks come back as `deckListItems`;
+each cube is a `cubeView` plus `deck_count` (public active decks filed under it) and
+`owner` (left off an orphaned cube).
+
 `cube_sync_progress.unresolved` holds names Scryfall could not resolve on the last
 sync. They are dropped from the pool, so surfacing them is what keeps a typo from
 silently shrinking the cube.
@@ -357,6 +365,7 @@ GET  /api/decklists?cube=&user=&sort=played|updated&limit=1-200   (one of cube/u
 GET  /api/decklists/{id}
 GET  /api/analytics/overview|colors|color-trend|cards|pairs   (?cube= required)
 GET  /api/profiles/{username}  GET /api/users/{username}/cubes?limit=
+GET  /api/explore/decks|cubes?sort=popular|recent&limit=1-50   (public objects only, default 12; no object check)
 GET  /api/announcements?locations=a,b   (enabled banners for the caller's group on any of those pages, each once: {id, markdown, color, revision})
 ```
 
