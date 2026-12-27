@@ -91,8 +91,8 @@ type announcementInput struct {
 }
 
 // validateAnnouncement normalizes the sent fields in place — markdown trimmed, color
-// lower-cased, audiences and locations de-duplicated in enum order — and returns the first bad one. Whether a field must be sent is the
-// caller's call.
+// lower-cased, audiences and locations de-duplicated in enum order — and returns the
+// first bad one. Whether a field must be sent is the caller's call.
 func validateAnnouncement(in *announcementInput) *fieldError {
 	if in.Markdown != nil {
 		v := strings.TrimSpace(*in.Markdown)

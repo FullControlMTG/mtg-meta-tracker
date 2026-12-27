@@ -116,10 +116,10 @@ func (s *Store) CreateAnnouncement(ctx context.Context, markdown, color string,
 }
 
 // UpdateAnnouncement applies patch. An edit that changes markdown, color, audiences
-// or locations bumps revision, which re-shows the banner to everyone who dismissed it; setting a
-// field to its current value, or toggling enabled, does not. The arrays compare
-// exactly, so the caller must normalize them as the handler does. An empty patch writes
-// nothing and returns the row. An unknown id is ErrNotFound.
+// or locations bumps revision, which re-shows the banner to everyone who dismissed
+// it; setting a field to its current value, or toggling enabled, does not. The
+// arrays compare exactly, so the caller must normalize them as the handler does. An
+// empty patch writes nothing and returns the row. An unknown id is ErrNotFound.
 func (s *Store) UpdateAnnouncement(ctx context.Context, id uuid.UUID, patch AnnouncementPatch) (Announcement, error) {
 	if patch.empty() {
 		return scanAnnouncement(s.pool.QueryRow(ctx,
@@ -127,11 +127,11 @@ func (s *Store) UpdateAnnouncement(ctx context.Context, id uuid.UUID, patch Anno
 	}
 	return scanAnnouncement(s.pool.QueryRow(ctx, `
 		UPDATE announcements SET
-			markdown = coalesce($2, markdown),
-			color    = coalesce($3, color),
+			markdown  = coalesce($2, markdown),
+			color     = coalesce($3, color),
 			audiences = coalesce($4::text[], audiences),
 			locations = coalesce($5::text[], locations),
-			enabled  = coalesce($6, enabled),
+			enabled   = coalesce($6, enabled),
 			revision = revision + CASE
 				WHEN (coalesce($2, markdown), coalesce($3, color),
 				      coalesce($4::text[], audiences), coalesce($5::text[], locations))
