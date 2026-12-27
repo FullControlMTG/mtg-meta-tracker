@@ -39,38 +39,40 @@ export default async function UserDecksPage({
   );
 
   return (
-    <main className="container">
+    <>
       <SessionAnnouncementBanners
         locations={is_self ? ["own_profile", "all_profiles"] : ["all_profiles"]}
       />
-      {decks.length === 0 ? (
-        <>
-          <div className="table-toolbar">
-            {heading}
-            <div className="toolbar-actions">{newDeck}</div>
-          </div>
-          <p className="empty-prompt">
-            {is_self ? (
-              <>
-                You have no decks yet. <Link href="/decks/new">Create one</Link>.
-              </>
-            ) : (
-              "No decks to show."
-            )}
-          </p>
-        </>
-      ) : (
-        <DeckTable
-          decks={decks}
-          showCollections
-          showPrivacy
-          syncUrl
-          initialQuery={searchParams.q ?? ""}
-          initialSort={{ key: searchParams.sort, dir: searchParams.dir }}
-          heading={heading}
-          actions={newDeck}
-        />
-      )}
-    </main>
+      <main className="container">
+        {decks.length === 0 ? (
+          <>
+            <div className="table-toolbar">
+              {heading}
+              <div className="toolbar-actions">{newDeck}</div>
+            </div>
+            <p className="empty-prompt">
+              {is_self ? (
+                <>
+                  You have no decks yet. <Link href="/decks/new">Create one</Link>.
+                </>
+              ) : (
+                "No decks to show."
+              )}
+            </p>
+          </>
+        ) : (
+          <DeckTable
+            decks={decks}
+            showCollections
+            showPrivacy
+            syncUrl
+            initialQuery={searchParams.q ?? ""}
+            initialSort={{ key: searchParams.sort, dir: searchParams.dir }}
+            heading={heading}
+            actions={newDeck}
+          />
+        )}
+      </main>
+    </>
   );
 }

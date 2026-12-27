@@ -1020,7 +1020,9 @@ only: `localStorage` key `pws.announcement.dismissed.<id>` holds the dismissed
 `revision`, so an admin edit re-shows the banner (`lib/announcements.ts`).
 
 A page renders `<AnnouncementBanners locations={[…]} />` with every location value it
-counts as, as the first panel under the nav; it fetches
+counts as, outside the page's `.container` as the first thing under the nav: the stack
+is full-bleed, flush against the nav with square corners, and only its inner wrapper
+keeps the 1040px column (admin previews stay their row's width); it fetches
 `GET /api/announcements?locations=…` and refetches only when the joined value
 changes, so callers can pass an array literal. Each placement is keyed on the
 session so signing in or out refetches: `/` keys its own, and every other page goes

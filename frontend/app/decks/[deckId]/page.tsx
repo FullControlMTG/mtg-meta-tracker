@@ -39,79 +39,81 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
   const unresolved = cards.filter((c) => !c.is_resolved);
 
   return (
-    <main className="container">
+    <>
       <SessionAnnouncementBanners locations={["deck_pages"]} />
-      <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-        <h1 style={{ margin: 0 }}>{d.name}</h1>
-        <ColorPips bits={d.color_identity} splash={d.splash_colors} showCode />
-        <PrivacyBadge isPublic={d.is_public} />
-      </div>
-      <p className="muted">
-        {user && (
-          <>
-            by <Link href={`/${encodeURIComponent(user.username)}`}>{user.display_name}</Link> ·{" "}
-          </>
+      <main className="container">
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <h1 style={{ margin: 0 }}>{d.name}</h1>
+          <ColorPips bits={d.color_identity} splash={d.splash_colors} showCode />
+          <PrivacyBadge isPublic={d.is_public} />
+        </div>
+        <p className="muted">
+          {user && (
+            <>
+              by <Link href={`/${encodeURIComponent(user.username)}`}>{user.display_name}</Link> ·{" "}
+            </>
+          )}
+          {fmtDate(d.played_at)} · {d.card_count} cards
+          {d.archetype && <> · {d.archetype}</>}
+        </p>
+        <p style={{ margin: "0.25rem 0" }}>
+          <CollectionChips collections={collections} />
+        </p>
+        {d.description && <p>{d.description}</p>}
+
+        <OwnerActions deckId={d.id} ownerId={d.user_id} gamesPlayed={d.games_played} />
+        <DeckPrivacyToggle deckId={d.id} ownerId={d.user_id} isPublic={d.is_public} />
+
+        {d.games_played > 0 && (
+          <div
+            className="grid"
+            style={{ gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", margin: "1rem 0" }}
+          >
+            <StatTile value={`${d.wins}-${d.losses}`} label="Record (W-L)" />
+            <StatTile value={pct(d.winrate)} label="Winrate" />
+            <StatTile value={String(d.games_played)} label="Games" />
+          </div>
         )}
-        {fmtDate(d.played_at)} · {d.card_count} cards
-        {d.archetype && <> · {d.archetype}</>}
-      </p>
-      <p style={{ margin: "0.25rem 0" }}>
-        <CollectionChips collections={collections} />
-      </p>
-      {d.description && <p>{d.description}</p>}
 
-      <OwnerActions deckId={d.id} ownerId={d.user_id} gamesPlayed={d.games_played} />
-      <DeckPrivacyToggle deckId={d.id} ownerId={d.user_id} isPublic={d.is_public} />
+        {cards.length === 0 ? (
+          <p className="muted" style={{ marginTop: "1rem" }}>
+            This deck has no cards yet.
+          </p>
+        ) : (
+          <div style={{ marginTop: "1.5rem" }}>
+            <CardBrowser
+              cards={cards}
+              groupings={DECK_GROUPINGS}
+              maxCols={DECK_MAX_COLS}
+              countQuantity
+              searchable={false}
+            />
+          </div>
+        )}
 
-      {d.games_played > 0 && (
-        <div
-          className="grid"
-          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", margin: "1rem 0" }}
-        >
-          <StatTile value={`${d.wins}-${d.losses}`} label="Record (W-L)" />
-          <StatTile value={pct(d.winrate)} label="Winrate" />
-          <StatTile value={String(d.games_played)} label="Games" />
-        </div>
-      )}
-
-      {cards.length === 0 ? (
-        <p className="muted" style={{ marginTop: "1rem" }}>
-          This deck has no cards yet.
-        </p>
-      ) : (
-        <div style={{ marginTop: "1.5rem" }}>
-          <CardBrowser
-            cards={cards}
-            groupings={DECK_GROUPINGS}
-            maxCols={DECK_MAX_COLS}
-            countQuantity
-            searchable={false}
+        {comboGroups.map((g) => (
+          <ComboList
+            key={g.collection.id}
+            combos={g.combos}
+            title={`Combos in ${g.collection.name}`}
           />
-        </div>
-      )}
+        ))}
 
-      {comboGroups.map((g) => (
-        <ComboList
-          key={g.collection.id}
-          combos={g.combos}
-          title={`Combos in ${g.collection.name}`}
-        />
-      ))}
+        {unresolved.length > 0 && (
+          <p className="muted" style={{ marginTop: "1.5rem", fontSize: "0.85rem" }}>
+            Not shown — {unresolved.length} card{unresolved.length > 1 ? "s" : ""} could not be matched
+            to the card database: {unresolved.map((c) => c.card_name).join(", ")}
+          </p>
+        )}
 
-      {unresolved.length > 0 && (
-        <p className="muted" style={{ marginTop: "1.5rem", fontSize: "0.85rem" }}>
-          Not shown — {unresolved.length} card{unresolved.length > 1 ? "s" : ""} could not be matched
-          to the card database: {unresolved.map((c) => c.card_name).join(", ")}
-        </p>
-      )}
-
-      {d.source_url && (
-        <p style={{ marginTop: "1rem" }}>
-          <a href={d.source_url} target="_blank" rel="noreferrer">
-            Source ↗
-          </a>
-        </p>
-      )}
-    </main>
+        {d.source_url && (
+          <p style={{ marginTop: "1rem" }}>
+            <a href={d.source_url} target="_blank" rel="noreferrer">
+              Source ↗
+            </a>
+          </p>
+        )}
+      </main>
+    </>
   );
 }

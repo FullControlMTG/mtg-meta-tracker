@@ -49,28 +49,31 @@ export function AnnouncementBanner({
 
   return (
     <div
-      className="announcement-banner"
+      className={preview ? "announcement-banner is-preview" : "announcement-banner"}
       role="status"
       style={{
         background: announcement.color,
         color: announcementTextColor(announcement.color),
       }}
     >
-      <div className="announcement-banner-body">
-        <Markdown skipHtml disallowedElements={DISALLOWED} components={COMPONENTS}>
-          {announcement.markdown}
-        </Markdown>
+      {/* The colour is full-bleed; this keeps the text in the page's 1040px column. */}
+      <div className="announcement-banner-inner">
+        <div className="announcement-banner-body">
+          <Markdown skipHtml disallowedElements={DISALLOWED} components={COMPONENTS}>
+            {announcement.markdown}
+          </Markdown>
+        </div>
+        {showClose && (
+          <button
+            type="button"
+            className="announcement-banner-close"
+            aria-label="Dismiss announcement"
+            onClick={close}
+          >
+            ✕
+          </button>
+        )}
       </div>
-      {showClose && (
-        <button
-          type="button"
-          className="announcement-banner-close"
-          aria-label="Dismiss announcement"
-          onClick={close}
-        >
-          ✕
-        </button>
-      )}
     </div>
   );
 }
