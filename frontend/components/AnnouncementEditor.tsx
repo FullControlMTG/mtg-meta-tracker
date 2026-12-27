@@ -7,17 +7,35 @@ import {
   updateAnnouncement,
   type Announcement,
   type AnnouncementAudience,
+  type AnnouncementLocation,
   type InvalidFieldDetails,
 } from "@/lib/api";
 import {
   ANNOUNCEMENT_AUDIENCES,
+  ANNOUNCEMENT_LOCATIONS,
   ANNOUNCEMENT_MAX_LEN,
   ANNOUNCEMENT_PRESETS,
+  AUDIENCE_SHORTCUTS,
   announcementLength,
+  inEnumOrder,
+  locationLabel,
+  unreachableLocations,
 } from "@/lib/announcements";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 
-type Field = "markdown" | "color" | "audience";
+const FIELDS = ["markdown", "color", "audiences", "locations"] as const;
+type Field = (typeof FIELDS)[number];
+const isField = (f: string): f is Field => (FIELDS as readonly string[]).includes(f);
+
+// Ticks or unticks one value of a multi-select, keeping the set in enum order.
+function toggled<T extends string>(
+  all: readonly { value: T }[],
+  set: T[],
+  v: T,
+  on: boolean,
+) {
+  return inEnumOrder(all, on ? [...set, v] : set.filter((x) => x !== v));
+}
 
 const REASONS: Record<string, string> = {
   required: "Required.",
@@ -38,8 +56,11 @@ export function AnnouncementEditor({
 }) {
   const [markdown, setMarkdown] = useState(initial?.markdown ?? "");
   const [color, setColor] = useState(initial?.color ?? ANNOUNCEMENT_PRESETS[0].color);
-  const [audience, setAudience] = useState<AnnouncementAudience>(
-    initial?.audience ?? "everyone",
+  const [audiences, setAudiences] = useState<AnnouncementAudience[]>(
+    initial?.audiences ?? [...AUDIENCE_SHORTCUTS[0].audiences],
+  );
+  const [locations, setLocations] = useState<AnnouncementLocation[]>(
+    initial?.locations ?? [],
   );
   // Created off, so a draft is previewed before it goes live.
   const [enabled, setEnabled] = useState(initial?.enabled ?? false);
@@ -49,16 +70,26 @@ export function AnnouncementEditor({
 
   const len = announcementLength(markdown);
   const tooLong = len > ANNOUNCEMENT_MAX_LEN;
+  const missingChoice = audiences.length === 0 || locations.length === 0;
+  const canSave = !busy && !tooLong && markdown.trim() !== "" && !missingChoice;
+  // Warnings only: an unreachable location is useless but harmless, so it never blocks
+  // Save. With no audience ticked the "Pick at least one" error already says enough.
+  const unreachable =
+    audiences.length > 0 ? unreachableLocations(audiences, locations) : [];
+  const neverShows = unreachable.length > 0 && unreachable.length === locations.length;
+  const audiencePhrase = ANNOUNCEMENT_AUDIENCES.filter((a) => audiences.includes(a.value))
+    .map((a) => a.phrase)
+    .join(" or ");
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setErr(null);
     setFieldErr(null);
-    const body = { markdown, color, audience, enabled };
+    const body = { markdown, color, audiences, locations, enabled };
     try {
-      // The server bumps the revision only when markdown, color or audience actually
-      // change, so sending the unchanged ones on an edit is harmless.
+      // The server bumps the revision only when markdown, color, audiences or locations
+      // actually change, so sending the unchanged ones on an edit is harmless.
       const saved = initial
         ? await updateAnnouncement(initial.id, body)
         : await createAnnouncement(body);
@@ -66,7 +97,7 @@ export function AnnouncementEditor({
     } catch (e) {
       if (isApiError(e, "invalid_field")) {
         const d = e.details as InvalidFieldDetails | undefined;
-        if (d && (d.field === "markdown" || d.field === "color" || d.field === "audience")) {
+        if (d && isField(d.field)) {
           setFieldErr({ field: d.field, msg: REASONS[d.reason] ?? e.message });
           return;
         }
@@ -127,19 +158,80 @@ export function AnnouncementEditor({
       </div>
       {errFor("color")}
 
-      <label htmlFor="ann-audience">Audience</label>
-      <select
-        id="ann-audience"
-        value={audience}
-        onChange={(e) => setAudience(e.target.value as AnnouncementAudience)}
-      >
+      <fieldset className="announcement-choices">
+        <legend>Audience</legend>
+        <div className="announcement-shortcuts">
+          {AUDIENCE_SHORTCUTS.map((sc) => (
+            <button
+              key={sc.label}
+              type="button"
+              className="ghost-button"
+              onClick={() => setAudiences([...sc.audiences])}
+            >
+              {sc.label}
+            </button>
+          ))}
+        </div>
         {ANNOUNCEMENT_AUDIENCES.map((a) => (
-          <option key={a.value} value={a.value}>
+          <label key={a.value} className="form-check">
+            <input
+              type="checkbox"
+              checked={audiences.includes(a.value)}
+              onChange={(e) =>
+                setAudiences(
+                  toggled(ANNOUNCEMENT_AUDIENCES, audiences, a.value, e.target.checked),
+                )
+              }
+            />
             {a.label}
-          </option>
+          </label>
         ))}
-      </select>
-      {errFor("audience")}
+        {audiences.length === 0 && (
+          <p className="announcement-field-error">Pick at least one.</p>
+        )}
+        {errFor("audiences")}
+      </fieldset>
+
+      <fieldset className="announcement-choices">
+        <legend>Shown on</legend>
+        <div className="announcement-locations">
+          {ANNOUNCEMENT_LOCATIONS.map((l) => (
+            <label key={l.value} className="form-check">
+              <input
+                type="checkbox"
+                checked={locations.includes(l.value)}
+                onChange={(e) =>
+                  setLocations(
+                    toggled(ANNOUNCEMENT_LOCATIONS, locations, l.value, e.target.checked),
+                  )
+                }
+              />
+              {l.label}
+            </label>
+          ))}
+        </div>
+        {locations.length === 0 && (
+          <p className="announcement-field-error">Pick at least one.</p>
+        )}
+        {errFor("locations")}
+      </fieldset>
+
+      {neverShows ? (
+        <p className="announcement-warning is-strong" role="status">
+          This banner will never show: {audiencePhrase} can&apos;t reach any of the chosen
+          locations.
+        </p>
+      ) : (
+        unreachable.length > 0 && (
+          <ul className="announcement-warning" role="status">
+            {unreachable.map((l) => (
+              <li key={l}>
+                {locationLabel(l)} isn&apos;t shown to {audiencePhrase}.
+              </li>
+            ))}
+          </ul>
+        )
+      )}
 
       <label className="form-check">
         <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
@@ -157,8 +249,8 @@ export function AnnouncementEditor({
 
       {initial && (
         <p className="muted" style={{ margin: "0.75rem 0 0", fontSize: "0.8rem" }}>
-          Saving a change to the text, color or audience shows this banner again to anyone
-          who dismissed it.
+          Saving a change to the text, color, audience or locations shows this banner
+          again to anyone who dismissed it.
         </p>
       )}
       {err && <p style={{ color: "var(--bad)", margin: "0.75rem 0 0" }}>{err}</p>}
@@ -167,7 +259,7 @@ export function AnnouncementEditor({
         <button type="button" className="ghost-button" onClick={onCancel}>
           Cancel
         </button>
-        <button className="button" disabled={busy || tooLong || !markdown.trim()}>
+        <button className="button" disabled={!canSave}>
           {busy ? "Saving…" : initial ? "Save" : "Create"}
         </button>
       </div>

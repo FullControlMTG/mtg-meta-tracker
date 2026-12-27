@@ -16,7 +16,7 @@ const sections = [
   {
     href: "/admin/announcements",
     title: "Announcements",
-    desc: "Banners shown on the dashboard: text, color, audience, order.",
+    desc: "Site banners: text, color, who sees them and where, order.",
   },
 ];
 

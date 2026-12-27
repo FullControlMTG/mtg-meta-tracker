@@ -1570,6 +1570,13 @@ table.table-dense td.cell-fill {
   align-items: center;
   gap: 0.35rem;
 }
+.announcement-target {
+  display: inline-block;
+  max-width: 16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .announcement-move {
   padding-inline: 0.55rem;
 }
@@ -1608,6 +1615,48 @@ table.table-dense td.cell-fill {
   height: 2rem;
   padding: 0.1rem;
   cursor: pointer;
+}
+/* Audience and location multi-selects. A fieldset groups each set for screen readers;
+   its legend looks like the other field labels. */
+.announcement-choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.announcement-choices > legend {
+  padding: 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: 0.75rem 0 0.25rem;
+}
+.announcement-choices .form-check {
+  margin-top: 0.35rem;
+}
+.announcement-shortcuts {
+  display: flex;
+  gap: 0.35rem;
+}
+.announcement-locations {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  column-gap: 0.75rem;
+}
+.announcement-warning {
+  margin: 0.5rem 0 0;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  border-left: 3px solid var(--muted);
+}
+/* Every chosen location is unreachable: the banner is dead, so say it louder. */
+.announcement-warning.is-strong {
+  color: var(--bad);
+  border-left-color: var(--bad);
+  font-weight: 600;
+}
+ul.announcement-warning {
+  padding-left: 1.5rem;
 }
 .announcement-editor-actions {
   display: flex;

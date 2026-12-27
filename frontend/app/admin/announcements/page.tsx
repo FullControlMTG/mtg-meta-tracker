@@ -14,7 +14,7 @@ import { Modal } from "@/components/Modal";
 
 const errMsg = (e: unknown) => String(e instanceof Error ? e.message : e);
 
-// The banners shown on the root page: create, edit, toggle, reorder, delete. Access is
+// The site's announcement banners: create, edit, toggle, reorder, delete. Access is
 // gated by app/admin/layout.tsx. A failed request keeps the list as it was and says so
 // inline; only a reorder is applied before the server answers, so only it reverts.
 export default function AnnouncementsPage() {
@@ -89,7 +89,7 @@ export default function AnnouncementsPage() {
     <main className="container" style={{ maxWidth: 960 }}>
       <h1>Announcements</h1>
       <p className="muted" style={{ marginTop: 0, fontSize: "0.88rem" }}>
-        Banners at the top of the dashboard, in this order. New ones start off.
+        Banners at the top of the pages they target, in this order. New ones start off.
       </p>
 
       <div className="section-head" style={{ marginTop: "1rem" }}>
