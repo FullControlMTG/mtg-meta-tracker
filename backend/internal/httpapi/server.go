@@ -184,6 +184,11 @@ func (s *Server) Router() http.Handler {
 			r.Delete("/decklists/{id}", s.handleDeleteDecklist)
 			r.Post("/decklists/infer-colors", s.handleInferColors)
 			r.Post("/decklists/infer-combos", s.handleInferCombos)
+
+			// Views and stars: per-user rows, gated on reading the deck.
+			r.Post("/decklists/{id}/view", s.handleRecordDeckView)
+			r.Put("/decklists/{id}/star", s.handleStarDeck)
+			r.Delete("/decklists/{id}/star", s.handleUnstarDeck)
 		})
 
 		// --- Admin ---

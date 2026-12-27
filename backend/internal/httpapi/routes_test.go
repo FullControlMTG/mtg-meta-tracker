@@ -89,6 +89,9 @@ var routeTiers = map[string]tier{
 	"DELETE /api/decklists/{id}":              tierAuth,
 	"POST /api/decklists/infer-colors":        tierAuth,
 	"POST /api/decklists/infer-combos":        tierAuth,
+	"POST /api/decklists/{id}/view":           tierAuth,
+	"PUT /api/decklists/{id}/star":            tierAuth,
+	"DELETE /api/decklists/{id}/star":         tierAuth,
 
 	"DELETE /api/users/{id}":               tierAdmin,
 	"POST /api/admin/users":                tierAdmin,

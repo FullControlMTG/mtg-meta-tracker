@@ -131,6 +131,8 @@ colorless = 0.
 | `decklist_cards` | normalized deck contents | `decklist_id, card_id, card_name, quantity, is_resolved, board` |
 | `combos` | an admin-named set of cards, per cube | `id, cube_id, name, description`, `UNIQUE (cube_id, name)` |
 | `combo_cards` | the pieces of one combo | `combo_id, card_id, position` |
+| `decklist_views` | unique signed-in views of a deck (`0008`) | `decklist_id, user_id, first_viewed_at`, PK `(decklist_id, user_id)`; both FKs `ON DELETE CASCADE` |
+| `decklist_stars` | a user's star on a deck (`0008`) | `decklist_id, user_id, created_at`, PK `(decklist_id, user_id)`; both FKs `ON DELETE CASCADE` |
 | `announcements` | admin-managed banners, targeted by viewer group and page (`0006`, `0007`) | `id, markdown (1–2000 chars after trimming spaces), color (#rrggbb, lower-case), audiences text[] (logged_out\|users\|admins), locations text[] (login\|home\|dashboard\|deck_pages\|cube_pages\|own_profile\|all_profiles\|inbox\|settings), enabled (default false), position (dense 0..n-1), revision, created_at, updated_at` |
 
 `cards.slug` is a **generated** `STORED` column powering `/cards/<slug>`, so it
@@ -148,6 +150,14 @@ de-duplicated in enum order (the order listed above), so that comparison is an e
 array compare and re-sending a set in another order is not an edit. `0007` replaced
 the single `audience` column: each old value became its groups, and every row got
 `{home,dashboard}`, the two views of `/` banners used to show on.
+
+Views and stars live in their own tables rather than as counters on `decklists`:
+updating a `decklists` row fires the `0003` triggers, and a view must never move the
+deck's or its cubes' `updated_at`. The owner's own visits are never recorded and the
+owner can't star their own deck. Rows outlive a deck going private (it just stops
+being reachable) and go with the deck on delete. `store.DeckEngagement` counts a
+whole listing in one query; every deck list item and the deck detail carry
+`view_count`, `star_count` and `starred` (false signed out).
 
 `cube_sync_progress.unresolved` holds names Scryfall could not resolve on the last
 sync. They are dropped from the pool, so surfacing them is what keeps a typo from
@@ -364,6 +374,8 @@ POST   /api/decklists              PATCH /api/decklists/{id}   PUT /api/decklist
 PATCH  /api/decklists/{id}/record  DELETE /api/decklists/{id}
 POST   /api/decklists/infer-colors (no object check; optional cube_id only steers printings)
 POST   /api/decklists/infer-combos (cube read rule)
+POST   /api/decklists/{id}/view    (deck read rule; idempotent; owner -> 204, nothing recorded)
+PUT    /api/decklists/{id}/star    DELETE /api/decklists/{id}/star   (deck read rule; idempotent; owner PUT -> 403)
 ```
 
 Admin only (site administration; `requireAdmin` answers a signed-out caller 401, as

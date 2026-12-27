@@ -50,6 +50,7 @@ func (s *Server) decklistView(r *http.Request, d *domain.Decklist) map[string]an
 	if u, err := s.store.GetUserByID(r.Context(), d.UserID); err == nil {
 		view["user"] = u.Public()
 	}
+	putEngagement(view, s.deckEngagement(r, []uuid.UUID{d.ID})[d.ID])
 	return view
 }
 

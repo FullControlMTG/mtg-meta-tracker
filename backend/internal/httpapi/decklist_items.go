@@ -58,6 +58,7 @@ func (s *Server) deckListItems(r *http.Request, decks []domain.Decklist) []map[s
 		ids[i] = decks[i].ID
 	}
 	cols := s.deckCollections(r, ids)
+	eng := s.deckEngagement(r, ids)
 	owners := make([]uuid.UUID, len(decks))
 	for i := range decks {
 		owners[i] = decks[i].UserID
@@ -83,6 +84,7 @@ func (s *Server) deckListItems(r *http.Request, decks []domain.Decklist) []map[s
 		if u, ok := users[d.UserID]; ok {
 			item["user"] = u.Public()
 		}
+		putEngagement(item, eng[d.ID])
 		out[i] = item
 	}
 	return out
