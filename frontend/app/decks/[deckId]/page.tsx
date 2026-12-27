@@ -37,6 +37,9 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
   const collections = detail.collections ?? [];
   const comboGroups = combosByCollection(collections, detail.combos ?? []);
   const unresolved = cards.filter((c) => !c.is_resolved);
+  // A record belongs to a deck's collections: a standalone deck keeps any stored W-L
+  // but hides it until the deck is filed again.
+  const inCollection = collections.length > 0;
 
   return (
     <>
@@ -61,10 +64,15 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
         </p>
         {d.description && <p>{d.description}</p>}
 
-        <OwnerActions deckId={d.id} ownerId={d.user_id} gamesPlayed={d.games_played} />
+        <OwnerActions
+          deckId={d.id}
+          ownerId={d.user_id}
+          gamesPlayed={d.games_played}
+          inCollection={inCollection}
+        />
         <DeckPrivacyToggle deckId={d.id} ownerId={d.user_id} isPublic={d.is_public} />
 
-        {d.games_played > 0 && (
+        {inCollection && d.games_played > 0 && (
           <div
             className="grid"
             style={{ gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", margin: "1rem 0" }}

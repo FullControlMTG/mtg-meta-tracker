@@ -13,6 +13,10 @@ import { compileQuery, filterDecks } from "@/lib/deckQuery";
 import { fmtDate, isoDay, pct } from "@/lib/format";
 import { useTableSort, type Sort, type SortColumn } from "@/lib/tableSort";
 
+// A record belongs to a deck's collections. A standalone deck keeps any stored W-L, but
+// it is hidden: shown as a blank and sorted like a deck with no games.
+const isStandalone = (d: DecklistListItem) => !d.collections?.length;
+
 const byName = (a: DecklistListItem, b: DecklistListItem) =>
   a.decklist.name.localeCompare(b.decklist.name, undefined, { sensitivity: "base" });
 
@@ -40,7 +44,8 @@ const COLUMNS: SortColumn<DecklistListItem>[] = [
     descFirst: true,
     // Fewest wins first, and among equal wins the most losses first — so reversed (the
     // default click) this reads most wins, then fewest losses. Draws are not collected,
-    // so the chain ends there.
+    // so the chain ends there. A standalone deck's record is hidden, so it sinks.
+    unknown: isStandalone,
     compare: (a, b) =>
       a.decklist.wins - b.decklist.wins || b.decklist.losses - a.decklist.losses,
   },
@@ -49,9 +54,9 @@ const COLUMNS: SortColumn<DecklistListItem>[] = [
     label: "Winrate",
     num: true,
     descFirst: true,
-    // A deck that has played no games has no winrate to rank — `unknown` sinks it, so the
-    // ?? 0 here is never reached with a blank.
-    unknown: (d) => d.decklist.winrate == null,
+    // A deck that has played no games, or whose record is hidden (standalone), has no
+    // winrate to rank — `unknown` sinks it, so the ?? 0 here is never reached with a blank.
+    unknown: (d) => isStandalone(d) || d.decklist.winrate == null,
     compare: (a, b) => (a.decklist.winrate ?? 0) - (b.decklist.winrate ?? 0),
   },
 ];
@@ -252,6 +257,7 @@ export function DeckTable({
             <tbody>
               {rows.map((item) => {
                 const d = item.decklist;
+                const showRecord = !isStandalone(item);
                 return (
                 <tr key={d.id}>
                   <td className="cell-truncate cell-fill" title={d.name}>
@@ -294,8 +300,10 @@ export function DeckTable({
                     </td>
                   )}
                   <td className="hide-mobile">{fmtDate(d.played_at)}</td>
-                  <td className="num hide-mobile">{d.games_played > 0 ? `${d.wins}-${d.losses}` : "—"}</td>
-                  <td className="num">{pct(d.winrate)}</td>
+                  <td className="num hide-mobile">
+                    {showRecord && d.games_played > 0 ? `${d.wins}-${d.losses}` : "—"}
+                  </td>
+                  <td className="num">{showRecord ? pct(d.winrate) : "—"}</td>
                 </tr>
                 );
               })}

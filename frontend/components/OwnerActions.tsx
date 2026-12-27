@@ -10,10 +10,13 @@ export function OwnerActions({
   deckId,
   ownerId,
   gamesPlayed,
+  inCollection,
 }: {
   deckId: string;
   ownerId: string;
   gamesPlayed: number;
+  // Filed under at least one collection. Only those decks take a record.
+  inCollection: boolean;
 }) {
   const { me } = useSession();
 
@@ -25,7 +28,7 @@ export function OwnerActions({
       <Link href={edit} className="button">
         Edit deck
       </Link>
-      {gamesPlayed === 0 && (
+      {inCollection && gamesPlayed === 0 && (
         <Link href={`${edit}#record`} className="muted tap-target">
           + Add a win/loss record
         </Link>
