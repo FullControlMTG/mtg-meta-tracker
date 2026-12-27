@@ -439,10 +439,11 @@ My cubes, Inbox (with an unread badge from `/me/inbox/unread`), Settings, Admin
   redirects here, and `/decks` redirects to the caller's `/<username>/decks` (or
   `/login`).
 - `/decks/new[?collection=<cube id>]`, `/decks/[deckId]/edit` — the deck form: list
-  with live color inference, a collection picker (`CollectionPicker`: a select of the
-  caller's cubes not yet chosen, the chosen ones as removable chips in order), a
-  Public checkbox, and inline rendering of the 409/422 filing errors
-  (`ConflictNotice`). The cube-scoped new/edit routes redirect here.
+  with live color inference, an "Add to a collection" checkbox revealing the collection
+  picker (`CollectionPicker`: a select of the caller's cubes not yet chosen, the chosen
+  ones as removable chips in order; unchecking clears the choice), a Public checkbox,
+  on create a "Track record" checkbox (offered once a cube is chosen) revealing W–L,
+  and inline rendering of the 409/422 filing errors (`ConflictNotice`). The cube-scoped new/edit routes redirect here.
 - `/collections/new[?type=<key>]` — the create-collection form (`CollectionForm`): a
   Type select fed by `COLLECTION_TYPES` in `lib/collections.ts` (Cube only; an unknown
   `type` falls back to it) with the type's one-line description under it, name, a
