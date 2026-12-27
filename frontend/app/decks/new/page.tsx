@@ -46,6 +46,7 @@ export default function NewDeckPage({
     };
     if (v.archetype) body.archetype = v.archetype as Archetype;
     if (canAssign && v.userId) body.user_id = v.userId;
+    if (v.featuredNames.length > 0) body.featured_card_names = v.featuredNames;
     const w = parseInt(v.wins, 10) || 0;
     const l = parseInt(v.losses, 10) || 0;
     if (w || l) {
@@ -84,6 +85,7 @@ export default function NewDeckPage({
           isPublic: true,
           wins: "",
           losses: "",
+          featuredNames: [],
         }}
         submitLabel="Create deck"
         busyLabel="Creating…"

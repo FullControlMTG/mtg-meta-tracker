@@ -65,6 +65,11 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
       collection_ids: v.collectionIds,
     };
     if (canAssign && v.userId) body.user_id = v.userId;
+    // Sent only when changed, so a save that didn't touch them can't fail on them;
+    // [] clears them.
+    if (!sameNames(v.featuredNames, featuredNames(detail))) {
+      body.featured_card_names = v.featuredNames;
+    }
     await apiPatch<DecklistDetail>(`/decklists/${deckId}`, body);
     router.push(deckPath);
   }
@@ -151,6 +156,7 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
           isPublic: d.is_public,
           wins: "",
           losses: "",
+          featuredNames: featuredNames(detail),
         }}
         submitLabel="Save deck"
         busyLabel="Saving…"
@@ -230,4 +236,13 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
       </div>
     </main>
   );
+}
+
+// The deck's saved picks, by the names its list wrote, in pick order.
+function featuredNames(detail: DecklistDetail | null | undefined): string[] {
+  return (detail?.featured_cards ?? []).map((c) => c.name);
+}
+
+function sameNames(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((n, i) => n === b[i]);
 }

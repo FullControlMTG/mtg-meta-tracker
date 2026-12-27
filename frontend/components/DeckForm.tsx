@@ -15,9 +15,11 @@ import {
   type PublicUser,
 } from "@/lib/api";
 import { ARCHETYPES, STATUSES } from "@/lib/decklist";
+import { mainBoardNames } from "@/lib/decklistNames";
 import { ColorPips } from "@/components/ColorPips";
 import { CollectionPicker, type CollectionOption } from "@/components/CollectionPicker";
 import { ConflictNotice } from "@/components/ConflictNotice";
+import { FeatureCardPicker } from "@/components/FeatureCardPicker";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 
 export interface DeckFormValues {
@@ -32,6 +34,8 @@ export interface DeckFormValues {
   isPublic: boolean;
   wins: string;
   losses: string;
+  // 0–3 main-board names for the deck's tile art, in pick order.
+  featuredNames: string[];
 }
 
 // What the page sends: the form's values, and whether the owner picker was offered.
@@ -81,6 +85,14 @@ export function DeckForm(props: Props) {
   const [combos, setCombos] = useState<Combo[]>([]);
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  // The picker offers the list's main-board names as typed right now, so a card can
+  // be featured before the deck is saved.
+  const listNames = useMemo(() => mainBoardNames(v.raw), [v.raw]);
+  const featuredOptions = useMemo(
+    () => listNames.map((n) => ({ value: n, label: n })),
+    [listNames],
+  );
+  const featuredErr = featuredError(err);
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const requested = useRef(new Set<string>());
 
@@ -172,6 +184,24 @@ export function DeckForm(props: Props) {
       clearTimeout(timer.current);
     };
   }, [v.raw, collectionKey]);
+
+  // A list edit drops the picks it took out of the main board, matching the server's
+  // own rule for an edit that doesn't resend them. A pick whose line was only
+  // recased follows the list's new spelling.
+  function setRaw(raw: string) {
+    const byKey = new Map(mainBoardNames(raw).map((n) => [n.toLowerCase(), n]));
+    setV((prev) => ({
+      ...prev,
+      raw,
+      featuredNames: prev.featuredNames.flatMap((n) => byKey.get(n.toLowerCase()) ?? []),
+    }));
+  }
+
+  function setFeatured(names: string[]) {
+    set("featuredNames", names);
+    // The rejected picks are what the message was about; changing them answers it.
+    if (featuredErr) setErr(null);
+  }
 
   function toggleCollections(on: boolean) {
     setAddToCollection(on);
@@ -298,7 +328,7 @@ export function DeckForm(props: Props) {
       <textarea
         id="list"
         value={v.raw}
-        onChange={(e) => set("raw", e.target.value)}
+        onChange={(e) => setRaw(e.target.value)}
         rows={mode === "create" ? 8 : 12}
         placeholder={"1 Lightning Bolt\n1 Sol Ring\n…"}
         required
@@ -327,6 +357,28 @@ export function DeckForm(props: Props) {
           )}
         </div>
       )}
+
+      <div style={{ marginTop: "0.75rem" }}>
+        <FeatureCardPicker
+          label="Feature cards (up to 3)"
+          options={featuredOptions}
+          value={v.featuredNames}
+          onChange={setFeatured}
+        />
+        {listNames.length === 0 && v.featuredNames.length === 0 && (
+          <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
+            Add main-board cards to the decklist to pick from them.
+          </p>
+        )}
+        {featuredErr && (
+          <p
+            role="alert"
+            style={{ color: "var(--bad)", margin: "0.25rem 0 0", fontSize: "0.85rem" }}
+          >
+            {featuredErr}
+          </p>
+        )}
+      </div>
 
       {showRecord && (
         <label className="form-check">
@@ -365,7 +417,7 @@ export function DeckForm(props: Props) {
         </>
       )}
 
-      {err !== null && (
+      {err !== null && !featuredErr && (
         <div style={{ marginTop: "0.75rem" }}>
           <ConflictNotice error={err} />
           <ErrorHint error={err} mode={mode} options={options} />
@@ -377,6 +429,16 @@ export function DeckForm(props: Props) {
       </button>
     </form>
   );
+}
+
+// The server's featured-card rejections (httpapi/featured_cards.go) are plain 400s
+// with no code; each message names featured cards, which is what sets them apart
+// from the form's other 400s. Returns the message to show on the field, or null.
+function featuredError(error: unknown): string | null {
+  if (!isApiError(error) || error.status !== 400) return null;
+  if (!/featured card/i.test(error.message)) return null;
+  const m = error.message;
+  return m.charAt(0).toUpperCase() + m.slice(1) + ".";
 }
 
 // What the shared ConflictNotice can't know: which cube a not_member names, and that

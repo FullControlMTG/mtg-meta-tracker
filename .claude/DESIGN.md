@@ -489,7 +489,11 @@ two or three are split by "/" seams 20° off vertical (clip-path polygons in con
 units, faded with a mask across each seam), under a dark scrim in both schemes, so
 text on it uses `--on-marquee`. An image that fails drops out and the rest re-split.
 `FeatureCardPicker` is the ordered 0–3 pick list (type-ahead combobox, move, remove)
-for the deck form's and cube manage page's featured cards.
+for the deck form's and cube manage page's featured cards. The deck form offers the
+textarea's main-board names as typed (`lib/decklistNames.ts` mirrors
+`decklist/parse.go`'s section and quantity rules), drops picks a list edit removes,
+sends `featured_card_names` on edit only when the picks changed, and shows the
+server's featured-card 400 on the field.
 
 - `/` — signed-in **dashboard**: a link to the caller's profile, their latest 10 decks
   and latest 5 cubes by last update, and the pending-invite banner. An empty list
