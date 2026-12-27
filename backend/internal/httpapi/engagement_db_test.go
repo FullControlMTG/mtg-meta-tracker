@@ -57,7 +57,6 @@ func TestRecordDeckView(t *testing.T) {
 func TestDeckViewKeepsUpdatedAt(t *testing.T) {
 	f := newReadFixture(t)
 	old := time.Date(2001, 1, 1, 0, 0, 0, 0, time.UTC)
-	f.exec(`UPDATE cubes SET updated_at=$1`, old)
 	f.exec(`ALTER TABLE decklists DISABLE TRIGGER USER`)
 	f.exec(`UPDATE decklists SET updated_at=$1`, old)
 	f.exec(`ALTER TABLE decklists ENABLE TRIGGER USER`)
@@ -163,22 +162,18 @@ func TestDeckEngagementInResponses(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &items); err != nil {
 		t.Fatalf("decode %s: %v", w.Body, err)
 	}
-	seen := 0
+	found := false
 	for _, it := range items {
-		switch it.Decklist.ID {
-		case d.ID:
-			seen++
+		if it.Decklist.ID == d.ID {
+			found = true
 			if !it.is(3, 2, true) {
 				t.Errorf("listed deck engagement = %+v, want 3/2/starred", it)
 			}
-		default:
-			seen++
-			if !it.is(0, 0, false) {
-				t.Errorf("untouched deck %s engagement = %+v, want zeros", it.Decklist.ID, it)
-			}
+		} else if !it.is(0, 0, false) {
+			t.Errorf("untouched deck %s engagement = %+v, want zeros", it.Decklist.ID, it)
 		}
 	}
-	if seen == 0 {
-		t.Fatalf("listing returned no decks: %s", w.Body)
+	if !found {
+		t.Fatalf("listing is missing deck %s: %s", d.ID, w.Body)
 	}
 }

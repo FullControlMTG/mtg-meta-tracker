@@ -35,9 +35,13 @@ func (s *Server) handleRecordDeckView(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := s.store.RecordDeckView(r.Context(), d.ID, appctx.From(r.Context()).UserID); err != nil {
-		writeErr(w, http.StatusInternalServerError, "could not record view")
-		return
+	caller := appctx.From(r.Context())
+	// D2: the owner's own visits succeed but never count.
+	if !caller.Owns(d.UserID) {
+		if err := s.store.RecordDeckView(r.Context(), d.ID, caller.UserID); err != nil {
+			writeErr(w, http.StatusInternalServerError, "could not record view")
+			return
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

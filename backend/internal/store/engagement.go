@@ -7,27 +7,25 @@ import (
 )
 
 // Engagement is a deck's unique signed-in view count, its star count, and whether the
-// caller has starred it. The JSON keys are spread into the deck's response.
+// caller has starred it.
 type Engagement struct {
-	ViewCount int  `json:"view_count"`
-	StarCount int  `json:"star_count"`
-	Starred   bool `json:"starred"`
+	ViewCount int
+	StarCount int
+	Starred   bool
 }
 
-// RecordDeckView records that userID opened the deck, once per user. The owner's
-// own visits never count (D2): the WHERE leaves them out, so a view by the owner is
-// a successful no-op rather than an error. It writes only decklist_views, never
-// decklists, so a view can't bump the deck's or its cubes' updated_at.
+// RecordDeckView records that userID opened the deck, once per user. It writes only
+// decklist_views, never decklists, so a view can't bump the deck's or its cubes'
+// updated_at. Owner exclusion (D2) is the handler's to check.
 func (s *Store) RecordDeckView(ctx context.Context, deckID, userID uuid.UUID) error {
 	_, err := s.pool.Exec(ctx, `
-		INSERT INTO decklist_views (decklist_id, user_id)
-		SELECT id, $2 FROM decklists WHERE id = $1 AND user_id <> $2
+		INSERT INTO decklist_views (decklist_id, user_id) VALUES ($1, $2)
 		ON CONFLICT DO NOTHING`, deckID, userID)
 	return err
 }
 
-// SetDeckStar stars or unstars the deck for userID; both are idempotent. That the
-// owner may not star their own deck is the handler's to check.
+// SetDeckStar stars or unstars the deck for userID; both are idempotent. Owner
+// exclusion (D2) is the handler's to check.
 func (s *Store) SetDeckStar(ctx context.Context, deckID, userID uuid.UUID, starred bool) error {
 	sql := `DELETE FROM decklist_stars WHERE decklist_id = $1 AND user_id = $2`
 	if starred {
