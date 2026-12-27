@@ -16,45 +16,48 @@ const (
 	ExploreSortRecent  = "recent"
 )
 
-// exploreOrder maps a sort to its ORDER BY over the stars and views counts (aliased
-// st.n and v.n, NULL for none) and the object aliased o.
+// exploreOrder maps a sort to its ORDER BY over the star and view counts (st.n and
+// v.n, NULL for none) and the listed table, whose alias fills %[1]s.
 var exploreOrder = map[string]string{
-	ExploreSortPopular: `COALESCE(st.n, 0) DESC, COALESCE(v.n, 0) DESC, o.created_at DESC, o.id`,
-	ExploreSortRecent:  `o.created_at DESC, o.id`,
+	ExploreSortPopular: `COALESCE(st.n, 0) DESC, COALESCE(v.n, 0) DESC, %[1]s.created_at DESC, %[1]s.id`,
+	ExploreSortRecent:  `%[1]s.created_at DESC, %[1]s.id`,
 }
 
-// exploreQuery builds an Explore listing over table (aliased o) whose engagement rows
-// sit in views/stars keyed on fk. The counts are joined as aggregates so the order and
-// the LIMIT are applied in SQL rather than over every public row in Go.
-func exploreQuery(cols, table, views, stars, fk, where, sort string) (string, error) {
+// exploreSource is a table Explore lists and the engagement tables keyed on it.
+type exploreSource struct {
+	table, alias, views, stars, fk string
+}
+
+var (
+	exploreDeckSource = exploreSource{"decklists", "d", "decklist_views", "decklist_stars", "decklist_id"}
+	exploreCubeSource = exploreSource{"cubes", "c", "cube_views", "cube_stars", "cube_id"}
+)
+
+// exploreQuery builds an Explore listing of cols over src. The counts are joined as
+// aggregates so the order and the LIMIT are applied in SQL rather than over every
+// public row in Go; they are keyed obj_id because cubeCols names id unqualified.
+func exploreQuery(src exploreSource, cols, where, sort string) (string, error) {
 	order, ok := exploreOrder[sort]
 	if !ok {
 		return "", fmt.Errorf("unknown explore sort %q", sort)
 	}
-	return `SELECT ` + cols + ` FROM ` + table + ` o
-		LEFT JOIN (SELECT ` + fk + ` AS id, count(*) AS n FROM ` + stars + ` GROUP BY 1) st ON st.id = o.id
-		LEFT JOIN (SELECT ` + fk + ` AS id, count(*) AS n FROM ` + views + ` GROUP BY 1) v ON v.id = o.id
+	a := src.alias
+	return `SELECT ` + cols + ` FROM ` + src.table + ` ` + a + `
+		LEFT JOIN (SELECT ` + src.fk + ` AS obj_id, count(*) AS n FROM ` + src.stars + ` GROUP BY 1) st ON st.obj_id = ` + a + `.id
+		LEFT JOIN (SELECT ` + src.fk + ` AS obj_id, count(*) AS n FROM ` + src.views + ` GROUP BY 1) v ON v.obj_id = ` + a + `.id
 		WHERE ` + where + `
-		ORDER BY ` + order + `
+		ORDER BY ` + fmt.Sprintf(order, a) + `
 		LIMIT $1`, nil
 }
 
-// exploreDeckCols is decklistCols over decklists aliased o instead of d.
-const exploreDeckCols = `o.id,
-	(SELECT c.id FROM cubes c WHERE c.deck_tag = ANY(o.tags) ORDER BY c.created_at, c.id LIMIT 1),
-	o.format, o.tags, o.user_id, o.name, o.description, o.color_identity, o.splash_colors,
-	o.archetype, o.source_url, o.decklist_raw, o.card_count, o.status, o.is_public, o.played_at,
-	o.games_played, o.wins, o.losses, o.event_name, o.record_updated_at,
-	o.winrate, o.created_at, o.updated_at`
-
-// explorableDeck is D4: Explore shows public active decks only, whoever is asking, so
-// a member never sees a deck there that a signed-out visitor wouldn't.
-const explorableDeck = `o.is_public AND o.status = '` + domain.StatusActive + `'`
+// explorableDeck is D4 over decklists aliased d: Explore shows public active decks
+// only, whoever is asking, so a member never sees a deck there that a signed-out
+// visitor wouldn't.
+const explorableDeck = `d.is_public AND d.status = '` + domain.StatusActive + `'`
 
 // ExploreDecks returns up to limit public active decks in the given ExploreSort order.
 func (s *Store) ExploreDecks(ctx context.Context, sort string, limit int) ([]domain.Decklist, error) {
-	q, err := exploreQuery(exploreDeckCols, "decklists", "decklist_views", "decklist_stars",
-		"decklist_id", explorableDeck, sort)
+	q, err := exploreQuery(exploreDeckSource, decklistCols, explorableDeck, sort)
 	if err != nil {
 		return nil, err
 	}
@@ -81,16 +84,14 @@ type ExploreCube struct {
 	DeckCount int
 }
 
-const exploreCubeCols = `o.id, o.name, o.owner_id, o.moxfield_public_id, o.description,
-	o.card_list, o.deck_tag, o.content_hash, o.last_synced_at, o.is_public, o.created_at,
-	o.updated_at,
-	(SELECT count(*) FROM decklists d WHERE d.tags @> ARRAY[o.deck_tag]
-	   AND d.is_public AND d.status = '` + domain.StatusActive + `')`
+// exploreCubeCols is cubeCols plus the deck count, filing decks the deckInCube way but
+// correlated on the cube aliased c rather than bound to $1.
+const exploreCubeCols = cubeCols + `,
+	(SELECT count(*) FROM decklists d WHERE d.tags @> ARRAY[c.deck_tag] AND ` + explorableDeck + `)`
 
 // ExploreCubes returns up to limit public cubes in the given ExploreSort order.
 func (s *Store) ExploreCubes(ctx context.Context, sort string, limit int) ([]ExploreCube, error) {
-	q, err := exploreQuery(exploreCubeCols, "cubes", "cube_views", "cube_stars", "cube_id",
-		"o.is_public", sort)
+	q, err := exploreQuery(exploreCubeSource, exploreCubeCols, "c.is_public", sort)
 	if err != nil {
 		return nil, err
 	}
