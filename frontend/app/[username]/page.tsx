@@ -20,6 +20,7 @@ import { ProfileHeader } from "@/components/ProfileHeader";
 import { RadarChart, type RadarAxis } from "@/components/RadarChart";
 import { RoleBadge } from "@/components/RoleBadge";
 import { StatTile } from "@/components/StatTile";
+import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 
 // No ISR: the profile is per-viewer (is_self, and which pinned items they can read),
 // and an owner's edit has to show on the refresh right after it.
@@ -115,6 +116,9 @@ export default async function UserPage({
 
   return (
     <main className="container">
+      <SessionAnnouncementBanners
+        locations={profile.is_self ? ["own_profile", "all_profiles"] : ["all_profiles"]}
+      />
       <ProfileHeader
         profile={profile}
         actions={

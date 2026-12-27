@@ -366,7 +366,7 @@ h3 {
   color: var(--text);
 }
 
-/* Admin-authored announcement banners, first thing under the nav on `/`. Kept small:
+/* Admin-authored announcement banners, first thing under the nav. Kept small:
    a one-line banner is one line tall, so every block margin inside is zeroed and
    headings render as bold body text (AnnouncementBanner). Background and text colour
    are inline, per banner. */

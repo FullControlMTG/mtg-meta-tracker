@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProfile, listDecklists } from "@/lib/api";
 import { DeckTable } from "@/components/DeckTable";
+import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,9 @@ export default async function UserDecksPage({
 
   return (
     <main className="container">
+      <SessionAnnouncementBanners
+        locations={is_self ? ["own_profile", "all_profiles"] : ["all_profiles"]}
+      />
       {decks.length === 0 ? (
         <>
           <div className="table-toolbar">
