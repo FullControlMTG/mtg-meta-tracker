@@ -31,9 +31,7 @@ interface SampleResponse {
 // authenticate. The background degrades silently: an empty response or a
 // failed fetch leaves the tinted overlay and the page still works.
 //
-// It is pinned to the viewport, so on the landing page — which scrolls for four
-// screens — it stays put while the panels travel over it. That is the whole
-// parallax: the marquee is the far plane and never moves with the scroll.
+// It is pinned to the viewport, behind whatever the page puts over it.
 export function CardMarqueeBackground() {
   const [cards, setCards] = useState<{ card_id: string }[]>([]);
 

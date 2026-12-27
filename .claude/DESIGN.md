@@ -429,7 +429,8 @@ scroll up; an open account menu keeps it in place.
 - `/` — signed-in **dashboard**: a link to the caller's profile, their latest 10 decks
   and latest 5 cubes by last update, and the pending-invite banner. An empty list
   shows muted text with a link to create one (`/decks/new`, `/collections/new`).
-  Signed out: the landing. *(client)*
+  Signed out: the landing, one screen over the card marquee: title, tagline, and an
+  "Explore →" link to `/explore` (Sign in is in the header). *(client)*
 - `/[username]` — the public profile, readable signed out: header (avatar, bio,
   pronouns, location, social links), pinned decks and cubes. With `?cube=` it adds the
   player's stats and decks **within that cube** (radars, the 31-combination wheel, a

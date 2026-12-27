@@ -46,7 +46,7 @@ async function serverFetchOpts(revalidate: number): Promise<RequestInit> {
 // When the backend says the caller has no session on a server-rendered page,
 // the page cannot render. Bounce to the landing rather than surface a 500
 // error boundary or drop the visitor straight into a login form — the
-// landing frames the app first and carries its own Sign in CTA. On the
+// landing frames the app first, with Sign in in its header. On the
 // client we do nothing here: a background poll that suddenly 401s should
 // not yank the user out of what they were doing, and /auth/me specifically
 // expects a 401 to mean "logged out" rather than "please log in right now."
