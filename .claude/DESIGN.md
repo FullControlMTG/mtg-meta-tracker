@@ -121,14 +121,14 @@ colorless = 0.
 | `notifications` | the inbox's system messages | `id, user_id, kind (pin_removed\|deck_made_private\|system), title, body, link, payload, read_at, created_at` |
 | `oauth_accounts` | Google links (table only — OAuth is unimplemented) | `user_id, provider, provider_account_id` |
 | `sessions` | server-side sessions, revocable | `id (token), user_id, expires_at` |
-| `cubes` | a card pool = one pasted list; selects its decks by tag | `id, name, owner_id (fk users, SET NULL), card_list (raw paste, source of truth), deck_tag (generated `cube:<id>`, unique), content_hash, moxfield_public_id (display only), last_synced_at, is_public, updated_at (trigger-maintained)` |
+| `cubes` | a card pool = one pasted list; selects its decks by tag | `id, name, owner_id (fk users, SET NULL), card_list (raw paste, source of truth), deck_tag (generated `cube:<id>`, unique), content_hash, moxfield_public_id (display only), last_synced_at, is_public, featured_card_ids (`0010`, ≤3), updated_at (trigger-maintained)` |
 | `cube_members` | who may see a cube (the read boundary) | `cube_id, user_id, joined_at`, PK `(cube_id, user_id)`; owner is always a member |
 | `cube_invites` | pending/answered cube-join invites | `id, cube_id, invitee_id, invited_by, status (pending\|accepted\|declined), UNIQUE (cube_id, invitee_id)` |
 | `cards` | Scryfall cache | `scryfall_id (pk), oracle_id, name, slug (generated), cmc, type_line, colors, color_identity, rarity, image_*, raw jsonb` |
-| `cube_cards` | pool membership + history | `cube_id, card_id, quantity, added_at, removed_at (nullable), is_active` |
+| `cube_cards` | pool membership + history | `cube_id, card_id, quantity, added_at, removed_at (nullable), is_active, position (`0010`)` |
 | `cube_sync_progress` | live progress for the admin sync UI | `cube_id (pk), status, cards_total, images_total/done/failed, unresolved text[]` |
 | `decklists` | deck + metadata + record; the base unit, owned by no cube | see below |
-| `decklist_cards` | normalized deck contents | `decklist_id, card_id, card_name, quantity, is_resolved, board` |
+| `decklist_cards` | normalized deck contents | `decklist_id, card_id, card_name, quantity, is_resolved, board, position (`0010`)` |
 | `combos` | an admin-named set of cards, per cube | `id, cube_id, name, description`, `UNIQUE (cube_id, name)` |
 | `combo_cards` | the pieces of one combo | `combo_id, card_id, position` |
 | `decklist_views` | unique signed-in views of a deck (`0008`) | `decklist_id, user_id, first_viewed_at`, PK `(decklist_id, user_id)`; both FKs `ON DELETE CASCADE` |
@@ -191,6 +191,7 @@ id, user_id                     -- uploader; owner + admins get update/delete
 format            text null     -- game format, lower-case; 'cube' for every deck today
 tags              text[]        -- collections it is filed under, e.g. cubes.deck_tag; GIN-indexed
 is_public         boolean       -- default true; rows from before 0003 are false
+featured_card_ids uuid[]        -- 0–3 cards whose art covers the deck's tile (0010)
 name, description
 color_identity    smallint      -- inferred bitset (splashes excluded)
 splash_colors     smallint      -- inferred bitset of sub-threshold colors
@@ -212,6 +213,16 @@ created_at, updated_at
 `decklist_cards` is the backbone of card-level analytics — one row per card, with
 `card_id` resolved against the cube pool (`is_resolved = false` when a name cannot
 be matched, so import problems are visible without losing data).
+
+`decklist_cards.position` and `cube_cards.position` (`0010`) keep the pasted list's
+order, 0-based, for the tiles' fallback cover art. A deck save numbers its rows by
+`decklist.ParseList` entry order (all boards); a cube sync numbers the pool's
+distinct printings by `card_list` order, and a soft-removed row keeps its last one.
+Rows written before `0010` were numbered at boot by `store.BackfillCardPositions`,
+which re-parses the stored list text (SQL can't) and only ever fills `NULL`s, so it
+is a no-op once done; a row the list doesn't explain stays `NULL` and sorts last.
+The cube content hash is order-independent, so a cube list that is only reordered
+keeps its old positions until its content next changes.
 
 ## Analytics schema
 
@@ -683,7 +694,8 @@ member would notice changed*. Triggers in migration `0003` keep it, so no Go cod
 to remember to:
 
 - `BEFORE UPDATE ON cubes` stamps it when `name, description, card_list, is_public,
-  last_synced_at, owner_id` or `moxfield_public_id` changes. `content_hash` alone
+  last_synced_at, owner_id, moxfield_public_id` or `featured_card_ids` (`0010`)
+  changes. `content_hash` alone
   doesn't count.
 - `combos` and `combo_cards` inserts, updates and deletes bump the combo's cube;
   `cube_members` inserts and deletes bump the cube.

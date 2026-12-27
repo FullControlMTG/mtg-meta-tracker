@@ -20,7 +20,7 @@ const deckInCube = `d.tags @> ARRAY[(SELECT deck_tag FROM cubes WHERE id=$1)]`
 const decklistCols = `d.id,
 	(SELECT c.id FROM cubes c WHERE c.deck_tag = ANY(d.tags) ORDER BY c.created_at, c.id LIMIT 1),
 	d.format, d.tags, d.user_id, name, description, color_identity, splash_colors, archetype,
-	source_url, decklist_raw, card_count, status, d.is_public, played_at,
+	source_url, decklist_raw, card_count, status, d.is_public, d.featured_card_ids, played_at,
 	games_played, wins, losses, event_name, record_updated_at,
 	winrate, created_at, updated_at`
 
@@ -28,7 +28,7 @@ func scanDecklist(row pgx.Row) (*domain.Decklist, error) {
 	var d domain.Decklist
 	err := row.Scan(&d.ID, &d.CubeID, &d.Format, &d.Tags, &d.UserID, &d.Name, &d.Description, &d.ColorIdentity,
 		&d.SplashColors, &d.Archetype, &d.SourceURL, &d.DecklistRaw, &d.CardCount, &d.Status, &d.IsPublic,
-		&d.PlayedAt, &d.GamesPlayed, &d.Wins, &d.Losses, &d.EventName,
+		&d.FeaturedCardIDs, &d.PlayedAt, &d.GamesPlayed, &d.Wins, &d.Losses, &d.EventName,
 		&d.RecordUpdatedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
 	if err != nil {
 		return nil, normErr(err)
@@ -100,10 +100,10 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 			splash_colors, archetype, source_url, decklist_raw, card_count, status, played_at, is_public)
 		VALUES ($2::text[] || coalesce((SELECT ARRAY[deck_tag] FROM cubes WHERE id=$1), '{}'),
 			$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
-		RETURNING id, tags, is_public, played_at, winrate, created_at, updated_at`,
+		RETURNING id, tags, is_public, featured_card_ids, played_at, winrate, created_at, updated_at`,
 		d.CubeID, tagsOrEmpty(d.Tags), d.Format, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors,
 		d.Archetype, d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, d.IsPublic,
-	).Scan(&d.ID, &d.Tags, &d.IsPublic, &d.PlayedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
+	).Scan(&d.ID, &d.Tags, &d.IsPublic, &d.FeaturedCardIDs, &d.PlayedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
 	if err != nil {
 		return err
 	}
@@ -121,14 +121,19 @@ func tagsOrEmpty(tags []string) []string {
 	return tags
 }
 
+// insertDecklistCards writes cards in the order given, which is decklist.ParseList's
+// (the resolver keeps it), so each row's position is its index: the order the list
+// was written in, which the tile's fallback cover reads.
 func insertDecklistCards(ctx context.Context, tx pgx.Tx, decklistID uuid.UUID, cards []domain.DecklistCard) error {
-	for _, c := range cards {
+	for i, c := range cards {
+		// A repeated (name, board) keeps its first position: that is where the list
+		// first wrote it.
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO decklist_cards (decklist_id, card_id, card_name, quantity, is_resolved, board)
-			VALUES ($1,$2,$3,$4,$5,$6)
+			INSERT INTO decklist_cards (decklist_id, card_id, card_name, quantity, is_resolved, board, position)
+			VALUES ($1,$2,$3,$4,$5,$6,$7)
 			ON CONFLICT (decklist_id, card_name, board)
 			DO UPDATE SET card_id=EXCLUDED.card_id, quantity=EXCLUDED.quantity, is_resolved=EXCLUDED.is_resolved`,
-			decklistID, c.CardID, c.CardName, c.Quantity, c.IsResolved, c.Board); err != nil {
+			decklistID, c.CardID, c.CardName, c.Quantity, c.IsResolved, c.Board, i); err != nil {
 			return err
 		}
 	}

@@ -155,3 +155,14 @@ func poolLookup(pool map[string]domain.Card, name string) (domain.Card, bool) {
 	c, ok := pool[strings.ToLower(store.FrontFace(name))]
 	return c, ok
 }
+
+// ListEntries is ParseList reduced to what store.BackfillCardPositions numbers rows
+// by, in the same order, so the backfill and the write paths agree.
+func ListEntries(raw string) []store.ListEntry {
+	parsed := ParseList(raw)
+	out := make([]store.ListEntry, len(parsed))
+	for i, p := range parsed {
+		out[i] = store.ListEntry{Name: p.Name, Board: p.Board}
+	}
+	return out
+}

@@ -237,8 +237,8 @@ type UserCube struct {
 // ones included, whoever is looking — it names no deck, and the cube itself is
 // already readable to the viewer.
 const userCubeCols = `c.id, c.name, c.owner_id, c.moxfield_public_id, c.description,
-	c.card_list, c.deck_tag, c.content_hash, c.last_synced_at, c.is_public, c.created_at,
-	c.updated_at,
+	c.card_list, c.deck_tag, c.content_hash, c.last_synced_at, c.is_public,
+	c.featured_card_ids, c.created_at, c.updated_at,
 	CASE WHEN c.owner_id = $1 THEN 'owner' ELSE 'member' END,
 	(SELECT count(*) FROM decklists d
 	 WHERE d.tags @> ARRAY[c.deck_tag] AND d.status IN ('active','archived'))`
@@ -254,9 +254,7 @@ func scanUserCubes(rows pgx.Rows) ([]UserCube, error) {
 	for rows.Next() {
 		var uc UserCube
 		c := &uc.Cube
-		if err := rows.Scan(&c.ID, &c.Name, &c.OwnerID, &c.MoxfieldPublicID, &c.Description,
-			&c.CardList, &c.DeckTag, &c.ContentHash, &c.LastSyncedAt, &c.IsPublic,
-			&c.CreatedAt, &c.UpdatedAt, &uc.Role, &uc.DeckCount); err != nil {
+		if err := rows.Scan(append(cubeDest(c), &uc.Role, &uc.DeckCount)...); err != nil {
 			return nil, err
 		}
 		out = append(out, uc)

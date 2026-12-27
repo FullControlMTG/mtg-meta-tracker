@@ -193,6 +193,12 @@ func TestCubeUpdatedAtTriggers(t *testing.T) {
 		{"cube field edit", func(f *triggerFixture) (string, []any) {
 			return `UPDATE cubes SET description = 'new' WHERE id = $1`, []any{f.x}
 		}, true, false},
+		{"cube featured cards (0010)", func(f *triggerFixture) (string, []any) {
+			return `UPDATE cubes SET featured_card_ids = ARRAY[$2::uuid] WHERE id = $1`, []any{f.x, f.card}
+		}, true, false},
+		{"cube featured cards unchanged (0010)", func(f *triggerFixture) (string, []any) {
+			return `UPDATE cubes SET featured_card_ids = '{}' WHERE id = $1`, []any{f.x}
+		}, false, false},
 		{"cube content_hash only", func(f *triggerFixture) (string, []any) {
 			return `UPDATE cubes SET content_hash = 'abc' WHERE id = $1`, []any{f.x}
 		}, false, false},

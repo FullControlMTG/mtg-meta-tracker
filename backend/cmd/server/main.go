@@ -51,6 +51,14 @@ func main() {
 	if err := st.Migrate(rootCtx); err != nil {
 		log.Fatalf("migrate: %v", err)
 	}
+	// Fills card-list positions migration 0010 left NULL; a no-op once they are set.
+	// Not fatal: a position only picks a tile's fallback art, never worth refusing to boot.
+	if r, err := st.BackfillCardPositions(rootCtx, decklist.ListEntries); err != nil {
+		log.Printf("backfill card positions: %v", err)
+	} else {
+		log.Printf("backfill card positions: %d rows in %d decks, %d rows in %d cubes",
+			r.DeckCards, r.Decks, r.CubeCards, r.Cubes)
+	}
 
 	if err := bootstrapAdmin(rootCtx, st, cfg); err != nil {
 		log.Fatalf("bootstrap admin: %v", err)

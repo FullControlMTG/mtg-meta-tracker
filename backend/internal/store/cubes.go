@@ -10,11 +10,19 @@ import (
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 )
 
-const cubeCols = `id, name, owner_id, moxfield_public_id, description, card_list, deck_tag, content_hash, last_synced_at, is_public, created_at, updated_at`
+const cubeCols = `id, name, owner_id, moxfield_public_id, description, card_list, deck_tag, content_hash, last_synced_at, is_public, featured_card_ids, created_at, updated_at`
+
+// cubeDest is where a row of cubeCols scans to, so the selects that extend cubeCols
+// with columns of their own can't drift from it.
+func cubeDest(c *domain.Cube) []any {
+	return []any{&c.ID, &c.Name, &c.OwnerID, &c.MoxfieldPublicID, &c.Description, &c.CardList,
+		&c.DeckTag, &c.ContentHash, &c.LastSyncedAt, &c.IsPublic, &c.FeaturedCardIDs,
+		&c.CreatedAt, &c.UpdatedAt}
+}
 
 func scanCube(row pgx.Row) (*domain.Cube, error) {
 	var c domain.Cube
-	err := row.Scan(&c.ID, &c.Name, &c.OwnerID, &c.MoxfieldPublicID, &c.Description, &c.CardList, &c.DeckTag, &c.ContentHash, &c.LastSyncedAt, &c.IsPublic, &c.CreatedAt, &c.UpdatedAt)
+	err := row.Scan(cubeDest(&c)...)
 	if err != nil {
 		return nil, normErr(err)
 	}
@@ -32,9 +40,9 @@ func (s *Store) CreateCube(ctx context.Context, c *domain.Cube) error {
 	defer func() { _ = tx.Rollback(ctx) }()
 	if err := tx.QueryRow(ctx, `
 		INSERT INTO cubes (name, owner_id, moxfield_public_id, description, card_list, is_public)
-		VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, deck_tag, created_at, updated_at`,
+		VALUES ($1,$2,$3,$4,$5,$6) RETURNING id, deck_tag, featured_card_ids, created_at, updated_at`,
 		c.Name, c.OwnerID, c.MoxfieldPublicID, c.Description, c.CardList, c.IsPublic,
-	).Scan(&c.ID, &c.DeckTag, &c.CreatedAt, &c.UpdatedAt); err != nil {
+	).Scan(&c.ID, &c.DeckTag, &c.FeaturedCardIDs, &c.CreatedAt, &c.UpdatedAt); err != nil {
 		return err
 	}
 	if c.OwnerID != nil {

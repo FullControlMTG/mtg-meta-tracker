@@ -327,6 +327,8 @@ type PoolCard struct {
 }
 
 // Absent cards are soft-removed (not deleted) so old decklists still resolve.
+// active is in card_list order, so each row's position is its index; a re-sync
+// rewrites it, and a soft-removed row keeps its last one.
 // Returns the number of active rows the cube actually holds once committed, so
 // the caller can check that against what it asked for rather than assuming.
 func (s *Store) SyncCubeCards(ctx context.Context, cubeID uuid.UUID, active []PoolCard) (int, error) {
@@ -348,17 +350,18 @@ func (s *Store) SyncCubeCards(ctx context.Context, cubeID uuid.UUID, active []Po
 		return 0, err
 	}
 
-	for _, c := range active {
+	for i, c := range active {
 		qty := c.Quantity
 		if qty < 1 {
 			qty = 1
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO cube_cards (cube_id, card_id, quantity, is_active, added_at, removed_at)
-			VALUES ($1,$2,$3,true, now(), NULL)
+			INSERT INTO cube_cards (cube_id, card_id, quantity, is_active, added_at, removed_at, position)
+			VALUES ($1,$2,$3,true, now(), NULL, $4)
 			ON CONFLICT (cube_id, card_id)
-			DO UPDATE SET quantity=EXCLUDED.quantity, is_active=true, removed_at=NULL`,
-			cubeID, c.CardID, qty); err != nil {
+			DO UPDATE SET quantity=EXCLUDED.quantity, is_active=true, removed_at=NULL,
+				position=EXCLUDED.position`,
+			cubeID, c.CardID, qty, i); err != nil {
 			return 0, err
 		}
 	}

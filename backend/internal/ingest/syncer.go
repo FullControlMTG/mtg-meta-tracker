@@ -120,6 +120,8 @@ func (s *Syncer) SyncCube(ctx context.Context, cubeID uuid.UUID) error {
 				cubeID, describeEntry(entries[i]), r.Card.Name, r.Card.ScryfallID, pool[prev].Quantity)
 			continue
 		}
+		// pool keeps card_list order (a printing sits where the list first names it),
+		// and SyncCubeCards stores that order as each row's position.
 		seen[r.Card.ScryfallID] = len(pool)
 		cards = append(cards, *r.Card)
 		pool = append(pool, store.PoolCard{CardID: r.Card.ScryfallID, Quantity: qty})
