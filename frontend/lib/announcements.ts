@@ -1,4 +1,4 @@
-import type { VisibleAnnouncement } from "./api";
+import type { AnnouncementAudience, VisibleAnnouncement } from "./api";
 
 export const ANNOUNCEMENT_PRESETS = [
   { label: "Status", color: "#2e7d32" },
@@ -53,3 +53,20 @@ export function dismiss(a: DismissKey): void {
     // The caller still hides the banner for this page view.
   }
 }
+
+// The audience enum in the order the admin picker lists it, with its display label.
+export const ANNOUNCEMENT_AUDIENCES = [
+  { value: "everyone", label: "Everyone" },
+  { value: "signed_in", label: "Signed in" },
+  { value: "admins", label: "Admins" },
+  { value: "users", label: "Users" },
+] as const satisfies readonly { value: AnnouncementAudience; label: string }[];
+
+export function audienceLabel(a: AnnouncementAudience): string {
+  return ANNOUNCEMENT_AUDIENCES.find((x) => x.value === a)?.label ?? a;
+}
+
+// The server's limit is in characters (code points) after trimming, so count the same
+// way: .length would count an emoji as two.
+export const ANNOUNCEMENT_MAX_LEN = 2000;
+export const announcementLength = (markdown: string) => Array.from(markdown.trim()).length;

@@ -1528,6 +1528,94 @@ table.table-dense td.cell-fill {
   display: none;
 }
 
+/* --- admin announcements ---
+   The admin list shows each banner as itself (AnnouncementBanner in preview mode), so a
+   row is as tall as its banner rather than one fixed line. The drop indicator is an
+   inset line on the row's edge, so it never shifts the rows while dragging. */
+.announcement-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.announcement-row.is-dragging {
+  opacity: 0.5;
+}
+.announcement-row.drop-before {
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+.announcement-row.drop-after {
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.announcement-handle {
+  flex: 0 0 auto;
+  cursor: grab;
+  color: var(--muted);
+  letter-spacing: -0.2em;
+  user-select: none;
+  padding: 0 0.2rem;
+}
+.announcement-row-preview {
+  flex: 1;
+  min-width: 0;
+}
+/* A disabled banner stays readable, just plainly not live. */
+.announcement-row.is-off .announcement-row-preview {
+  opacity: 0.45;
+}
+.announcement-row-controls {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.announcement-move {
+  padding-inline: 0.55rem;
+}
+.announcement-count {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.announcement-field-error {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  color: var(--bad);
+}
+.announcement-colors {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.announcement-swatch {
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.announcement-swatch[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+/* The bare input rule is width: 100%; a colour well wants to be a swatch. */
+.announcement-color-input {
+  width: 3rem;
+  height: 2rem;
+  padding: 0.1rem;
+  cursor: pointer;
+}
+.announcement-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
 /* --- mobile ---
    The app's one width breakpoint. Everything above is written for a desktop; this is the
    whole of what a phone changes. Keep it that way — a second number to remember is a
@@ -1706,5 +1794,39 @@ table.table-dense td.cell-fill {
   label:has(> input[type="checkbox"]) {
     min-height: 2rem;
     align-items: center;
+  }
+  /* An admin announcement row: the banner takes the full width and its controls wrap
+     under it. Drag and drop does nothing on touch, so the handle goes and the ↑/↓
+     buttons are the way to reorder. */
+  .announcement-row {
+    flex-wrap: wrap;
+  }
+  .announcement-handle {
+    display: none;
+  }
+  .announcement-row-preview {
+    flex-basis: 100%;
+  }
+  .announcement-row-controls {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+  /* Tighter pills, so all six controls fit one 375px line. */
+  .announcement-row-controls .ghost-button {
+    padding-inline: 0.45rem;
+    font-size: 0.8rem;
+  }
+  .announcement-row-controls .pill {
+    font-size: 0.72rem;
+  }
+  .announcement-move {
+    min-width: 2rem;
+    justify-content: center;
+  }
+  .announcement-swatch {
+    width: 2rem;
+    height: 2rem;
   }
 }
