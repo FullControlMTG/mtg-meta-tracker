@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   getProfile,
@@ -9,16 +8,15 @@ import {
 import { COLORS, colorCount, identityString } from "@/lib/colors";
 import { UNDEFEATED_TERMS, deckListHref, quoteTerm } from "@/lib/deckQuery";
 import { num, pct } from "@/lib/format";
-import { cubePath } from "@/lib/cube";
-import { CollectionChips } from "@/components/CollectionChips";
 import { ColorPips } from "@/components/ColorPips";
+import { CubeTile } from "@/components/CubeTile";
+import { DeckTile } from "@/components/DeckTile";
 import { ColorWheelGrid } from "@/components/ColorWheelGrid";
 import { DeckTable } from "@/components/DeckTable";
 import { PinPicker } from "@/components/PinPicker";
 import { ProfileEditor } from "@/components/ProfileEditor";
 import { ProfileHeader } from "@/components/ProfileHeader";
 import { RadarChart, type RadarAxis } from "@/components/RadarChart";
-import { RoleBadge } from "@/components/RoleBadge";
 import { StatTile } from "@/components/StatTile";
 import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 
@@ -276,19 +274,11 @@ function PinnedDecks({ profile }: { profile: Profile }) {
           No pinned decks yet. Use Edit pins to show up to 15 of your public decks.
         </p>
       ) : (
-        <ul className="row-list">
-          {pins.map(({ decklist: d, collections }) => (
-            <li key={d.id} className="row">
-              <Link href={`/decks/${d.id}`} className="row-title" title={d.name}>
-                {d.name}
-              </Link>
-              <span className="row-meta">
-                <ColorPips bits={d.color_identity} />
-                <CollectionChips collections={collections} max={2} mobileMax={1} />
-              </span>
-            </li>
+        <div className="tile-grid">
+          {pins.map((item) => (
+            <DeckTile key={item.decklist.id} item={item} showOwner={false} />
           ))}
-        </ul>
+        </div>
       )}
     </section>
   );
@@ -305,21 +295,17 @@ function PinnedCubes({ profile }: { profile: Profile }) {
           No pinned cubes yet. Use Edit pins to show up to 3 public cubes you belong to.
         </p>
       ) : (
-        <ul className="row-list">
-          {pins.map(({ cube, role, deck_count }) => (
-            <li key={cube.id} className="row">
-              <Link href={cubePath(cube.id)} className="row-title" title={cube.name}>
-                {cube.name}
-              </Link>
-              <span className="row-meta">
-                <RoleBadge role={role} />
-              </span>
-              <span className="row-aside">
-                {deck_count} {deck_count === 1 ? "deck" : "decks"}
-              </span>
-            </li>
+        <div className="tile-grid">
+          {pins.map(({ cube, role, deck_count, cover_card_ids }) => (
+            <CubeTile
+              key={cube.id}
+              cube={cube}
+              coverCardIds={cover_card_ids}
+              deckCount={deck_count}
+              role={role}
+            />
           ))}
-        </ul>
+        </div>
       )}
     </section>
   );

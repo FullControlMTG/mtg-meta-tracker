@@ -8,8 +8,8 @@ import {
   type ExploreCube,
   type ExploreSort,
 } from "@/lib/api";
-import { ExploreDeckTile } from "@/components/ExploreDeckTile";
-import { ExploreCubeTile } from "@/components/ExploreCubeTile";
+import { DeckTile } from "@/components/DeckTile";
+import { CubeTile } from "@/components/CubeTile";
 
 const ROW_SIZE = 12;
 
@@ -57,10 +57,10 @@ export default function Explore() {
           <h2 className="section-title">Decks</h2>
         </div>
         <ExploreRow title="Popular" items={decks.popular} empty="No public decks yet.">
-          {(d) => <ExploreDeckTile key={d.decklist.id} item={d} />}
+          {(d) => <DeckTile key={d.decklist.id} item={d} />}
         </ExploreRow>
         <ExploreRow title="Recent" items={decks.recent} empty="No public decks yet.">
-          {(d) => <ExploreDeckTile key={d.decklist.id} item={d} />}
+          {(d) => <DeckTile key={d.decklist.id} item={d} />}
         </ExploreRow>
       </section>
 
@@ -69,13 +69,28 @@ export default function Explore() {
           <h2 className="section-title">Cubes</h2>
         </div>
         <ExploreRow title="Popular" items={cubes.popular} empty="No public cubes yet.">
-          {(c) => <ExploreCubeTile key={c.cube.id} item={c} />}
+          {exploreCubeTile}
         </ExploreRow>
         <ExploreRow title="Recent" items={cubes.recent} empty="No public cubes yet.">
-          {(c) => <ExploreCubeTile key={c.cube.id} item={c} />}
+          {exploreCubeTile}
         </ExploreRow>
       </section>
     </main>
+  );
+}
+
+// An Explore cube carries every line a cube tile can show.
+function exploreCubeTile(c: ExploreCube) {
+  return (
+    <CubeTile
+      key={c.cube.id}
+      cube={c.cube}
+      coverCardIds={c.cover_card_ids}
+      deckCount={c.deck_count}
+      cardCount={c.card_count}
+      owner={c.owner}
+      engagement={c}
+    />
   );
 }
 
@@ -96,14 +111,14 @@ function ExploreRow<T>({
   if (items === undefined) {
     body = (
       <div
-        className="explore-grid"
+        className="tile-grid"
         aria-busy="true"
         aria-label={`Loading ${title.toLowerCase()}`}
       >
         {Array.from({ length: ROW_SIZE }, (_, i) => (
           <div
             key={i}
-            className="explore-tile explore-tile--skeleton"
+            className="item-tile item-tile--skeleton"
             aria-hidden="true"
           />
         ))}
@@ -112,7 +127,7 @@ function ExploreRow<T>({
   } else if (!items || items.length === 0) {
     body = <p className="empty-prompt">{empty}</p>;
   } else {
-    body = <div className="explore-grid">{items.map(children)}</div>;
+    body = <div className="tile-grid">{items.map(children)}</div>;
   }
   return (
     <div className="explore-row">
