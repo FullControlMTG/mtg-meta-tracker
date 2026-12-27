@@ -185,6 +185,9 @@ carry a `Co-Authored-By:` trailer.
 - Frontend components are flat in `frontend/components/`, PascalCase, named
   exports.
 - One mobile breakpoint: `max-width: 640px`, at the bottom of `globals.css`.
+- One `h1` per page. A page made of sections gives each a `.section-head` holding an
+  `h2.section-title` and the section's actions on the same line, above its `.card`
+  (see `/inbox`).
 - Lists are one line per item: `.row-list`/`.row` (with `.row-title`, `.row-meta`,
   `.row-aside`) for lists, `table.table-dense` with `td.cell-truncate` for sortable
   tables. Truncation is CSS-only, anything that truncates carries `title`, and a

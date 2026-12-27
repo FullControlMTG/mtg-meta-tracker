@@ -6,7 +6,8 @@ import { useSession } from "@/components/SessionProvider";
 import { InviteList } from "@/components/InviteList";
 import { NotificationList } from "@/components/NotificationList";
 
-// Reached from the account menu: pending cube invites, then system messages.
+// Reached from the account menu: pending cube invites, then system messages. One h1 for
+// the page; each list is a section with a .section-head over its card.
 export default function InboxPage() {
   const { me } = useSession();
   const router = useRouter();
@@ -21,18 +22,18 @@ export default function InboxPage() {
     <main className="container" style={{ maxWidth: 640 }}>
       <h1>Inbox</h1>
 
-      <h2>Invites</h2>
-      <p className="muted" style={{ marginTop: "-0.5rem" }}>
-        Cubes you&apos;ve been invited to. Accepting adds you as a member.
-      </p>
-      <div className="card" style={{ marginTop: "1rem" }}>
-        <InviteList />
-      </div>
+      <section style={{ marginTop: "1.5rem" }}>
+        <div className="section-head">
+          <h2 className="section-title">Invites</h2>
+        </div>
+        <div className="card">
+          <InviteList />
+        </div>
+      </section>
 
-      <h2 style={{ marginTop: "2rem" }}>Messages</h2>
-      <div className="card" style={{ marginTop: "1rem" }}>
-        <NotificationList />
-      </div>
+      <section style={{ marginTop: "2rem" }}>
+        <NotificationList heading={<h2 className="section-title">Messages</h2>} />
+      </section>
     </main>
   );
 }
