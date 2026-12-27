@@ -226,6 +226,8 @@ export interface Cube {
   // Bumped by cube edits, syncs, combo and membership changes, and any change to a
   // deck filed under the cube — never by an analytics recompute.
   updated_at: string;
+  // The owner's 0–3 picked art cards, in pick order; the manage page's current picks.
+  featured_card_ids: string[];
 }
 // A pending invite as the invitee's dashboard and the owner's members panel see it.
 export interface CubeInvite {
@@ -257,6 +259,7 @@ export interface CubeView extends Engagement {
   // singleton cube; a themed cube can run many copies of one card.
   card_count: number;
   unique_count: number;
+  cover_card_ids: string[];
 }
 // Live progress of the admin "Sync Scryfall images" action (mirrors the Go
 // store.CubeSyncProgress row). "none" is returned for a never-synced cube.
@@ -393,6 +396,9 @@ export interface DecklistListItem extends Engagement {
   // The cubes the deck is filed under that the caller can read, oldest first. Empty
   // for a standalone deck.
   collections: Collection[];
+  // 0–3 Scryfall ids for the tile's art (CardArtBackground), in render order: the
+  // owner's featured picks, else one fallback cover card, else none.
+  cover_card_ids: string[];
 }
 export interface DecklistDetail extends Engagement {
   decklist: Decklist;
@@ -406,6 +412,8 @@ export interface DecklistDetail extends Engagement {
   // Names the save could not match to a card. Present on the create/update
   // responses; absent on plain reads.
   unresolved?: string[];
+  // The owner's featured picks in pick order, for the edit form. Empty when none.
+  featured_cards: { card_id: string; name: string }[];
 }
 
 // An Explore cube tile: the cube, its public active deck count, and its owner.
@@ -567,6 +575,7 @@ export interface UserCube {
   cube: Cube;
   role: CubeRole;
   deck_count: number;
+  cover_card_ids: string[];
 }
 export interface Profile {
   user: PublicUser;
@@ -628,6 +637,9 @@ export interface DecklistCreate {
   collection_ids?: string[];
   is_public?: boolean;
   format?: string;
+  // 0–3 main-board card names, in pick order. Omitted keeps the current picks; []
+  // clears them.
+  featured_card_names?: string[];
 }
 // PATCH /decklists/{id}: any subset. `collection_ids` replaces the deck's cube tags
 // wholesale; its other tags are kept.
@@ -638,6 +650,15 @@ export interface CubeCreate {
   card_list?: string;
   moxfield_public_id?: string;
   is_public?: boolean;
+}
+// PATCH /cubes/{id}: any subset. `featured_card_ids` is owner-only, 0–3 active pool
+// cards in pick order; [] clears them.
+export interface CubeUpdate {
+  name?: string;
+  moxfield_url?: string;
+  description?: string;
+  card_list?: string;
+  featured_card_ids?: string[];
 }
 export interface ProfileUpdate {
   display_name?: string;
@@ -670,6 +691,10 @@ function query(params: Record<string, string | number | undefined>): string {
   return str ? `?${str}` : "";
 }
 const seg = encodeURIComponent;
+
+// A card's art crop through the backend's image cache. The tile art uses it; crops
+// are already the front face of a double-faced card.
+export const cardArtUrl = (id: string) => `/api/cards/${seg(id)}/image?v=art_crop`;
 
 // Reads go through apiGetOptional with no caching: privacy makes every one of these
 // per-viewer, and a null — not a throw — is what a page renders as "unavailable",
