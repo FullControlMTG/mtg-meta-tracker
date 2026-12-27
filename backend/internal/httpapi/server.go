@@ -21,7 +21,10 @@ import (
 type Server struct {
 	store *store.Store
 	// members is store, narrowed to what the access helpers read; see memberStore.
-	members  memberStore
+	members memberStore
+	// sessions is store, narrowed to the session lookup resolveCaller does, so the
+	// route tier test can sign a caller in without a database.
+	sessions sessionStore
 	cfg      config.Config
 	resolver *decklist.Resolver
 	images   *images.Cache
@@ -33,6 +36,7 @@ func New(s *store.Store, cfg config.Config, resolver *decklist.Resolver, imgs *i
 	return &Server{
 		store:    s,
 		members:  s,
+		sessions: s,
 		cfg:      cfg,
 		resolver: resolver,
 		images:   imgs,
@@ -59,12 +63,13 @@ func (s *Server) Router() http.Handler {
 	//                    is public information (Scryfall serves the same bytes
 	//                    to the world), and the URL leaks nothing beyond "this
 	//                    card id exists in the cache."
-	//   Optional auth  — reads of cubes, decks and profiles. No session is
-	//                    required, but the handler enforces the visibility
-	//                    rules (requireCubeAccess, requireDeckAccess,
-	//                    readableDecks): a signed-out caller sees only what is
-	//                    public, a signed-in one also what their membership,
-	//                    ownership or admin role opens. Nothing here writes.
+	//   Optional auth  — reads of cubes, decks, profiles and announcement
+	//                    banners. No session is required, but the handler
+	//                    enforces the visibility rules (requireCubeAccess,
+	//                    requireDeckAccess, readableDecks, audiencesFor): a
+	//                    signed-out caller sees only what is public, a
+	//                    signed-in one also what their membership, ownership
+	//                    or admin role opens. Nothing here writes.
 	//   Authenticated  — signed-in user. Every write, and every read of the
 	//                    caller's own things (their cubes, invites, inbox).
 	//   Admin          — moderation and configuration. Requires an admin
@@ -122,6 +127,10 @@ func (s *Server) Router() http.Handler {
 			// Profiles are public by design (PWS-140 D1).
 			r.Get("/profiles/{username}", s.handleGetProfile)
 			r.Get("/users/{username}/cubes", s.handleListUserCubes)
+
+			// The root page's banners: only the enabled ones for the caller's
+			// audience, so there is nothing per-object to gate.
+			r.Get("/announcements", s.handleListVisibleAnnouncements)
 		})
 
 		// --- Authenticated ---
@@ -192,6 +201,14 @@ func (s *Server) Router() http.Handler {
 			r.Get("/admin/db/dumps", s.handleListDumps)
 			r.Get("/admin/db/restore", s.handleRestoreStatus)
 			r.Post("/admin/db/restore", s.handleStartRestore)
+
+			// Announcement banners. /order is a static segment, which chi matches
+			// before {id} whatever the method, so a reorder is never read as an id.
+			r.Get("/admin/announcements", s.handleListAnnouncements)
+			r.Post("/admin/announcements", s.handleCreateAnnouncement)
+			r.Put("/admin/announcements/order", s.handleReorderAnnouncements)
+			r.Patch("/admin/announcements/{id}", s.handlePatchAnnouncement)
+			r.Delete("/admin/announcements/{id}", s.handleDeleteAnnouncement)
 		})
 	})
 	return r

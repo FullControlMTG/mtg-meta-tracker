@@ -141,7 +141,7 @@ pronouns, location, social links, pins. Readable signed out. `/users/<username>`
 301s there.
 
 **Optional auth** — the `server.go` route tier for reads of cubes, decks, cards,
-analytics and profiles: no session required, and the handler applies the visibility
+analytics, profiles and announcement banners: no session required, and the handler applies the visibility
 rules itself.
 
 **Facet** — a slicing of `color_stats`. Four exist: `exact_identity` (the 0–31
