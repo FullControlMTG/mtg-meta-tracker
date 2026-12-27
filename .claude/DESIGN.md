@@ -188,7 +188,7 @@ other collections) by its tags, not by a foreign key — see
 
 ```
 id, user_id                     -- uploader; owner + admins get update/delete
-format            text null     -- one of domain.Formats, checked by the API only; new decks 'limited'
+format            text not null -- default 'limited' (0011); one of domain.Formats, checked by the API only
 tags              text[]        -- collections it is filed under, e.g. cubes.deck_tag; GIN-indexed
 is_public         boolean       -- default true; rows from before 0003 are false
 featured_card_ids uuid[]        -- 0–3 cards whose art covers the deck's tile (0010)

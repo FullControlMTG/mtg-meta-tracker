@@ -94,13 +94,15 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 	// played_at is NOT NULL DEFAULT CURRENT_DATE, but the caller always supplies it —
 	// the server's today is not the uploader's today once they are timezones apart.
 	// d.CubeID files the deck under that cube: its deck_tag joins d.Tags. is_public is
-	// always written: the column's default is the API's, not every caller's.
+	// always written: the column's default is the API's, not every caller's. A nil
+	// d.Format is written as limited, the column's default since 0011: passed through,
+	// it would be an explicit NULL, which the NOT NULL rejects.
 	err = tx.QueryRow(ctx, `
 		INSERT INTO decklists (tags, format, user_id, name, description, color_identity,
 			splash_colors, archetype, source_url, decklist_raw, card_count, status, played_at, is_public,
 			featured_card_ids)
 		VALUES ($2::text[] || coalesce((SELECT ARRAY[deck_tag] FROM cubes WHERE id=$1), '{}'),
-			$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+			coalesce($3::text, 'limited'),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
 		RETURNING id, tags, is_public, featured_card_ids, played_at, winrate, created_at, updated_at`,
 		d.CubeID, tagsOrEmpty(d.Tags), d.Format, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors,
 		d.Archetype, d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, d.IsPublic,

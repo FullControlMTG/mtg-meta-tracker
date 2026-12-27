@@ -52,9 +52,9 @@ func TestMigrateFilesExistingDecksUnderTheirCube(t *testing.T) {
 	if !reflect.DeepEqual(d.Tags, []string{cube.DeckTag}) {
 		t.Errorf("tags = %v, want [%s]", d.Tags, cube.DeckTag)
 	}
-	// 0002 stamped every existing deck "cube"; the format list came later.
-	if d.Format == nil || *d.Format != "cube" {
-		t.Errorf("format = %v, want cube", d.Format)
+	// 0002 marked the deck cube; 0011 turns that into limited.
+	if d.Format == nil || *d.Format != "limited" {
+		t.Errorf("format = %v, want %q", d.Format, "limited")
 	}
 	if d.CubeID == nil || *d.CubeID != cube.ID {
 		t.Errorf("derived cube_id = %v, want %s", d.CubeID, cube.ID)
