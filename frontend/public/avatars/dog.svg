@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Dog</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#ffe1b3"/><stop offset="1" stop-color="#d9804a"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<path d="M120 512 C130 420 190 384 256 384 C322 384 382 420 392 512Z" fill="#b07338"/><path d="M200 404 Q256 430 312 404 L316 420 Q256 448 196 420Z" fill="#d6453a"/><circle cx="256" cy="440" r="12" fill="#ffd23f"/><polygon points="256,130 330,150 370,220 360,300 256,360 152,300 142,220 182,150" fill="#c98a4b"/><polygon points="256,130 330,150 370,220 360,300 256,360 266,240" fill="#000" opacity="0.08"/><polygon points="182,150 120,170 112,280 150,300 172,220" fill="#7a4a24"/><polygon points="330,150 392,170 400,280 362,300 340,220" fill="#68401e"/><polygon points="270,214 318,206 326,252 284,262" fill="#f3e2c8"/><polygon points="206,274 256,258 306,274 300,326 256,346 212,326" fill="#f3e2c8"/><polygon points="236,268 276,268 256,292" fill="#2a1a12"/><path d="M256 292 L256 304 M256 304 Q242 318 230 308 M256 304 Q270 318 282 308" stroke="#2a1a12" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M248 314 Q256 340 264 314Z" fill="#e2726a"/><ellipse cx="226" cy="238" rx="10" ry="12" fill="#2a1a12"/><ellipse cx="286" cy="238" rx="10" ry="12" fill="#2a1a12"/><circle cx="229" cy="234" r="3.5" fill="#fff"/><circle cx="289" cy="234" r="3.5" fill="#fff"/><polygon points="206,214 238,210 238,216 206,222" fill="#7a4a24"/>
+</g>
+</svg>

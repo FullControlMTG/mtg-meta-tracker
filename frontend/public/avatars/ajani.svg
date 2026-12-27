@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Ajani</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#fff3cf"/><stop offset="1" stop-color="#7da35a"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<g transform="translate(256 300) scale(1.12) translate(-256 -300)"><path d="M70 512 C80 430 150 386 256 384 C362 386 432 430 442 512Z" fill="#c9932e"/><path d="M256 384 C362 386 432 430 442 512 L300 512Z" fill="#a6741e"/><polygon points="150,430 200,400 230,470 150,480" fill="#3c8a3e"/><polygon points="362,430 312,400 282,470 362,480" fill="#b5342c"/><polygon points="256,84 316,100 366,140 392,200 396,270 372,340 324,388 256,404 188,388 140,340 116,270 120,200 146,140 196,100" fill="#ffffff"/><polygon points="256,84 316,100 366,140 392,200 256,240" fill="#e4e0d8"/><polygon points="396,270 372,340 324,388 256,240" fill="#d6d1c8"/><polygon points="140,340 116,270 120,200 256,240" fill="#ece8e1"/><polygon points="200,170 256,156 312,170 336,236 320,300 256,344 192,300 176,236" fill="#f6ecd8"/><polygon points="256,156 312,170 336,236 320,300 256,344" fill="#000" opacity="0.07"/><polygon points="196,176 186,132 230,160" fill="#f6ecd8"/><polygon points="316,176 326,132 282,160" fill="#f6ecd8"/><polygon points="200,168 194,144 220,160" fill="#e8a6a0"/><polygon points="312,168 318,144 292,160" fill="#e8a6a0"/><polygon points="222,276 256,262 290,276 284,312 256,326 228,312" fill="#fffaf0"/><polygon points="242,270 270,270 256,288" fill="#6b4a3a"/><path d="M256 288 L256 302 M256 302 Q244 312 236 306 M256 302 Q268 312 276 306" stroke="#6b4a3a" stroke-width="4" fill="none" stroke-linecap="round"/><polygon points="270,236 302,230 296,248 274,250" fill="#e0a92a"/><ellipse cx="286" cy="241" rx="5" ry="7" fill="#2a1a0a"/><path d="M208 244 Q224 252 240 242" stroke="#6b4a3a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M214 206 L234 286" stroke="#b5342c" stroke-width="6" stroke-linecap="round"/><path d="M206 222 L222 220 M214 256 L232 254" stroke="#b5342c" stroke-width="3" stroke-linecap="round"/></g>
+</g>
+</svg>

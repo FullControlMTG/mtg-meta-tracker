@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Black</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#5b4a66"/><stop offset="1" stop-color="#141016"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<circle cx="256" cy="256" r="170" fill="#d8d3de"/><path d="M256 86 A170 170 0 0 1 256 426Z" fill="#c4bdcc"/><path d="M256 130 C324 130 362 176 362 238 C362 280 340 304 316 318 L316 360 L196 360 L196 318 C172 304 150 280 150 238 C150 176 188 130 256 130Z" fill="#2a2430"/><path d="M256 130 C324 130 362 176 362 238 C362 280 340 304 316 318 L316 360 L256 360Z" fill="#1a1520"/><polygon points="196,232 240,226 236,268 200,262" fill="#d8d3de"/><polygon points="316,232 272,226 276,268 312,262" fill="#c4bdcc"/><polygon points="256,278 270,304 242,304" fill="#c4bdcc"/><rect x="216" y="336" width="10" height="24" fill="#d8d3de"/><rect x="250" y="336" width="10" height="24" fill="#d8d3de"/><rect x="284" y="336" width="10" height="24" fill="#c4bdcc"/>
+</g>
+</svg>

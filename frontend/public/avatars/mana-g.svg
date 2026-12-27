@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Green</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#9be08a"/><stop offset="1" stop-color="#1f6b2e"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<circle cx="256" cy="256" r="170" fill="#e3f5d6"/><path d="M256 86 A170 170 0 0 1 256 426Z" fill="#d2ecc0"/><polygon points="240,290 272,290 280,380 232,380" fill="#7a4e2a"/><polygon points="256,290 272,290 280,380 256,380" fill="#5e3a1e"/><polygon points="232,380 280,380 304,392 208,392" fill="#5e3a1e"/><polygon points="256,110 330,200 300,200 352,270 300,270 316,300 196,300 212,270 160,270 212,200 182,200" fill="#3fae4a"/><polygon points="256,110 330,200 300,200 352,270 300,270 316,300 256,300" fill="#2b8a37"/><polygon points="256,110 212,200 256,190" fill="#7ed957"/>
+</g>
+</svg>

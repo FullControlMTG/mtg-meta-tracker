@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Default avatar</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#eef0f2"/><stop offset="1" stop-color="#d9dce0"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<path d="M176 214 C170 150 214 112 264 112 C314 112 344 150 344 196 L360 232 C362 238 358 242 352 242 L344 242 L344 266 C344 280 334 288 320 288 L300 288 L300 330 C360 340 410 380 420 470 L420 512 L92 512 L92 470 C100 390 150 344 200 332 L204 290 C186 270 178 244 176 214Z" fill="#a3a6ab"/>
+</g>
+</svg>

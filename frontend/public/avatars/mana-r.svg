@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Red</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#ff8c66"/><stop offset="1" stop-color="#8f1a12"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<circle cx="256" cy="256" r="170" fill="#ffe0cc"/><path d="M256 86 A170 170 0 0 1 256 426Z" fill="#ffd0b5"/><path d="M256 110 C280 170 340 200 340 280 C340 340 300 380 256 380 C212 380 172 340 172 280 C172 236 196 214 210 190 C214 220 228 236 240 240 C236 200 236 150 256 110Z" fill="#e8402b"/><path d="M256 110 C280 170 340 200 340 280 C340 340 300 380 256 380Z" fill="#c22e1f"/><path d="M256 240 C270 270 300 290 300 320 C300 350 280 366 256 366 C232 366 212 350 212 320 C212 300 230 280 236 262 C244 280 250 286 256 286Z" fill="#ffb02e"/><path d="M256 300 C264 318 278 326 278 340 C278 354 268 362 256 362 C244 362 234 354 234 340 C234 326 248 318 256 300Z" fill="#ffe28a"/>
+</g>
+</svg>
