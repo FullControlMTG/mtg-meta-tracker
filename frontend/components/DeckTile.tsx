@@ -19,7 +19,10 @@ export function DeckTile({
   const owner =
     showOwner && item.user ? item.user.display_name || item.user.username : null;
   return (
-    <Link href={`/decks/${d.id}`} className={item.cover_card_ids.length > 0 ? "item-tile item-tile--art" : "item-tile"}>
+    <Link
+      href={`/decks/${d.id}`}
+      className={item.cover_card_ids.length > 0 ? "item-tile item-tile--art" : "item-tile"}
+    >
       <CardArtBackground cardIds={item.cover_card_ids} />
       <span className="item-tile-title" title={d.name}>
         {d.name}

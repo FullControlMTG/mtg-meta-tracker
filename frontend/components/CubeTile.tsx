@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CubeRole, Cube, Engagement, PublicUser } from "@/lib/api";
+import type { Cube, CubeRole, Engagement, PublicUser } from "@/lib/api";
 import { cubePath } from "@/lib/cube";
 import { plural } from "@/lib/format";
 import { CardArtBackground } from "@/components/CardArtBackground";
@@ -30,7 +30,10 @@ export function CubeTile({
 }) {
   const ownerName = owner ? owner.display_name || owner.username : null;
   return (
-    <Link href={cubePath(cube.id)} className={coverCardIds.length > 0 ? "item-tile item-tile--art" : "item-tile"}>
+    <Link
+      href={cubePath(cube.id)}
+      className={coverCardIds.length > 0 ? "item-tile item-tile--art" : "item-tile"}
+    >
       <CardArtBackground cardIds={coverCardIds} />
       <span className="item-tile-title" title={cube.name}>
         {cube.name}
