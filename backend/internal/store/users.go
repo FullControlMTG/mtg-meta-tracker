@@ -82,11 +82,13 @@ func (s *Store) ListUsers(ctx context.Context) ([]domain.User, error) {
 	return out, rows.Err()
 }
 
-// Writes role too; the caller must admin-gate role changes.
+// Writes role too; the caller must admin-gate role changes. avatar is left alone:
+// only the user sets it (SaveProfile), and writing back the value read before this
+// update would undo an avatar the user saved in between.
 func (s *Store) UpdateUserProfile(ctx context.Context, u *domain.User) error {
 	ct, err := s.pool.Exec(ctx, `
-		UPDATE users SET display_name=$2, bio=$3, avatar=$4, role=$5, updated_at=now()
-		WHERE id=$1`, u.ID, u.DisplayName, u.Bio, u.Avatar, u.Role)
+		UPDATE users SET display_name=$2, bio=$3, role=$4, updated_at=now()
+		WHERE id=$1`, u.ID, u.DisplayName, u.Bio, u.Role)
 	if err != nil {
 		return err
 	}
