@@ -131,10 +131,18 @@ colorless = 0.
 | `decklist_cards` | normalized deck contents | `decklist_id, card_id, card_name, quantity, is_resolved, board` |
 | `combos` | an admin-named set of cards, per cube | `id, cube_id, name, description`, `UNIQUE (cube_id, name)` |
 | `combo_cards` | the pieces of one combo | `combo_id, card_id, position` |
+| `announcements` | admin-managed banners on `/` (`0006`) | `id, markdown (1–2000 chars after trimming spaces), color (#rrggbb, lower-case), audience (everyone\|signed_in\|admins\|users), enabled (default false), position (dense 0..n-1), revision, created_at, updated_at` |
 
 `cards.slug` is a **generated** `STORED` column powering `/cards/<slug>`, so it
 cannot drift from the name. It is not unique — two printings of a name are two
 rows — so slug lookups tie-break rather than assume one hit.
+
+`announcements.position` is the display order. The store keeps it dense on every
+write: create appends at `max + 1`, reorder rewrites every row as 0..n-1, delete
+renumbers what's left; those writes take a table lock so concurrent ones can't
+leave a gap or a tie. `revision` keys browser dismissals: an edit that changes
+`markdown`, `color` or `audience` bumps it, re-showing the banner to everyone who
+closed it, while toggling `enabled` or reordering leaves it alone.
 
 `cube_sync_progress.unresolved` holds names Scryfall could not resolve on the last
 sync. They are dropped from the pool, so surfacing them is what keeps a typo from
