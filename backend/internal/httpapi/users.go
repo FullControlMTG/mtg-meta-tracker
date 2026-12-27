@@ -193,7 +193,6 @@ func (s *Server) handlePatchUser(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		DisplayName *string `json:"display_name"`
 		Bio         *string `json:"bio"`
-		AvatarURL   *string `json:"avatar_url"`
 		Role        *string `json:"role"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
@@ -205,9 +204,6 @@ func (s *Server) handlePatchUser(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.Bio != nil {
 		u.Bio = req.Bio
-	}
-	if req.AvatarURL != nil {
-		u.AvatarURL = req.AvatarURL
 	}
 	if req.Role != nil {
 		// Only admins may change roles.

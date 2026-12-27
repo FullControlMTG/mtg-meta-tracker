@@ -45,24 +45,28 @@ type User struct {
 	Email        *string   `json:"email,omitempty"`
 	DisplayName  string    `json:"display_name"`
 	Bio          *string   `json:"bio,omitempty"`
-	AvatarURL    *string   `json:"avatar_url,omitempty"`
+	Avatar       *string   `json:"avatar,omitempty"`
 	Role         string    `json:"role"`
 	PasswordHash *string   `json:"-"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
-// Anonymous-safe view: omits email/hash.
+// Anonymous-safe view: omits email/hash. avatar is absent, not null, for the
+// default avatar, matching the struct's omitempty and the frontend's avatar?: string.
 func (u User) Public() map[string]any {
-	return map[string]any{
+	out := map[string]any{
 		"id":           u.ID,
 		"username":     u.Username,
 		"display_name": u.DisplayName,
 		"bio":          u.Bio,
-		"avatar_url":   u.AvatarURL,
 		"role":         u.Role,
 		"created_at":   u.CreatedAt,
 	}
+	if u.Avatar != nil {
+		out["avatar"] = *u.Avatar
+	}
+	return out
 }
 
 type Session struct {

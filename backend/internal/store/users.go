@@ -9,12 +9,12 @@ import (
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 )
 
-const userCols = `id, username, email, display_name, bio, avatar_url, role, password_hash, created_at, updated_at`
+const userCols = `id, username, email, display_name, bio, avatar, role, password_hash, created_at, updated_at`
 
 func scanUser(row pgx.Row) (*domain.User, error) {
 	var u domain.User
 	err := row.Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Bio,
-		&u.AvatarURL, &u.Role, &u.PasswordHash, &u.CreatedAt, &u.UpdatedAt)
+		&u.Avatar, &u.Role, &u.PasswordHash, &u.CreatedAt, &u.UpdatedAt)
 	if err != nil {
 		return nil, normErr(err)
 	}
@@ -23,10 +23,10 @@ func scanUser(row pgx.Row) (*domain.User, error) {
 
 func (s *Store) CreateUser(ctx context.Context, u *domain.User) error {
 	return s.pool.QueryRow(ctx, `
-		INSERT INTO users (username, email, display_name, bio, avatar_url, role, password_hash)
+		INSERT INTO users (username, email, display_name, bio, avatar, role, password_hash)
 		VALUES ($1,$2,$3,$4,$5,$6,$7)
 		RETURNING id, created_at, updated_at`,
-		u.Username, u.Email, u.DisplayName, u.Bio, u.AvatarURL, u.Role, u.PasswordHash,
+		u.Username, u.Email, u.DisplayName, u.Bio, u.Avatar, u.Role, u.PasswordHash,
 	).Scan(&u.ID, &u.CreatedAt, &u.UpdatedAt)
 }
 
@@ -85,8 +85,8 @@ func (s *Store) ListUsers(ctx context.Context) ([]domain.User, error) {
 // Writes role too; the caller must admin-gate role changes.
 func (s *Store) UpdateUserProfile(ctx context.Context, u *domain.User) error {
 	ct, err := s.pool.Exec(ctx, `
-		UPDATE users SET display_name=$2, bio=$3, avatar_url=$4, role=$5, updated_at=now()
-		WHERE id=$1`, u.ID, u.DisplayName, u.Bio, u.AvatarURL, u.Role)
+		UPDATE users SET display_name=$2, bio=$3, avatar=$4, role=$5, updated_at=now()
+		WHERE id=$1`, u.ID, u.DisplayName, u.Bio, u.Avatar, u.Role)
 	if err != nil {
 		return err
 	}

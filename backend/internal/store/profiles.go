@@ -12,7 +12,7 @@ import (
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 )
 
-// Public profiles and pins (PWS-140 D1, D6, D7). display_name, bio and avatar_url
+// Public profiles and pins (PWS-140 D1, D6, D7). display_name, bio and avatar
 // live on users; the rest of the profile lives in user_profiles, which has no row
 // until the user first saves one.
 
@@ -54,7 +54,7 @@ func (s *Store) GetUserProfile(ctx context.Context, userID uuid.UUID) (UserProfi
 }
 
 // SaveProfile writes the user's own profile fields — users.display_name, bio and
-// avatar_url, and the user_profiles row — in one transaction, so a save never lands
+// avatar, and the user_profiles row — in one transaction, so a save never lands
 // half. Role is deliberately not written: this is the self-service path.
 func (s *Store) SaveProfile(ctx context.Context, u *domain.User, p UserProfile) error {
 	links := p.SocialLinks
@@ -71,8 +71,8 @@ func (s *Store) SaveProfile(ctx context.Context, u *domain.User, p UserProfile) 
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	if err := tx.QueryRow(ctx, `
-		UPDATE users SET display_name=$2, bio=$3, avatar_url=$4, updated_at=now()
-		WHERE id=$1 RETURNING updated_at`, u.ID, u.DisplayName, u.Bio, u.AvatarURL,
+		UPDATE users SET display_name=$2, bio=$3, avatar=$4, updated_at=now()
+		WHERE id=$1 RETURNING updated_at`, u.ID, u.DisplayName, u.Bio, u.Avatar,
 	).Scan(&u.UpdatedAt); err != nil {
 		return normErr(err)
 	}

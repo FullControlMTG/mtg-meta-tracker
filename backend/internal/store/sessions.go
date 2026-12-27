@@ -15,7 +15,7 @@ func (s *Store) CreateSession(ctx context.Context, sess *domain.Session) error {
 
 func (s *Store) GetValidSessionUser(ctx context.Context, sessionID string) (*domain.User, error) {
 	return scanUser(s.pool.QueryRow(ctx, `
-		SELECT u.id, u.username, u.email, u.display_name, u.bio, u.avatar_url,
+		SELECT u.id, u.username, u.email, u.display_name, u.bio, u.avatar,
 		       u.role, u.password_hash, u.created_at, u.updated_at
 		FROM sessions s JOIN users u ON u.id = s.user_id
 		WHERE s.id=$1 AND s.expires_at > now()`, sessionID))

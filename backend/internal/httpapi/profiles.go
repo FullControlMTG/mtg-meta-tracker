@@ -95,8 +95,12 @@ func (s *Server) handleGetProfile(w http.ResponseWriter, r *http.Request) {
 // profileUpdate is PUT /me/profile's body. Every field is optional; an absent one is
 // left as it is, and "" clears an optional one.
 type profileUpdate struct {
-	DisplayName *string             `json:"display_name"`
-	Bio         *string             `json:"bio"`
+	DisplayName *string `json:"display_name"`
+	Bio         *string `json:"bio"`
+	Avatar      *string `json:"avatar"`
+	// AvatarURL is accepted and ignored: custom avatar URLs are retired, but the
+	// decoder rejects unknown fields and a frontend from before the change must not
+	// get a 400 mid-deploy. Remove it with the avatar_url column.
 	AvatarURL   *string             `json:"avatar_url"`
 	Pronouns    *string             `json:"pronouns"`
 	Location    *string             `json:"location"`
@@ -150,17 +154,12 @@ func applyProfileUpdate(u *domain.User, p *store.UserProfile, req profileUpdate)
 		}
 		u.Bio = optional(v)
 	}
-	if req.AvatarURL != nil {
-		v := strings.TrimSpace(*req.AvatarURL)
-		if v != "" {
-			if fe := checkLen("avatar_url", v, 0, maxURLLen); fe != nil {
-				return fe
-			}
-			if _, ok := httpsHost(v); !ok {
-				return &fieldError{"avatar_url", "not_https"}
-			}
+	if req.Avatar != nil {
+		v := *req.Avatar
+		if v != "" && !domain.ValidAvatar(v) {
+			return &fieldError{"avatar", "unknown_avatar"}
 		}
-		u.AvatarURL = optional(v)
+		u.Avatar = optional(v)
 	}
 	if req.Pronouns != nil {
 		v := strings.TrimSpace(*req.Pronouns)

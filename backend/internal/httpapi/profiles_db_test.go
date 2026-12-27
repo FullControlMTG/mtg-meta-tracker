@@ -30,6 +30,7 @@ type profileBody struct {
 		Username    string  `json:"username"`
 		DisplayName string  `json:"display_name"`
 		Bio         *string `json:"bio"`
+		Avatar      *string `json:"avatar"`
 	} `json:"user"`
 	Profile struct {
 		Pronouns    *string `json:"pronouns"`
@@ -149,6 +150,88 @@ func TestPutProfile(t *testing.T) {
 	// A refused save wrote nothing.
 	if p := decode[profileBody](t, f.get("", "/api/profiles/deckuser")); p.User.DisplayName != "Deck User" {
 		t.Errorf("refused save changed display_name to %q", p.User.DisplayName)
+	}
+}
+
+// PUT /me/profile sets an avatar from the allowlist, "" restores the default, and
+// the retired avatar_url field is accepted but changes nothing.
+func TestPutProfileAvatar(t *testing.T) {
+	f := newReadFixture(t)
+	stored := func() *string {
+		t.Helper()
+		var v *string
+		if err := f.pool.QueryRow(context.Background(),
+			`SELECT avatar FROM users WHERE username='deckuser'`).Scan(&v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	put := func(body string, want int) *httptest.ResponseRecorder {
+		t.Helper()
+		w := f.send("deckuser", http.MethodPut, "/api/me/profile", body)
+		if w.Code != want {
+			t.Fatalf("%s: %d %s, want %d", body, w.Code, w.Body, want)
+		}
+		return w
+	}
+
+	w := put(`{"avatar":"ral"}`, http.StatusOK)
+	if p := decode[profileBody](t, w); p.User.Avatar == nil || *p.User.Avatar != "ral" {
+		t.Errorf("save response user: %s", w.Body)
+	}
+	if v := stored(); v == nil || *v != "ral" {
+		t.Errorf("users.avatar = %v, want ral", v)
+	}
+	// Every user payload carries the key and none carries avatar_url.
+	for _, path := range []string{"/api/auth/me", "/api/profiles/deckuser",
+		"/api/decklists/" + f.pubDeck.ID.String()} {
+		w := f.get("deckuser", path)
+		if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"avatar":"ral"`) ||
+			strings.Contains(w.Body.String(), "avatar_url") {
+			t.Errorf("%s: %d %s", path, w.Code, w.Body)
+		}
+	}
+
+	put(`{"avatar_url":"https://x/y.png"}`, http.StatusOK)
+	if v := stored(); v == nil || *v != "ral" {
+		t.Errorf("avatar_url changed users.avatar to %v", v)
+	}
+	var url *string
+	if err := f.pool.QueryRow(context.Background(),
+		`SELECT avatar_url FROM users WHERE username='deckuser'`).Scan(&url); err != nil || url != nil {
+		t.Errorf("users.avatar_url = %v (%v), want NULL", url, err)
+	}
+
+	w = put(`{"avatar":"nope"}`, http.StatusUnprocessableEntity)
+	if got := decode[codedBody](t, w); got.Code != "invalid_field" ||
+		got.Details["field"] != "avatar" || got.Details["reason"] != "unknown_avatar" {
+		t.Errorf("unknown avatar: %s", w.Body)
+	}
+	if v := stored(); v == nil || *v != "ral" {
+		t.Errorf("refused save changed users.avatar to %v", v)
+	}
+
+	w = put(`{"avatar":""}`, http.StatusOK)
+	if v := stored(); v != nil {
+		t.Errorf("users.avatar = %q, want NULL", *v)
+	}
+	if strings.Contains(w.Body.String(), `"avatar"`) {
+		t.Errorf("default avatar is not absent: %s", w.Body)
+	}
+}
+
+// Admins can no longer set an avatar through PATCH /users/{id}.
+func TestPatchUserRejectsAvatarURL(t *testing.T) {
+	f := newReadFixture(t)
+	var id string
+	if err := f.pool.QueryRow(context.Background(),
+		`SELECT id FROM users WHERE username='deckuser'`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	for _, body := range []string{`{"avatar_url":"https://x/y.png"}`, `{"avatar":"ral"}`} {
+		if w := f.send("admin", http.MethodPatch, "/api/users/"+id, body); w.Code != http.StatusBadRequest {
+			t.Errorf("%s: %d %s, want 400", body, w.Code, w.Body)
+		}
 	}
 }
 
