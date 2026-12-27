@@ -59,6 +59,7 @@ func (s *Server) deckListItems(r *http.Request, decks []domain.Decklist) []map[s
 	}
 	cols := s.deckCollections(r, ids)
 	eng := s.deckEngagement(r, ids)
+	covers := s.deckCovers(r, ids)
 	owners := make([]uuid.UUID, len(decks))
 	for i := range decks {
 		owners[i] = decks[i].UserID
@@ -77,6 +78,8 @@ func (s *Server) deckListItems(r *http.Request, decks []domain.Decklist) []map[s
 			// Kept for the existing tables (lib/deckQuery.ts); the oldest readable
 			// collection, which for a deck in one cube is that cube.
 			"cube_name": "",
+			// The tile's art: picks, else the first non-basic main-board card.
+			"cover_card_ids": covers[d.ID],
 		}
 		if c := cols[d.ID]; len(c) > 0 {
 			item["cube_name"] = c[0].Name

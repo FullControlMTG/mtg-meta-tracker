@@ -210,6 +210,15 @@ winrate           numeric GENERATED ALWAYS AS
 created_at, updated_at
 ```
 
+Deck create and `PATCH` take `featured_card_names` (0–3 unique names, matched
+case-insensitively against the saved list's resolved main-board cards, as written
+or canonical); omitting it keeps the picks, `[]` clears them, and a list edit
+silently drops picks it removed (`httpapi/featured_cards.go`). The deck detail
+returns them as `featured_cards: {card_id, name}[]`. Every deck list item carries
+`cover_card_ids`: the picks, else the first resolved main-board card by
+`position` that isn't a basic land (`type_line ILIKE 'Basic%'`), else `[]` —
+`store.DeckCovers` answers a whole listing in one query (`store/covers.go`).
+
 `decklist_cards` is the backbone of card-level analytics — one row per card, with
 `card_id` resolved against the cube pool (`is_resolved = false` when a name cannot
 be matched, so import problems are visible without losing data).

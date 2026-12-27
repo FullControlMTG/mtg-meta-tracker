@@ -97,12 +97,14 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 	// always written: the column's default is the API's, not every caller's.
 	err = tx.QueryRow(ctx, `
 		INSERT INTO decklists (tags, format, user_id, name, description, color_identity,
-			splash_colors, archetype, source_url, decklist_raw, card_count, status, played_at, is_public)
+			splash_colors, archetype, source_url, decklist_raw, card_count, status, played_at, is_public,
+			featured_card_ids)
 		VALUES ($2::text[] || coalesce((SELECT ARRAY[deck_tag] FROM cubes WHERE id=$1), '{}'),
-			$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+			$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
 		RETURNING id, tags, is_public, featured_card_ids, played_at, winrate, created_at, updated_at`,
 		d.CubeID, tagsOrEmpty(d.Tags), d.Format, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors,
 		d.Archetype, d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, d.IsPublic,
+		idsOrEmpty(d.FeaturedCardIDs),
 	).Scan(&d.ID, &d.Tags, &d.IsPublic, &d.FeaturedCardIDs, &d.PlayedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
 	if err != nil {
 		return err
@@ -111,6 +113,14 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// idsOrEmpty keeps a nil slice from writing NULL into the NOT NULL featured_card_ids.
+func idsOrEmpty(ids []uuid.UUID) []uuid.UUID {
+	if ids == nil {
+		return []uuid.UUID{}
+	}
+	return ids
 }
 
 // tagsOrEmpty keeps a nil slice from writing NULL into the NOT NULL tags column.
@@ -249,10 +259,12 @@ func (s *Store) GetDecklistCards(ctx context.Context, decklistID uuid.UUID) ([]d
 	return out, rows.Err()
 }
 
-// UpdateDecklist rewrites metadata and tags (which file the deck under its cubes);
-// when cards is non-nil the card rows are fully replaced (used when the raw list
-// changed). is_public is deliberately not written: visibility has its own write
-// path, and saving a stale copy here would undo a cube's cascade to private.
+// UpdateDecklist rewrites metadata, featured cards and tags (which file the deck
+// under its cubes); when cards is non-nil the card rows are fully replaced (used
+// when the raw list changed). The caller keeps d.FeaturedCardIDs inside the new
+// list's resolved main board. is_public is deliberately not written: visibility
+// has its own write path, and saving a stale copy here would undo a cube's cascade
+// to private.
 func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []domain.DecklistCard) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
@@ -263,10 +275,11 @@ func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []
 	ct, err := tx.Exec(ctx, `
 		UPDATE decklists SET user_id=$2, name=$3, description=$4, color_identity=$5, splash_colors=$6,
 			archetype=$7, source_url=$8, decklist_raw=$9, card_count=$10, status=$11, played_at=$12,
-			tags=$13, updated_at=now()
+			tags=$13, featured_card_ids=$14, updated_at=now()
 		WHERE id=$1`,
 		d.ID, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors, d.Archetype,
-		d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, tagsOrEmpty(d.Tags))
+		d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, tagsOrEmpty(d.Tags),
+		idsOrEmpty(d.FeaturedCardIDs))
 	if err != nil {
 		return err
 	}
