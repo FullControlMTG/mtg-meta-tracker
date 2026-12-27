@@ -18,8 +18,9 @@ export default function DecksIndex() {
   }, [me, router]);
 
   return (
-    <main className="container">
+    <>
       <SessionAnnouncementBanners locations={["deck_pages"]} />
-    </main>
+      <main className="container" />
+    </>
   );
 }

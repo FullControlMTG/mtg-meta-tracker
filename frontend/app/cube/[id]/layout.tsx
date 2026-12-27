@@ -24,32 +24,34 @@ export default async function CubeLayout({
   if (!view) notFound();
 
   return (
-    <div className="container">
+    <>
       {/* Above the cube header, for every tab; it picks the locations by path. */}
       <CubeAnnouncementBanners />
-      <div
-        style={{
-          display: "flex",
-          alignItems: "baseline",
-          justifyContent: "space-between",
-          gap: "1rem",
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
-          <p className="muted" style={{ margin: "0 0 0.15rem" }}>
-            <Link href="/">← Dashboard</Link>
-          </p>
-          <h1 style={{ margin: 0 }}>
-            {view.cube.name} <PrivacyBadge isPublic={view.cube.is_public} />
-          </h1>
+      <div className="container">
+        <div
+          style={{
+            display: "flex",
+            alignItems: "baseline",
+            justifyContent: "space-between",
+            gap: "1rem",
+            flexWrap: "wrap",
+          }}
+        >
+          <div>
+            <p className="muted" style={{ margin: "0 0 0.15rem" }}>
+              <Link href="/">← Dashboard</Link>
+            </p>
+            <h1 style={{ margin: 0 }}>
+              {view.cube.name} <PrivacyBadge isPublic={view.cube.is_public} />
+            </h1>
+          </div>
+          <CubeManageLink cubeId={params.id} ownerId={view.cube.owner_id} />
         </div>
-        <CubeManageLink cubeId={params.id} ownerId={view.cube.owner_id} />
+
+        <CubeTabs cubeId={params.id} />
+
+        {children}
       </div>
-
-      <CubeTabs cubeId={params.id} />
-
-      {children}
-    </div>
+    </>
   );
 }

@@ -115,149 +115,151 @@ export default async function UserPage({
   const top = ranked[0];
 
   return (
-    <main className="container">
+    <>
       <SessionAnnouncementBanners
         locations={profile.is_self ? ["own_profile", "all_profiles"] : ["all_profiles"]}
       />
-      <ProfileHeader
-        profile={profile}
-        actions={
-          profile.is_self && (
-            <>
-              <ProfileEditor profile={profile} />
-              <PinPicker profile={profile} />
-            </>
-          )
-        }
-      />
-      <PinnedDecks profile={profile} />
-      <PinnedCubes profile={profile} />
+      <main className="container">
+        <ProfileHeader
+          profile={profile}
+          actions={
+            profile.is_self && (
+              <>
+                <ProfileEditor profile={profile} />
+                <PinPicker profile={profile} />
+              </>
+            )
+          }
+        />
+        <PinnedDecks profile={profile} />
+        <PinnedCubes profile={profile} />
 
-      {!cubeId ? (
-        <p className="muted" style={{ marginTop: "1.5rem" }}>
-          Open a player from inside a cube to see the decks they play there.
-        </p>
-      ) : decks.length === 0 ? (
-        <p className="muted" style={{ marginTop: "1.5rem" }}>
-          No decklists in this cube yet.
-        </p>
-      ) : (
-        <>
-          <div
-            className="grid"
-            style={{
-              marginTop: "1.5rem",
-              gap: "0.6rem",
-              gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
-            }}
-          >
-            <StatTile value={String(decks.length)} label="Decks built" />
-            <StatTile value={String(games)} label="Matches played" />
-            <StatTile value={`${wins}-${losses}`} label="Record (W-L)" />
-            <StatTile value={pct(games > 0 ? wins / games : null)} label="Winrate" />
-            {/* Reads the same as the cube's tile, so it links the same way — their
-                undefeated decks, best record first. */}
-            <StatTile
-              value={String(undefeated)}
-              label="Undefeated decks"
-              href={deckListHref(
-                cubeId,
-                [`user:${quoteTerm(user.username)}`, ...UNDEFEATED_TERMS],
-                { key: "record", dir: "desc" },
-              )}
-            />
-            <StatTile value={num(avgColors, 1)} label="Avg. colors per deck" />
-            {/* The headline answer to "what do they play" — the pips are in the
-                combinations card below, where there is room for a legible row. */}
-            <StatTile
-              value={top ? identityString(top.bits) : "—"}
-              label="Most played colors"
-            />
-            <StatTile
-              value={pct(share(splashing, decks.length), 0)}
-              label="Decks with a splash"
-            />
-          </div>
-
-          <div
-            className="grid"
-            style={{
-              marginTop: "1.5rem",
-              gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-            }}
-          >
-            <section className="card">
-              <h2>Colors Played</h2>
-              <p className="muted" style={{ marginTop: "-0.25rem" }}>
-                How often they build on each color.
-              </p>
-              <RadarChart
-                axes={colorAxes(decks, (d) => d.color_identity, "play")}
-                caption={`Decks ${user.display_name} has built in each color of the WUBRG pie`}
+        {!cubeId ? (
+          <p className="muted" style={{ marginTop: "1.5rem" }}>
+            Open a player from inside a cube to see the decks they play there.
+          </p>
+        ) : decks.length === 0 ? (
+          <p className="muted" style={{ marginTop: "1.5rem" }}>
+            No decklists in this cube yet.
+          </p>
+        ) : (
+          <>
+            <div
+              className="grid"
+              style={{
+                marginTop: "1.5rem",
+                gap: "0.6rem",
+                gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
+              }}
+            >
+              <StatTile value={String(decks.length)} label="Decks built" />
+              <StatTile value={String(games)} label="Matches played" />
+              <StatTile value={`${wins}-${losses}`} label="Record (W-L)" />
+              <StatTile value={pct(games > 0 ? wins / games : null)} label="Winrate" />
+              {/* Reads the same as the cube's tile, so it links the same way — their
+                  undefeated decks, best record first. */}
+              <StatTile
+                value={String(undefeated)}
+                label="Undefeated decks"
+                href={deckListHref(
+                  cubeId,
+                  [`user:${quoteTerm(user.username)}`, ...UNDEFEATED_TERMS],
+                  { key: "record", dir: "desc" },
+                )}
               />
-            </section>
-
-            <section className="card">
-              <h2>Colors Splashed</h2>
-              <p className="muted" style={{ marginTop: "-0.25rem" }}>
-                Which colors they reach for rather than build on.
-              </p>
-              <RadarChart
-                axes={colorAxes(decks, (d) => d.splash_colors, "splash")}
-                caption={`Decks ${user.display_name} has splashed each color in`}
+              <StatTile value={num(avgColors, 1)} label="Avg. colors per deck" />
+              {/* The headline answer to "what do they play" — the pips are in the
+                  combinations card below, where there is room for a legible row. */}
+              <StatTile
+                value={top ? identityString(top.bits) : "—"}
+                label="Most played colors"
               />
-            </section>
+              <StatTile
+                value={pct(share(splashing, decks.length), 0)}
+                label="Decks with a splash"
+              />
+            </div>
 
-            <section className="card">
-              <h2>Color Combinations</h2>
-              <p className="muted" style={{ marginTop: "-0.25rem" }}>
-                Every combination they could build.
-              </p>
-              <ColorWheelGrid bitsets={decks.map((d) => d.color_identity)} />
-            </section>
+            <div
+              className="grid"
+              style={{
+                marginTop: "1.5rem",
+                gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+              }}
+            >
+              <section className="card">
+                <h2>Colors Played</h2>
+                <p className="muted" style={{ marginTop: "-0.25rem" }}>
+                  How often they build on each color.
+                </p>
+                <RadarChart
+                  axes={colorAxes(decks, (d) => d.color_identity, "play")}
+                  caption={`Decks ${user.display_name} has built in each color of the WUBRG pie`}
+                />
+              </section>
 
-            <section className="card">
-              <h2>Combinations</h2>
-              <p className="muted" style={{ marginTop: "-0.25rem" }}>
-                Top 5 played color combinations
-              </p>
-              {/* .table-compact spends the outer cells' padding and the number columns'
-                  slack on the colors column, which is what gets the four columns of
-                  pips, codes and percentages inside the 320px a card gets at the grid's
-                  minimum — no sideways scroll, and none needed on a phone either. */}
-              <table className="table-compact">
-                <thead>
-                  <tr>
-                    <th>Colors</th>
-                    <th>Decks</th>
-                    <th>Share</th>
-                    <th>Winrate</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ranked.slice(0, 5).map((c) => (
-                    <tr key={c.bits}>
-                      <td>
-                        <ColorPips bits={c.bits} showCode />
-                      </td>
-                      <td>{c.decks}</td>
-                      <td>{pct(share(c.decks, decks.length), 0)}</td>
-                      <td>{pct(c.games > 0 ? c.wins / c.games : null)}</td>
+              <section className="card">
+                <h2>Colors Splashed</h2>
+                <p className="muted" style={{ marginTop: "-0.25rem" }}>
+                  Which colors they reach for rather than build on.
+                </p>
+                <RadarChart
+                  axes={colorAxes(decks, (d) => d.splash_colors, "splash")}
+                  caption={`Decks ${user.display_name} has splashed each color in`}
+                />
+              </section>
+
+              <section className="card">
+                <h2>Color Combinations</h2>
+                <p className="muted" style={{ marginTop: "-0.25rem" }}>
+                  Every combination they could build.
+                </p>
+                <ColorWheelGrid bitsets={decks.map((d) => d.color_identity)} />
+              </section>
+
+              <section className="card">
+                <h2>Combinations</h2>
+                <p className="muted" style={{ marginTop: "-0.25rem" }}>
+                  Top 5 played color combinations
+                </p>
+                {/* .table-compact spends the outer cells' padding and the number columns'
+                    slack on the colors column, which is what gets the four columns of
+                    pips, codes and percentages inside the 320px a card gets at the grid's
+                    minimum — no sideways scroll, and none needed on a phone either. */}
+                <table className="table-compact">
+                  <thead>
+                    <tr>
+                      <th>Colors</th>
+                      <th>Decks</th>
+                      <th>Share</th>
+                      <th>Winrate</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          </div>
+                  </thead>
+                  <tbody>
+                    {ranked.slice(0, 5).map((c) => (
+                      <tr key={c.bits}>
+                        <td>
+                          <ColorPips bits={c.bits} showCode />
+                        </td>
+                        <td>{c.decks}</td>
+                        <td>{pct(share(c.decks, decks.length), 0)}</td>
+                        <td>{pct(c.games > 0 ? c.wins / c.games : null)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            </div>
 
-          {/* No syncUrl: this page's address is the player, not a deck query. */}
-          <DeckTable
-            decks={items}
-            heading={<h2 style={{ marginTop: "1.5rem" }}>Decklists</h2>}
-          />
-        </>
-      )}
-    </main>
+            {/* No syncUrl: this page's address is the player, not a deck query. */}
+            <DeckTable
+              decks={items}
+              heading={<h2 style={{ marginTop: "1.5rem" }}>Decklists</h2>}
+            />
+          </>
+        )}
+      </main>
+    </>
   );
 }
 
