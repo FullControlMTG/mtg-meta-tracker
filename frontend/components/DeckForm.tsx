@@ -200,37 +200,73 @@ export function DeckForm(props: Props) {
       <label htmlFor="name">Deck name</label>
       <input id="name" value={v.name} onChange={(e) => set("name", e.target.value)} required />
 
-      <label htmlFor="archetype">Archetype (optional)</label>
-      <select id="archetype" value={v.archetype} onChange={(e) => set("archetype", e.target.value)}>
-        <option value="">— none —</option>
-        {ARCHETYPES.map((a) => (
-          <option key={a} value={a}>
-            {a}
-          </option>
-        ))}
-      </select>
-
-      {mode === "edit" && (
-        <>
-          <label htmlFor="status">Status</label>
-          <select id="status" value={v.status} onChange={(e) => set("status", e.target.value)}>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s}
+      <div className="form-row">
+        <div>
+          <label htmlFor="archetype">Archetype</label>
+          <select
+            id="archetype"
+            value={v.archetype}
+            onChange={(e) => set("archetype", e.target.value)}
+          >
+            <option value="">None</option>
+            {ARCHETYPES.map((a) => (
+              <option key={a} value={a}>
+                {a}
               </option>
             ))}
           </select>
-        </>
-      )}
+        </div>
 
-      <label htmlFor="played">Date played</label>
-      <input
-        id="played"
-        type="date"
-        value={v.playedAt}
-        onChange={(e) => set("playedAt", e.target.value)}
-        required
-      />
+        <div>
+          <label htmlFor="played">Date played</label>
+          <input
+            id="played"
+            type="date"
+            value={v.playedAt}
+            onChange={(e) => set("playedAt", e.target.value)}
+            required
+          />
+        </div>
+
+        {mode === "edit" && (
+          <div>
+            <label htmlFor="status">Status</label>
+            <select
+              id="status"
+              value={v.status}
+              onChange={(e) => set("status", e.target.value)}
+            >
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {mode === "create" ? (
+        <label
+          className="form-check"
+          title="Anyone, signed out included, can view a public deck."
+        >
+          <input
+            type="checkbox"
+            checked={v.isPublic}
+            onChange={(e) => set("isPublic", e.target.checked)}
+          />
+          Public
+        </label>
+      ) : (
+        <div className="form-check">
+          <span>Privacy</span>
+          <PrivacyBadge isPublic={v.isPublic} />
+          <Link href={`/decks/${props.deckId}`} className="tap-target">
+            Change it on the deck page
+          </Link>
+        </div>
+      )}
 
       <label>Collections</label>
       <CollectionPicker
@@ -238,39 +274,6 @@ export function DeckForm(props: Props) {
         selected={v.collectionIds}
         onChange={(ids) => set("collectionIds", ids)}
       />
-
-      {mode === "create" ? (
-        <>
-          <label
-            style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "1rem" }}
-          >
-            <input
-              type="checkbox"
-              checked={v.isPublic}
-              onChange={(e) => set("isPublic", e.target.checked)}
-              style={{ width: "auto", margin: 0 }}
-            />
-            Public
-          </label>
-          <span className="muted" style={{ fontSize: "0.8rem" }}>
-            Anyone, signed out included, can view a public deck.
-          </span>
-        </>
-      ) : (
-        <>
-          <label>Privacy</label>
-          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-            <PrivacyBadge isPublic={v.isPublic} />
-            <Link
-              href={`/decks/${props.deckId}`}
-              className="tap-target"
-              style={{ fontSize: "0.85rem" }}
-            >
-              Change it on the deck page
-            </Link>
-          </div>
-        </>
-      )}
       {v.isPublic && privateChosen.length > 0 && (
         <p className="muted" style={{ margin: "0.5rem 0 0", fontSize: "0.85rem" }}>
           A public deck can&apos;t be filed under a private cube (
@@ -286,14 +289,14 @@ export function DeckForm(props: Props) {
         id="list"
         value={v.raw}
         onChange={(e) => set("raw", e.target.value)}
-        rows={12}
+        rows={mode === "create" ? 8 : 12}
         placeholder={"1 Lightning Bolt\n1 Sol Ring\n…"}
         required
         style={{ fontFamily: "ui-monospace, monospace", resize: "vertical" }}
       />
 
       {infer && (
-        <div className="card" style={{ marginTop: "0.75rem" }}>
+        <div className="card" style={{ marginTop: "0.5rem", padding: "0.6rem 0.9rem" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <ColorPips bits={infer.color_identity} splash={infer.splash_colors} showCode />
             <span className="muted">
@@ -317,32 +320,27 @@ export function DeckForm(props: Props) {
 
       {mode === "create" && (
         <>
-          <label style={{ marginTop: "1rem" }}>Record (optional — if already played)</label>
-          <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-            <div>
-              <span className="muted" style={{ fontSize: "0.8rem" }}>
-                Wins
-              </span>
-              <input
-                type="number"
-                min={0}
-                value={v.wins}
-                onChange={(e) => set("wins", e.target.value)}
-                style={{ width: 90 }}
-              />
-            </div>
-            <div>
-              <span className="muted" style={{ fontSize: "0.8rem" }}>
-                Losses
-              </span>
-              <input
-                type="number"
-                min={0}
-                value={v.losses}
-                onChange={(e) => set("losses", e.target.value)}
-                style={{ width: 90 }}
-              />
-            </div>
+          <label>Record</label>
+          <div className="record-input" role="group" aria-label="Record">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              placeholder="W"
+              aria-label="Wins"
+              value={v.wins}
+              onChange={(e) => set("wins", e.target.value)}
+            />
+            <span aria-hidden="true">–</span>
+            <input
+              type="number"
+              inputMode="numeric"
+              min={0}
+              placeholder="L"
+              aria-label="Losses"
+              value={v.losses}
+              onChange={(e) => set("losses", e.target.value)}
+            />
           </div>
         </>
       )}

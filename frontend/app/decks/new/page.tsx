@@ -89,10 +89,6 @@ export default function NewDeckPage({
         busyLabel="Creating…"
         onSubmit={submit}
       />
-      <p className="muted" style={{ marginTop: "1rem", fontSize: "0.85rem" }}>
-        Leave the record blank if you haven&apos;t played yet — you can add it later from the deck
-        page.
-      </p>
     </main>
   );
 }
