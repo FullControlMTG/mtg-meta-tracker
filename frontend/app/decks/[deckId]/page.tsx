@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDecklist, type Collection, type Combo } from "@/lib/api";
+import { Avatar } from "@/components/Avatar";
 import { ColorPips } from "@/components/ColorPips";
 import { CardBrowser } from "@/components/CardBrowser";
 import { CollectionChips } from "@/components/CollectionChips";
@@ -66,7 +67,12 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
         <p className="muted">
           {user && (
             <>
-              by <Link href={`/${encodeURIComponent(user.username)}`}>{user.display_name}</Link> ·{" "}
+              by{" "}
+              <span className="owner-inline">
+                <Avatar avatar={user.avatar} size={20} />
+                <Link href={`/${encodeURIComponent(user.username)}`}>{user.display_name}</Link>
+              </span>{" "}
+              ·{" "}
             </>
           )}
           {fmtDate(d.played_at)} · {d.card_count} cards

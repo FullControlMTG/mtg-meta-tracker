@@ -193,6 +193,13 @@ h3 {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The name truncates, not the avatar or caret: a text node straight in a flex box
+   can't carry its own ellipsis. */
+.user-menu-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .user-menu-button:hover {
   border-color: var(--border);
 }
@@ -1767,11 +1774,25 @@ ul.announcement-warning {
   text-transform: capitalize;
 }
 .item-tile-owner {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
   white-space: nowrap;
   font-size: 0.85rem;
   color: var(--muted);
+}
+.item-tile-owner-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* An avatar beside a name inside a running line of text (the deck page's "by …"). */
+.owner-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  vertical-align: middle;
 }
 /* Pinned to the bottom, so the counts line up across a row whatever lines a tile
    above them skipped (no archetype, no owner). */

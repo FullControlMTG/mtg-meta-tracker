@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { Profile } from "@/lib/api";
-
-const AVATAR = 72;
+import { Avatar } from "@/components/Avatar";
 
 // The top of a public profile: avatar, names, the free-text fields and social links.
 // Pure markup, so the page renders it on the server for signed-out visitors; the
@@ -19,7 +18,7 @@ export function ProfileHeader({
 
   return (
     <header style={{ display: "flex", gap: "1.1rem", alignItems: "flex-start" }}>
-      <Avatar url={user.avatar_url} name={user.display_name || user.username} />
+      <Avatar avatar={user.avatar} size={72} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div
           style={{
@@ -81,35 +80,3 @@ export function ProfileHeader({
   );
 }
 
-// The avatar image, or the name's first letter on a tinted disc when there is none.
-// A plain <img>: avatars are arbitrary https hosts, which next/image would have to
-// allowlist one by one.
-function Avatar({ url, name }: { url?: string; name: string }) {
-  const box = {
-    width: AVATAR,
-    height: AVATAR,
-    flex: "none",
-    borderRadius: "50%",
-    border: "1px solid var(--border)",
-  } as const;
-  if (url) {
-    return <img src={url} alt="" style={{ ...box, objectFit: "cover" }} />;
-  }
-  return (
-    <div
-      aria-hidden
-      style={{
-        ...box,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        background: "var(--grid)",
-        color: "var(--text-secondary)",
-        fontSize: "1.8rem",
-        fontWeight: 600,
-      }}
-    >
-      {name.trim().charAt(0).toUpperCase() || "?"}
-    </div>
-  );
-}

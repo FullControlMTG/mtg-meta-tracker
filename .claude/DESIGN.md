@@ -722,7 +722,10 @@ row and a new avatar needs no migration. An unknown stored key renders as the
 default. User payloads carry `avatar` only when set. Migration `0012` cleared every
 custom `avatar_url`. `PUT /me/profile` still accepts and ignores an `avatar_url`
 field so a frontend from before the change gets no 400 mid-deploy. Admins can't set
-avatars: `PATCH /users/{id}` has no avatar field.
+avatars: `PATCH /users/{id}` has no avatar field. The frontend renders every avatar through
+`components/Avatar.tsx` (`avatarSrc` maps a missing or unknown key to
+`/avatars/default.svg`): 72px in the profile header, 24px in the nav user menu,
+20px on deck owner lines (deck page and `DeckTile`).
 
 `PUT /me/pins` replaces the caller's pins in order: up to 15 of their own public
 decks and 3 public cubes they're a member of (I2), else 422 `pin_limit` or

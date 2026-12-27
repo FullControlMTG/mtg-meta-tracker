@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { DecklistListItem } from "@/lib/api";
 import { CardArtBackground } from "@/components/CardArtBackground";
 import { ColorPips } from "@/components/ColorPips";
+import { Avatar } from "@/components/Avatar";
 import { EngagementStats } from "@/components/EngagementStats";
 import { formatLabel } from "@/lib/formats";
 
@@ -35,7 +36,8 @@ export function DeckTile({
       </span>
       {owner && (
         <span className="item-tile-owner" title={owner}>
-          by {owner}
+          <Avatar avatar={item.user?.avatar} size={20} />
+          <span className="item-tile-owner-name">by {owner}</span>
         </span>
       )}
       <span className="item-tile-foot">

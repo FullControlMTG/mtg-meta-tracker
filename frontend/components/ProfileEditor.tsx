@@ -19,12 +19,11 @@ const MAX_LINKS = 6;
 // The invalid_field paths this form has an input for. A field outside it (a future
 // server rule) falls back to the notice at the top rather than vanishing.
 const INLINE_FIELD =
-  /^(display_name|bio|avatar_url|pronouns|location|social_links(\[\d+\]\.(label|url))?)$/;
+  /^(display_name|bio|pronouns|location|social_links(\[\d+\]\.(label|url))?)$/;
 
 interface Draft {
   display_name: string;
   bio: string;
-  avatar_url: string;
   pronouns: string;
   location: string;
   social_links: SocialLink[];
@@ -34,7 +33,6 @@ function draftOf(p: Profile): Draft {
   return {
     display_name: p.user.display_name ?? "",
     bio: p.user.bio ?? "",
-    avatar_url: p.user.avatar_url ?? "",
     pronouns: p.profile.pronouns ?? "",
     location: p.profile.location ?? "",
     social_links: p.profile.social_links.map((l) => ({ ...l })),
@@ -127,15 +125,6 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
               value={draft.bio}
               onChange={(e) => set("bio", e.target.value)}
               maxLength={1000}
-            />
-          </Field>
-          <Field id="pe-avatar" label="Avatar URL (https)" error={fieldError("avatar_url")}>
-            <input
-              id="pe-avatar"
-              type="url"
-              value={draft.avatar_url}
-              onChange={(e) => set("avatar_url", e.target.value)}
-              placeholder="https://…"
             />
           </Field>
           <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
