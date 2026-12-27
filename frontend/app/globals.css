@@ -1679,6 +1679,122 @@ ul.announcement-warning {
   cursor: default;
 }
 
+/* --- explore ---
+   The public showcase (/explore): Decks and Cubes, each a Popular and a Recent grid of
+   tiles. The nav overlays this page (nav--overlay), so the top padding adds --nav-h to
+   the container's own; `.container.explore` outranks the 640px block's `.container`
+   padding, which would otherwise slide the heading back under the bar on a phone. */
+.container.explore {
+  padding-top: calc(var(--nav-h) + 1.5rem);
+}
+/* The header's Explore link while you're on the page. */
+.nav-link[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+}
+.explore-section {
+  margin-top: 1.5rem;
+}
+.explore-row + .explore-row {
+  margin-top: 1rem;
+}
+.explore-row-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+/* As many ~220px columns as fit: four in the 1040px container, two on a tablet. The
+   min() lets a column shrink below 220px rather than overflow a narrow screen. */
+.explore-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 0.75rem;
+}
+/* A tile is a .card-like link. Every line but the name is one line that truncates, so
+   tiles in a grid row stay the same height; the full name is in its title and on the
+   item's page. */
+.explore-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  min-height: 7.5rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color 0.15s ease;
+}
+.explore-tile:hover {
+  text-decoration: none;
+  border-color: var(--text-secondary);
+}
+.explore-tile-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+/* The min-height is one line of its text, so a deck with pips and no archetype keeps
+   the owner line where its neighbours have it. */
+.explore-tile-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  min-height: 1.3rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.explore-tile-tag {
+  text-transform: capitalize;
+}
+.explore-tile-owner {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+/* Pinned to the bottom, so the counts line up across a row whatever lines a tile
+   above them skipped (no archetype, no owner). */
+.explore-tile-foot {
+  margin-top: auto;
+}
+/* A placeholder the size of a real tile, pulsing until its row arrives. */
+.explore-tile--skeleton {
+  background: var(--grid);
+  border-color: transparent;
+  animation: explore-pulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes explore-pulse {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explore-tile--skeleton {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+/* The app's one breakpoint, repeated here so Explore's rules stay in one section: one
+   tile per line, and the container's phone padding under the bar. */
+@media (max-width: 640px) {
+  .container.explore {
+    padding-top: calc(var(--nav-h) + 1rem);
+  }
+  .explore-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* --- mobile ---
    The app's one width breakpoint. Everything above is written for a desktop; this is the
    whole of what a phone changes. Keep it that way — a second number to remember is a

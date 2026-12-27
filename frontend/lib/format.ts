@@ -3,6 +3,11 @@ export function pct(v: number | null | undefined, digits = 1): string {
   return (v * 100).toFixed(digits) + "%";
 }
 
+// "1 deck", "12 decks": a count and its noun, for nouns that take a plain "s".
+export function plural(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+}
+
 export function num(v: number | null | undefined, digits = 2): string {
   if (v === null || v === undefined) return "—";
   return v.toFixed(digits);

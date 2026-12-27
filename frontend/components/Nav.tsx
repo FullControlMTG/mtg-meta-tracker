@@ -10,8 +10,8 @@ import { useHideOnScroll } from "@/lib/useHideOnScroll";
 // hides once the page has scrolled past its own height.
 const NAV_H = 44;
 
-// The global nav is chrome only — the site icon and the account menu. Admin lives in
-// the account menu; cube navigation lives on the cube layout's tab bar, not here.
+// The global nav is chrome only — the site icon, Explore, and the account menu. Admin
+// lives in the account menu; cube navigation lives on the cube layout's tab bar.
 export function Nav() {
   const { me } = useSession();
   const pathname = usePathname();
@@ -35,6 +35,14 @@ export function Nav() {
           <img className="nav-logo" src="/icon.png" alt="" width={24} height={24} />
         </Link>
         <span className="nav-spacer" />
+        {/* For everyone, signed in or out: Explore is the public showcase. */}
+        <Link
+          href="/explore"
+          className="nav-link"
+          aria-current={pathname === "/explore" ? "page" : undefined}
+        >
+          Explore
+        </Link>
         {me === undefined ? (
           <span className="nav-link" style={{ opacity: 0.5 }}>
             …

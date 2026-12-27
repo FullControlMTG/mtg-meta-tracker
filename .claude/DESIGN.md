@@ -449,7 +449,8 @@ layout's header also holds the cube's `ObjectEngagement` (view count and
 visit for a signed-in non-owner. Because the layout stays mounted across tab
 switches, changing tabs doesn't record another view.
 
-The header shows only the site icon. Everything about the signed-in user is in the
+The header shows the site icon and an Explore link (for everyone, bold on
+`/explore`). Everything about the signed-in user is in the
 user dropdown (`UserMenu`): Create deck, Create collection, then Profile, My decks,
 My cubes, Inbox (with an unread badge from `/me/inbox/unread`), Settings, Admin
 (admins only), Sign out.
@@ -466,6 +467,13 @@ scroll up; an open account menu keeps it in place.
   shows muted text with a link to create one (`/decks/new`, `/collections/new`).
   Signed out: the landing, one screen over the card marquee: title, tagline, and an
   "Explore →" link to `/explore` (Sign in is in the header). *(client)*
+- `/explore` — public, signed in or out: **Decks** and **Cubes**, each a **Popular**
+  and a **Recent** grid of 12 tiles from `/api/explore/*` (four reads in parallel).
+  Deck tiles (`ExploreDeckTile`) show name, `ColorPips`, owner, archetype and
+  `EngagementStats`; cube tiles (`ExploreCubeTile`) show name, owner, public deck
+  count, card count and `EngagementStats`. Skeleton tiles while loading; an empty or
+  failed read shows "No public decks/cubes yet." Sits under the overlay nav, so it
+  pads `--nav-h` at the top. *(client)*
 - `/[username]` — the public profile, readable signed out: header (avatar, bio,
   pronouns, location, social links), pinned decks and cubes. With `?cube=` it adds the
   player's stats and decks **within that cube** (radars, the 31-combination wheel, a
