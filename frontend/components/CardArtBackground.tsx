@@ -21,15 +21,16 @@ const FADE_W = "2.82cqw"; // the same overlap measured across the seam (× cos 2
 // W×H box: f·W·sin110° + H·|cos110°|/2.
 const seamPos = (f: number) => `(${(f * 93.97).toFixed(2)}cqw + 17.1cqh)`;
 
+const pct = (f: number) => `${(f * 100).toFixed(4)}%`;
+
 function panelStyle(i: number, n: number): CSSProperties {
   if (n === 1) return {};
   const lo = i / n;
   const hi = (i + 1) / n;
-  const x = (f: number) => `${(f * 100).toFixed(4)}%`;
-  const leftTop = i === 0 ? "0%" : `calc(${x(lo)} + ${HALF_LEAN} - ${SEAM_W})`;
-  const leftBot = i === 0 ? "0%" : `calc(${x(lo)} - ${HALF_LEAN} - ${SEAM_W})`;
-  const rightTop = i === n - 1 ? "100%" : `calc(${x(hi)} + ${HALF_LEAN} + ${SEAM_W})`;
-  const rightBot = i === n - 1 ? "100%" : `calc(${x(hi)} - ${HALF_LEAN} + ${SEAM_W})`;
+  const leftTop = i === 0 ? "0%" : `calc(${pct(lo)} + ${HALF_LEAN} - ${SEAM_W})`;
+  const leftBot = i === 0 ? "0%" : `calc(${pct(lo)} - ${HALF_LEAN} - ${SEAM_W})`;
+  const rightTop = i === n - 1 ? "100%" : `calc(${pct(hi)} + ${HALF_LEAN} + ${SEAM_W})`;
+  const rightBot = i === n - 1 ? "100%" : `calc(${pct(hi)} - ${HALF_LEAN} + ${SEAM_W})`;
   const style: CSSProperties = {
     clipPath: `polygon(${leftTop} 0, ${rightTop} 0, ${rightBot} 100%, ${leftBot} 100%)`,
   };
@@ -50,8 +51,8 @@ function panelStyle(i: number, n: number): CSSProperties {
 function artStyle(i: number, n: number): CSSProperties {
   if (n === 1) return { left: 0, width: "100%" };
   const pad = `(${HALF_LEAN} + ${SEAM_W})`;
-  const lo = i === 0 ? "0%" : `(${(i / n) * 100}% - ${pad})`;
-  const hi = i === n - 1 ? "100%" : `(${((i + 1) / n) * 100}% + ${pad})`;
+  const lo = i === 0 ? "0%" : `(${pct(i / n)} - ${pad})`;
+  const hi = i === n - 1 ? "100%" : `(${pct((i + 1) / n)} + ${pad})`;
   return { left: `calc(${lo})`, width: `calc(${hi} - ${lo})` };
 }
 

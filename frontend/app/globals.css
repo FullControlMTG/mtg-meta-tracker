@@ -1920,6 +1920,7 @@ ul.announcement-warning {
   background: var(--accent-weak);
   color: var(--text);
 }
+/* The app's one breakpoint, repeated here so the card-art rules stay in one section. */
 @media (max-width: 640px) {
   /* 32px targets without growing the chip: the hit area spills into the chip's
      padding and the gap. */
