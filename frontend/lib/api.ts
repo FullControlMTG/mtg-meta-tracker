@@ -382,7 +382,8 @@ export interface PublicUser {
   username: string;
   display_name: string;
   bio?: string;
-  avatar_url?: string;
+  // A preset key from lib/avatars; absent means the default avatar.
+  avatar?: string;
   role: string;
   created_at?: string;
 }
@@ -664,8 +665,8 @@ export interface CubeUpdate {
 export interface ProfileUpdate {
   display_name?: string;
   bio?: string;
-  // https, or "" to clear.
-  avatar_url?: string;
+  // A preset key from lib/avatars, or "" for the default.
+  avatar?: string;
   pronouns?: string;
   location?: string;
   social_links?: SocialLink[];

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { getInboxUnread, type PublicUser } from "@/lib/api";
 import { useSignOut } from "@/components/SignOutButton";
+import { Avatar } from "@/components/Avatar";
 
 // The account control in the top-right: a single name button that opens a dropdown.
 // Everything about the signed-in user hangs off it, Admin included — the nav bar
@@ -60,7 +61,8 @@ export function UserMenu({ me }: { me: PublicUser }) {
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        {me.display_name || me.username}
+        <Avatar avatar={me.avatar} size={24} />
+        <span className="user-menu-name">{me.display_name || me.username}</span>
         <span aria-hidden className="user-menu-caret">
           ▾
         </span>
