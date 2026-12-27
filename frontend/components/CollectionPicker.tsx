@@ -19,8 +19,8 @@ function removeCollection(selected: string[], id: string): string[] {
   return selected.filter((s) => s !== id);
 }
 
-// The Collections field of the deck form: a select of the cubes not yet chosen, and
-// the chosen ones as removable chips. Nothing chosen means a standalone deck. The
+// The deck form's collection picker: a select of the cubes not yet chosen, and the
+// chosen ones as removable chips. Nothing chosen means a standalone deck. The
 // order of `selected` is the order they were added in, and the first one is the cube
 // the backend resolves printings against, so it is preserved.
 export function CollectionPicker({
@@ -32,7 +32,6 @@ export function CollectionPicker({
   selected: string[];
   onChange: (ids: string[]) => void;
 }) {
-  // Nothing to pick from: show nothing rather than an explanation.
   if (options.length === 0) return null;
 
   const byId = new Map(options.map((o) => [o.cube.id, o]));
