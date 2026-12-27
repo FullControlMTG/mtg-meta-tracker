@@ -13,6 +13,7 @@ import { StatTile } from "@/components/StatTile";
 import { OwnerActions } from "@/components/OwnerActions";
 import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 import { fmtDate, pct } from "@/lib/format";
+import { formatLabel } from "@/lib/formats";
 
 const DECK_MAX_COLS = 5;
 
@@ -69,6 +70,7 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
             </>
           )}
           {fmtDate(d.played_at)} · {d.card_count} cards
+          {d.format && <> · {formatLabel(d.format)}</>}
           {d.archetype && <> · {d.archetype}</>}
         </p>
         <p style={{ margin: "0.25rem 0" }}>
