@@ -9,17 +9,20 @@ import {
   apiPost,
   apiPatch,
   apiDelete,
+  isApiError,
   type Combo,
   type CubeCard,
   type CubeInvite,
   type CubeView,
   type CubeSyncStatus,
+  type CubeUpdate,
   type PublicUser,
 } from "@/lib/api";
 import { cubePath } from "@/lib/cube";
 import { useSession } from "@/components/SessionProvider";
 import { UserSearch } from "@/components/UserSearch";
 import { CubeVisibilityPanel } from "@/components/CubeVisibilityPanel";
+import { FeatureCardPicker, type FeatureCardOption } from "@/components/FeatureCardPicker";
 
 // The owner's control panel for one cube: its settings + pool sync, its members and
 // invites, and its combos. Owner-or-admin only — the backend gates every action, and
@@ -72,7 +75,11 @@ function SettingsPanel({ cubeId, onSaved }: { cubeId: string; onSaved: () => voi
   const [moxfieldUrl, setMoxfieldUrl] = useState("");
   const [description, setDescription] = useState("");
   const [cardList, setCardList] = useState("");
-  const [err, setErr] = useState<string | null>(null);
+  const [featured, setFeatured] = useState<string[]>([]);
+  // The picks as last saved, so a save sends featured_card_ids only when they changed.
+  const [savedFeatured, setSavedFeatured] = useState<string[]>([]);
+  const [poolOptions, setPoolOptions] = useState<FeatureCardOption[]>([]);
+  const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<CubeSyncStatus | undefined>();
   const timer = useRef<ReturnType<typeof setInterval>>();
@@ -84,9 +91,31 @@ function SettingsPanel({ cubeId, onSaved }: { cubeId: string; onSaved: () => voi
       setMoxfieldUrl(v.cube.moxfield_public_id ?? "");
       setDescription(v.cube.description ?? "");
       setCardList(v.cube.card_list ?? "");
+      setFeatured(v.cube.featured_card_ids);
+      setSavedFeatured(v.cube.featured_card_ids);
     });
+    loadPool();
     return () => clearInterval(timer.current);
   }, [cubeId]);
+
+  // Feature-card options are the active pool as synced, not the textarea: the server
+  // accepts only active pool cards, and an edited list reaches the pool on its sync.
+  function loadPool() {
+    apiGetOptional<CubeCard[]>(`/cubes/${cubeId}/cards`).then((cs) =>
+      setPoolOptions((cs ?? []).map((c) => ({ value: c.card_id, label: c.card_name }))),
+    );
+  }
+
+  // A finished sync may have changed the pool and dropped picks that left it, so
+  // reload both rather than offer, or resend, cards that are gone.
+  function reloadAfterSync() {
+    loadPool();
+    apiGetOptional<CubeView>(`/cubes/${cubeId}`).then((v) => {
+      if (!v) return;
+      setFeatured(v.cube.featured_card_ids);
+      setSavedFeatured(v.cube.featured_card_ids);
+    });
+  }
 
   function poll() {
     clearInterval(timer.current);
@@ -94,7 +123,10 @@ function SettingsPanel({ cubeId, onSaved }: { cubeId: string; onSaved: () => voi
       try {
         const s = await apiGetNoStore<CubeSyncStatus>(`/cubes/${cubeId}/sync-status`);
         setProgress(s);
-        if (s.status === "done" || s.status === "failed" || s.status === "none") clearInterval(timer.current);
+        if (s.status === "done" || s.status === "failed" || s.status === "none") {
+          clearInterval(timer.current);
+          if (s.status === "done") reloadAfterSync();
+        }
       } catch {
         /* transient; keep polling */
       }
@@ -109,20 +141,26 @@ function SettingsPanel({ cubeId, onSaved }: { cubeId: string; onSaved: () => voi
     setErr(null);
     try {
       const hadList = cardList.trim() !== "";
-      await apiPatch<CubeView>(`/cubes/${cubeId}`, {
+      const body: CubeUpdate = {
         name,
         moxfield_url: moxfieldUrl,
         description,
         card_list: cardList,
-      });
+      };
+      const featuredChanged = featured.join() !== savedFeatured.join();
+      if (featuredChanged) body.featured_card_ids = featured;
+      const saved = await apiPatch<CubeView>(`/cubes/${cubeId}`, body);
+      setSavedFeatured(saved.cube.featured_card_ids);
       if (hadList) poll();
       onSaved();
     } catch (e) {
-      setErr(String(e instanceof Error ? e.message : e));
+      setErr(e);
     } finally {
       setBusy(false);
     }
   }
+
+  const featuredErr = featuredError(err);
 
   async function sync() {
     setErr(null);
@@ -130,7 +168,7 @@ function SettingsPanel({ cubeId, onSaved }: { cubeId: string; onSaved: () => voi
     try {
       await apiPost(`/cubes/${cubeId}/sync`);
     } catch (e) {
-      setErr(String(e instanceof Error ? e.message : e));
+      setErr(e);
       setProgress(undefined);
       return;
     }
@@ -175,7 +213,34 @@ function SettingsPanel({ cubeId, onSaved }: { cubeId: string; onSaved: () => voi
         analytics.
       </p>
 
-      {err && <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{err}</p>}
+      <div style={{ marginTop: "0.75rem" }}>
+        <FeatureCardPicker
+          label="Feature cards (up to 3)"
+          options={poolOptions}
+          value={featured}
+          onChange={(next) => {
+            setFeatured(next);
+            if (featuredErr) setErr(null);
+          }}
+        />
+        {poolOptions.length === 0 && featured.length === 0 && (
+          <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
+            Sync the card list to pick from its pool.
+          </p>
+        )}
+        {featuredErr && (
+          <p
+            role="alert"
+            style={{ color: "var(--bad)", margin: "0.25rem 0 0", fontSize: "0.85rem" }}
+          >
+            {featuredErr}
+          </p>
+        )}
+      </div>
+
+      {err !== null && !featuredErr && (
+        <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{errorText(err)}</p>
+      )}
 
       <div style={{ display: "flex", gap: "0.75rem", marginTop: "1rem", flexWrap: "wrap" }}>
         <button className="button" disabled={busy}>
@@ -196,6 +261,20 @@ function SettingsPanel({ cubeId, onSaved }: { cubeId: string; onSaved: () => voi
       <SyncProgress status={progress} />
     </form>
   );
+}
+
+function errorText(e: unknown): string {
+  return String(e instanceof Error ? e.message : e);
+}
+
+// The server's featured-card rejections (httpapi/featured_cards.go) are plain 400s
+// with no code; each message names featured cards, which is what sets them apart
+// from the form's other 400s. Returns the message to show on the field, or null.
+function featuredError(error: unknown): string | null {
+  if (!isApiError(error) || error.status !== 400) return null;
+  if (!/featured card/i.test(error.message)) return null;
+  const m = error.message;
+  return m.charAt(0).toUpperCase() + m.slice(1) + ".";
 }
 
 function SyncProgress({ status }: { status?: CubeSyncStatus }) {
