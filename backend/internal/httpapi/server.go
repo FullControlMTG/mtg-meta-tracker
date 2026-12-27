@@ -63,12 +63,13 @@ func (s *Server) Router() http.Handler {
 	//                    is public information (Scryfall serves the same bytes
 	//                    to the world), and the URL leaks nothing beyond "this
 	//                    card id exists in the cache."
-	//   Optional auth  — reads of cubes, decks and profiles. No session is
-	//                    required, but the handler enforces the visibility
-	//                    rules (requireCubeAccess, requireDeckAccess,
-	//                    readableDecks): a signed-out caller sees only what is
-	//                    public, a signed-in one also what their membership,
-	//                    ownership or admin role opens. Nothing here writes.
+	//   Optional auth  — reads of cubes, decks, profiles and announcement
+	//                    banners. No session is required, but the handler
+	//                    enforces the visibility rules (requireCubeAccess,
+	//                    requireDeckAccess, readableDecks, audiencesFor): a
+	//                    signed-out caller sees only what is public, a
+	//                    signed-in one also what their membership, ownership
+	//                    or admin role opens. Nothing here writes.
 	//   Authenticated  — signed-in user. Every write, and every read of the
 	//                    caller's own things (their cubes, invites, inbox).
 	//   Admin          — moderation and configuration. Requires an admin

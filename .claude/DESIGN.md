@@ -362,9 +362,9 @@ POST   /api/decklists/infer-combos (cube read rule)
 ```
 
 Admin only (site administration; `requireAdmin` answers a signed-out caller 401, as
-`requireAuth` does, and a signed-in non-admin 403): `DELETE /api/users/{id}`, `POST /api/admin/users`,
-`POST /api/admin/analytics/recompute`, the `/api/admin/db/*` restore routes, and the
-announcement banners:
+`requireAuth` does, and a signed-in non-admin 403): `DELETE /api/users/{id}`,
+`POST /api/admin/users`, `POST /api/admin/analytics/recompute`, the
+`/api/admin/db/*` restore routes, and the announcement banners:
 
 ```
 GET    /api/admin/announcements         (all, disabled included, by position)

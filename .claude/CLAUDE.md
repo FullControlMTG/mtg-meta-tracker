@@ -174,10 +174,11 @@ carry a `Co-Authored-By:` trailer.
   of four tiers, pinned by `routes_test.go`:
   - **Public** — no session and nothing per-object to gate (auth handshakes,
     health, `/today`, card images and the card sampler).
-  - **Optional auth** — reads of cubes, decks, cards, analytics and profiles. No
-    session is required; the handler enforces the visibility rules
-    (`requireCubeAccess`, `requireDeckAccess`, `readableDecks`) and answers 404 to
-    anyone who can't read the object. Nothing here writes.
+  - **Optional auth** — reads of cubes, decks, cards, analytics, profiles and
+    announcement banners. No session is required; the handler enforces the
+    visibility rules (`requireCubeAccess`, `requireDeckAccess`, `readableDecks`,
+    `audiencesFor`) and answers 404 to anyone who can't read the object. Nothing
+    here writes.
   - **Authenticated** — every write, and reads of the caller's own things.
   - **Admin** — site administration, on top of being authenticated.
 
