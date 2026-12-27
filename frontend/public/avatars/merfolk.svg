@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Merfolk</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#6fd3f0"/><stop offset="1" stop-color="#0b3d6b"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<g transform="translate(256 300) scale(1.12) translate(-256 -300)"><circle cx="110" cy="160" r="12" fill="#fff" opacity="0.35"/><circle cx="136" cy="118" r="7" fill="#fff" opacity="0.35"/><circle cx="404" cy="200" r="10" fill="#fff" opacity="0.35"/><circle cx="388" cy="150" r="6" fill="#fff" opacity="0.35"/><path d="M70 512 C80 430 150 386 256 384 C362 386 432 430 442 512Z" fill="#2a7f9e"/><path d="M256 384 C362 386 432 430 442 512 L300 512Z" fill="#1f6680"/><path d="M196 400 Q256 440 316 400" stroke="#ffd27a" stroke-width="8" fill="none"/><circle cx="256" cy="430" r="10" fill="#ffe9b0"/><polygon points="230,320 282,320 286,400 226,400" fill="#4fb7c9"/><polygon points="230,320 282,320 284,352 228,352" fill="#000" opacity="0.18"/><polygon points="182,220 120,190 136,226 118,250 136,262 184,276" fill="#7fe0d6"/><polygon points="330,220 392,190 376,226 394,250 376,262 328,276" fill="#5cc3bb"/><polygon points="196,172 256,148 316,172 334,236 318,300 284,340 256,350 228,340 194,300 178,236" fill="#4fb7c9"/><polygon points="256,148 316,172 334,236 318,300 284,340 256,350 270,250" fill="#000" opacity="0.13"/><polygon points="178,236 194,300 228,340 230,280" fill="#fff" opacity="0.08"/><polygon points="210,166 256,92 302,166 280,150 256,130 232,150" fill="#7fe0d6"/><polygon points="256,92 302,166 280,150 256,130" fill="#5cc3bb"/><path d="M196 260 q8 -8 16 0 M204 274 q8 -8 16 0 M300 260 q8 -8 16 0 M292 274 q8 -8 16 0" stroke="#2a7f9e" stroke-width="3" fill="none"/><ellipse cx="226" cy="248" rx="10" ry="12" fill="#0d3b4f"/><ellipse cx="286" cy="248" rx="10" ry="12" fill="#0d3b4f"/><circle cx="229" cy="244" r="3.5" fill="#fff"/><circle cx="289" cy="244" r="3.5" fill="#fff"/><polygon points="256,256 266,276 250,276" fill="#1f6680" opacity="0.35"/><path d="M240 304 Q256 316 272 304" fill="none" stroke="#1f5566" stroke-width="5" stroke-linecap="round"/></g>
+</g>
+</svg>

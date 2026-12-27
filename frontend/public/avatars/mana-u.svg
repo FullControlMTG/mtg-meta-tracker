@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Blue</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#9cc9ff"/><stop offset="1" stop-color="#1f5fb8"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<circle cx="256" cy="256" r="170" fill="#ffffff"/><path d="M256 86 A170 170 0 0 1 256 426Z" fill="#f0f6ff"/><path d="M256 118 C300 190 346 236 346 300 C346 352 306 388 256 388 C206 388 166 352 166 300 C166 236 212 190 256 118Z" fill="#3d8bfd"/><path d="M256 118 C300 190 346 236 346 300 C346 352 306 388 256 388Z" fill="#2563c9"/><polygon points="256,118 220,230 256,250" fill="#7fb3ff"/><ellipse cx="214" cy="306" rx="14" ry="26" fill="#cfe2ff" opacity="0.7"/>
+</g>
+</svg>

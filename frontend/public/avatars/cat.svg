@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Cat</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#e8c77a"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<path d="M120 512 C130 420 190 380 256 380 C322 380 382 420 392 512Z" fill="#e39a3c"/><path d="M206 400 Q256 450 306 400 L306 512 L206 512Z" fill="#fff3e0"/><polygon points="150,210 160,96 240,160" fill="#f2b45c"/><polygon points="362,210 352,96 272,160" fill="#e39a3c"/><polygon points="166,184 172,124 218,162" fill="#f7b7b0"/><polygon points="346,184 340,124 294,162" fill="#f7b7b0"/><polygon points="256,140 340,170 380,250 352,330 256,370 160,330 132,250 172,170" fill="#f2b45c"/><polygon points="256,140 340,170 380,250 352,330 256,370 270,250" fill="#000" opacity="0.08"/><polygon points="236,144 256,140 276,144 266,184 246,184" fill="#c97a26"/><polygon points="140,240 180,250 138,262" fill="#c97a26"/><polygon points="372,240 332,250 374,262" fill="#c97a26"/><polygon points="210,286 256,270 302,286 296,330 256,346 216,330" fill="#fff3e0"/><polygon points="244,280 268,280 256,294" fill="#e2726a"/><path d="M256 294 L256 304 M256 304 Q244 316 234 308 M256 304 Q268 316 278 308" stroke="#6b3a1a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M200 300 L140 290 M200 312 L144 318 M312 300 L372 290 M312 312 L368 318" stroke="#6b3a1a" stroke-width="3" stroke-linecap="round" opacity="0.6"/><ellipse cx="214" cy="240" rx="18" ry="20" fill="#9be15d"/><ellipse cx="298" cy="240" rx="18" ry="20" fill="#9be15d"/><ellipse cx="214" cy="240" rx="5" ry="16" fill="#1a1a1a"/><ellipse cx="298" cy="240" rx="5" ry="16" fill="#1a1a1a"/><circle cx="220" cy="232" r="4" fill="#fff"/><circle cx="304" cy="232" r="4" fill="#fff"/>
+</g>
+</svg>

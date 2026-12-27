@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Goblin</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#ff8a4c"/><stop offset="1" stop-color="#7a1414"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<g transform="translate(256 300) scale(1.12) translate(-256 -300)"><path d="M70 512 C80 430 150 386 256 384 C362 386 432 430 442 512Z" fill="#8a5a2b"/><path d="M256 384 C362 386 432 430 442 512 L300 512Z" fill="#6e4620"/><path d="M200 392 L256 420 L312 392" stroke="#c7332b" stroke-width="10" fill="none"/><polygon points="230,320 282,320 286,400 226,400" fill="#8fbf4a"/><polygon points="230,320 282,320 284,352 228,352" fill="#000" opacity="0.18"/><polygon points="186,226 70,170 120,236 182,282" fill="#8fbf4a"/><polygon points="180,236 98,192 126,236 180,268" fill="#e88a7a" opacity="0.6"/><polygon points="326,226 442,170 392,236 330,282" fill="#8fbf4a"/><polygon points="326,226 442,170 392,236 330,282" fill="#000" opacity="0.15"/><polygon points="196,172 256,148 316,172 334,236 318,300 284,340 256,350 228,340 194,300 178,236" fill="#8fbf4a"/><polygon points="256,148 316,172 334,236 318,300 284,340 256,350 270,250" fill="#000" opacity="0.13"/><polygon points="178,236 194,300 228,340 230,280" fill="#fff" opacity="0.08"/><path d="M186 196 C190 140 226 128 256 128 C286 128 322 140 326 196 Z" fill="#a8432f"/><path d="M256 128 C286 128 322 140 326 196 L256 196Z" fill="#8a3423"/><polygon points="208,220 242,222 242,228 208,226" fill="#3d5a1e"/><polygon points="270,222 304,220 304,226 270,228" fill="#3d5a1e"/><ellipse cx="226" cy="250" rx="12" ry="12" fill="#ffd23f"/><ellipse cx="286" cy="250" rx="12" ry="12" fill="#ffd23f"/><ellipse cx="226" cy="251" rx="4" ry="8" fill="#1a1a1a"/><ellipse cx="286" cy="251" rx="4" ry="8" fill="#1a1a1a"/><polygon points="256,252 280,290 248,290" fill="#76a63a"/><path d="M210 302 Q256 344 302 302 Z" fill="#4a1f1f"/><polygon points="222,304 232,304 227,318" fill="#fff6d8"/><polygon points="280,304 290,304 285,318" fill="#fff6d8"/><polygon points="246,306 266,306 256,316" fill="#fff6d8"/></g>
+</g>
+</svg>
