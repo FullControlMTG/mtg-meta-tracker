@@ -1161,9 +1161,10 @@ renderer. Profiles:
 
 - `banner` — the admin-authored announcement banners (`AnnouncementBanner`): `img`
   is dropped to keep banners small and headings flatten to `.announcement-banner-heading`.
-- `inline` — deck descriptions: an allowlist of `p`, `strong`, `em`, `code`, `a`, with
-  `unwrapDisallowed` so a block construct falls back to its text. No wrapper element.
-- `block` — deck primers, in a `div.markdown`: adds lists, blockquote, code blocks,
+- `inline` — deck descriptions: an allowlist of `strong`, `em`, `code`, `a`, with
+  `unwrapDisallowed` so paragraphs and every other block construct fall back to their
+  text. No wrapper or block element, so it can sit inside a `<p>`.
+- `block` — deck primers, in a `div.markdown`: adds paragraphs, lists, blockquote, code blocks,
   `hr`, `br` and headings, shifted down two levels (`#` → `h3`, clamped at `h6`).
 
 In `inline` and `block`, links open in a new tab with `rel="noopener noreferrer

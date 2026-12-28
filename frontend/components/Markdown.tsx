@@ -1,4 +1,4 @@
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { type Components, type Options } from "react-markdown";
 import type { Element, ElementContent, Root, Text } from "hast";
 import type { CardRef } from "@/lib/api";
 import { isAllowedImageUrl } from "@/lib/markdown/images";
@@ -8,8 +8,9 @@ import { isAllowedImageUrl } from "@/lib/markdown/images";
 // default urlTransform neutralises javascript: and other unsafe hrefs and srcs. Don't
 // add rehype-raw, pass a custom urlTransform, or swap in an HTML-string renderer.
 //
-// - inline: a deck description. Bold, italic, inline code and links only; any block
-//   construct is unwrapped to its text, and an image is a link.
+// - inline: a deck description. Bold, italic, inline code and links only, with no
+//   wrapping block: paragraphs and any other block construct unwrap to their text, so
+//   the result can sit inside a sentence or a <p>. An image is a link.
 // - block: a deck primer. Adds lists, quotes, code blocks, rules and headings (shifted
 //   down two levels so the page's h1/h2 stay on top). Scryfall images embed; any other
 //   image is a link.
@@ -24,9 +25,10 @@ interface MarkdownProps {
   cardRefs?: CardRef[];
 }
 
-const INLINE_ELEMENTS = ["p", "strong", "em", "code", "a"];
+const INLINE_ELEMENTS = ["strong", "em", "code", "a"];
 const BLOCK_ELEMENTS = [
   ...INLINE_ELEMENTS,
+  "p",
   "br",
   "ul",
   "ol",
@@ -121,45 +123,28 @@ function rehypeImageLinks(embed: boolean) {
   return () => (tree: Root) => walk(tree, false);
 }
 
-const INLINE_PLUGINS = [rehypeImageLinks(false)];
-const BLOCK_PLUGINS = [rehypeImageLinks(true)];
+// Every profile shares `skipHtml` and the default urlTransform; see the top of the file.
+const PROFILES: Record<MarkdownProfile, Readonly<Options>> = {
+  banner: { disallowedElements: BANNER_DISALLOWED, components: BANNER_COMPONENTS },
+  inline: {
+    allowedElements: INLINE_ELEMENTS,
+    unwrapDisallowed: true,
+    rehypePlugins: [rehypeImageLinks(false)],
+    components: INLINE_COMPONENTS,
+  },
+  block: {
+    allowedElements: BLOCK_ELEMENTS,
+    unwrapDisallowed: true,
+    rehypePlugins: [rehypeImageLinks(true)],
+    components: BLOCK_COMPONENTS,
+  },
+};
 
 export function Markdown({ source, profile }: MarkdownProps) {
-  if (profile === "banner") {
-    return (
-      <ReactMarkdown
-        skipHtml
-        disallowedElements={BANNER_DISALLOWED}
-        components={BANNER_COMPONENTS}
-      >
-        {source}
-      </ReactMarkdown>
-    );
-  }
-  if (profile === "inline") {
-    return (
-      <ReactMarkdown
-        skipHtml
-        allowedElements={INLINE_ELEMENTS}
-        unwrapDisallowed
-        rehypePlugins={INLINE_PLUGINS}
-        components={INLINE_COMPONENTS}
-      >
-        {source}
-      </ReactMarkdown>
-    );
-  }
-  return (
-    <div className="markdown">
-      <ReactMarkdown
-        skipHtml
-        allowedElements={BLOCK_ELEMENTS}
-        unwrapDisallowed
-        rehypePlugins={BLOCK_PLUGINS}
-        components={BLOCK_COMPONENTS}
-      >
-        {source}
-      </ReactMarkdown>
-    </div>
+  const rendered = (
+    <ReactMarkdown {...PROFILES[profile]} skipHtml>
+      {source}
+    </ReactMarkdown>
   );
+  return profile === "block" ? <div className="markdown">{rendered}</div> : rendered;
 }
