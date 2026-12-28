@@ -154,7 +154,7 @@ func TestPutProfile(t *testing.T) {
 }
 
 // PUT /me/profile sets an avatar from the allowlist, "" restores the default, and
-// the retired avatar_url field is accepted but changes nothing.
+// the retired avatar_url field is refused like any unknown field.
 func TestPutProfileAvatar(t *testing.T) {
 	f := newReadFixture(t)
 	stored := func() *string {
@@ -192,14 +192,9 @@ func TestPutProfileAvatar(t *testing.T) {
 		}
 	}
 
-	put(`{"avatar_url":"https://x/y.png"}`, http.StatusOK)
+	put(`{"avatar_url":"https://x/y.png"}`, http.StatusBadRequest)
 	if v := stored(); v == nil || *v != "ral" {
-		t.Errorf("avatar_url changed users.avatar to %v", v)
-	}
-	var url *string
-	if err := f.pool.QueryRow(context.Background(),
-		`SELECT avatar_url FROM users WHERE username='deckuser'`).Scan(&url); err != nil || url != nil {
-		t.Errorf("users.avatar_url = %v (%v), want NULL", url, err)
+		t.Errorf("refused avatar_url changed users.avatar to %v", v)
 	}
 
 	w = put(`{"avatar":"nope"}`, http.StatusUnprocessableEntity)

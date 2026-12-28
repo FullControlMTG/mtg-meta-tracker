@@ -13,7 +13,12 @@ func TestMigrate0012AvatarPresets(t *testing.T) {
 	mustExec(t, pool, `INSERT INTO users (username, display_name, avatar_url)
 		VALUES ('owner', 'Owner', 'https://img.example/a.png')`)
 
-	if err := Migrate(ctx, pool); err != nil {
+	// Stop at 0012: 0013 drops the column this test reads.
+	ms, err := loadMigrations(migrationFiles, "migrations")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := migrate(ctx, pool, ms[:12]); err != nil {
 		t.Fatal(err)
 	}
 	var url, avatar *string

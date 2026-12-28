@@ -112,7 +112,7 @@ func TestApplyProfileUpdateWritesAndClears(t *testing.T) {
 	}
 }
 
-// A known key sets the avatar, and avatar_url is accepted and ignored.
+// A known key sets the avatar.
 func TestApplyProfileUpdateAvatar(t *testing.T) {
 	u, p := &domain.User{DisplayName: "old"}, &store.UserProfile{}
 	if fe := applyProfileUpdate(u, p, profileUpdate{Avatar: strp("mana-c")}); fe != nil {
@@ -120,12 +120,6 @@ func TestApplyProfileUpdateAvatar(t *testing.T) {
 	}
 	if u.Avatar == nil || *u.Avatar != "mana-c" {
 		t.Errorf("avatar = %v, want mana-c", u.Avatar)
-	}
-	if fe := applyProfileUpdate(u, p, profileUpdate{AvatarURL: strp("https://x/y.png")}); fe != nil {
-		t.Fatal(fe)
-	}
-	if u.Avatar == nil || *u.Avatar != "mana-c" {
-		t.Errorf("avatar_url changed the avatar to %v", u.Avatar)
 	}
 }
 
