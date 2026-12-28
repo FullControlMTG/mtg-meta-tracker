@@ -1577,6 +1577,54 @@ table.table-dense td.cell-fill {
   padding: 0.1rem;
   cursor: pointer;
 }
+/* The /settings avatar picker. Tiles are buttons: the chosen one is marked by
+   aria-pressed, so the highlight and what a screen reader hears can't disagree. */
+.avatar-group-title {
+  margin: 0.75rem 0 0.4rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.avatar-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.avatar-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  width: 5.25rem;
+  padding: 0.4rem 0.25rem;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.avatar-tile:hover:not(:disabled) {
+  border-color: var(--border);
+}
+.avatar-tile[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-weak);
+}
+.avatar-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* Disabled only while a save is in flight; dim the others, not the pick. */
+.avatar-tile:disabled {
+  cursor: default;
+}
+.avatar-tile:disabled:not([aria-pressed="true"]) {
+  opacity: 0.6;
+}
 /* Audience and location multi-selects. A fieldset groups each set for screen readers;
    its legend looks like the other field labels. */
 .announcement-choices {

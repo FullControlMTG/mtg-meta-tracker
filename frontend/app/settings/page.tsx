@@ -5,6 +5,7 @@ import Link from "next/link";
 import { apiPost } from "@/lib/api";
 import { useSession } from "@/components/SessionProvider";
 import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
+import { AvatarPicker } from "@/components/AvatarPicker";
 
 export default function SettingsPage() {
   const { me } = useSession();
@@ -65,7 +66,9 @@ export default function SettingsPage() {
           Signed in as <Link href={`/${me.username}`}>@{me.username}</Link>.
         </p>
 
-        <form onSubmit={submit} className="card">
+        <AvatarPicker me={me} />
+
+        <form onSubmit={submit} className="card" style={{ marginTop: "1rem" }}>
           <h2 style={{ marginTop: 0 }}>Change password</h2>
 
           <label htmlFor="current">Current password</label>
