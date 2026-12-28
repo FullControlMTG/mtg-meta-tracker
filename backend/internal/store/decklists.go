@@ -24,13 +24,17 @@ const decklistCols = `d.id,
 	games_played, wins, losses, event_name, record_updated_at,
 	winrate, created_at, updated_at`
 
-func scanDecklist(row pgx.Row) (*domain.Decklist, error) {
-	var d domain.Decklist
-	err := row.Scan(&d.ID, &d.CubeID, &d.Format, &d.Tags, &d.UserID, &d.Name, &d.Description, &d.ColorIdentity,
+// decklistDest is the scan target list matching decklistCols.
+func decklistDest(d *domain.Decklist) []any {
+	return []any{&d.ID, &d.CubeID, &d.Format, &d.Tags, &d.UserID, &d.Name, &d.Description, &d.ColorIdentity,
 		&d.SplashColors, &d.Archetype, &d.SourceURL, &d.DecklistRaw, &d.CardCount, &d.Status, &d.IsPublic,
 		&d.FeaturedCardIDs, &d.PlayedAt, &d.GamesPlayed, &d.Wins, &d.Losses, &d.EventName,
-		&d.RecordUpdatedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
-	if err != nil {
+		&d.RecordUpdatedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt}
+}
+
+func scanDecklist(row pgx.Row) (*domain.Decklist, error) {
+	var d domain.Decklist
+	if err := row.Scan(decklistDest(&d)...); err != nil {
 		return nil, normErr(err)
 	}
 	return &d, nil
@@ -100,13 +104,13 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 	err = tx.QueryRow(ctx, `
 		INSERT INTO decklists (tags, format, user_id, name, description, color_identity,
 			splash_colors, archetype, source_url, decklist_raw, card_count, status, played_at, is_public,
-			featured_card_ids)
+			featured_card_ids, primer)
 		VALUES ($2::text[] || coalesce((SELECT ARRAY[deck_tag] FROM cubes WHERE id=$1), '{}'),
-			coalesce($3::text, 'limited'),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
+			coalesce($3::text, 'limited'),$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
 		RETURNING id, tags, is_public, featured_card_ids, played_at, winrate, created_at, updated_at`,
 		d.CubeID, tagsOrEmpty(d.Tags), d.Format, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors,
 		d.Archetype, d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, d.IsPublic,
-		idsOrEmpty(d.FeaturedCardIDs),
+		idsOrEmpty(d.FeaturedCardIDs), d.Primer,
 	).Scan(&d.ID, &d.Tags, &d.IsPublic, &d.FeaturedCardIDs, &d.PlayedAt, &d.Winrate, &d.CreatedAt, &d.UpdatedAt)
 	if err != nil {
 		return err
@@ -152,8 +156,17 @@ func insertDecklistCards(ctx context.Context, tx pgx.Tx, decklistID uuid.UUID, c
 	return nil
 }
 
+// GetDecklist reads one deck, primer included. Listings use decklistCols alone: a
+// primer runs to 5000 characters and no tile shows it. The PATCH handler loads the
+// deck here and writes it back whole, so the primer must be read on this path.
 func (s *Store) GetDecklist(ctx context.Context, id uuid.UUID) (*domain.Decklist, error) {
-	return scanDecklist(s.pool.QueryRow(ctx, `SELECT `+decklistCols+` FROM decklists d WHERE d.id=$1`, id))
+	var d domain.Decklist
+	err := s.pool.QueryRow(ctx, `SELECT `+decklistCols+`, d.primer FROM decklists d WHERE d.id=$1`, id).
+		Scan(append(decklistDest(&d), &d.Primer)...)
+	if err != nil {
+		return nil, normErr(err)
+	}
+	return &d, nil
 }
 
 func (s *Store) ListDecklists(ctx context.Context, f DecklistFilter) ([]domain.Decklist, error) {
@@ -277,11 +290,12 @@ func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []
 	ct, err := tx.Exec(ctx, `
 		UPDATE decklists SET user_id=$2, name=$3, description=$4, color_identity=$5, splash_colors=$6,
 			archetype=$7, source_url=$8, decklist_raw=$9, card_count=$10, status=$11, played_at=$12,
-			tags=$13, featured_card_ids=$14, format=COALESCE($15, format), updated_at=now()
+			tags=$13, featured_card_ids=$14, format=COALESCE($15, format), primer=$16,
+			updated_at=now()
 		WHERE id=$1`,
 		d.ID, d.UserID, d.Name, d.Description, d.ColorIdentity, d.SplashColors, d.Archetype,
 		d.SourceURL, d.DecklistRaw, d.CardCount, d.Status, d.PlayedAt, tagsOrEmpty(d.Tags),
-		idsOrEmpty(d.FeaturedCardIDs), d.Format)
+		idsOrEmpty(d.FeaturedCardIDs), d.Format, d.Primer)
 	if err != nil {
 		return err
 	}

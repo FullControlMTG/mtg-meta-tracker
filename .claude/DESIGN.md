@@ -128,6 +128,7 @@ colorless = 0.
 | `cube_cards` | pool membership + history | `cube_id, card_id, quantity, added_at, removed_at (nullable), is_active, position (`0010`)` |
 | `cube_sync_progress` | live progress for the admin sync UI | `cube_id (pk), status, cards_total, images_total/done/failed, unresolved text[]` |
 | `decklists` | deck + metadata + record; the base unit, owned by no cube | see below |
+| `decklist_card_refs` | resolved `[[Card Name]]` references in a deck's description and primer (`0015`) | `decklist_id (fk, CASCADE), ref_key (normalised name), card_id (fk cards)`, PK `(decklist_id, ref_key)` |
 | `decklist_cards` | normalized deck contents | `decklist_id, card_id, card_name, quantity, is_resolved, board, position (`0010`)` |
 | `combos` | an admin-named set of cards, per cube | `id, cube_id, name, description`, `UNIQUE (cube_id, name)` |
 | `combo_cards` | the pieces of one combo | `combo_id, card_id, position` |
@@ -192,7 +193,8 @@ format            text not null -- default 'limited' (0011); one of domain.Forma
 tags              text[]        -- collections it is filed under, e.g. cubes.deck_tag; GIN-indexed
 is_public         boolean       -- default true; rows from before 0003 are false
 featured_card_ids uuid[]        -- 0–3 cards whose art covers the deck's tile (0010)
-name, description
+name, description               -- description: ≤256 code points, checked by the API only
+primer            text null     -- markdown, 1–5000 chars (CHECK, 0015); read by the deck detail only
 color_identity    smallint      -- inferred bitset (splashes excluded)
 splash_colors     smallint      -- inferred bitset of sub-threshold colors
 archetype         text null     -- CHECK enum: aggro|control|midrange|tempo|combo
@@ -432,6 +434,20 @@ it and `PATCH /api/decklists/{id}` trim and lower-case a sent `format` and answe
 `400 {"error": "format must be one of: standard, …, other"}` for anything off the
 list. A PATCH without `format` leaves the stored value alone, even an off-list one
 from before the list existed. There is no DB `CHECK` against the list.
+
+A deck's `description` (plain text with inline markdown) and `primer` (block
+markdown) are optional strings on `POST /api/decklists` and
+`PATCH /api/decklists/{id}`. Both are trimmed, and a blank value is stored as `NULL`
+and left out of JSON. Length is counted in code points of the trimmed raw source
+(markdown syntax counts), against `domain.DeckDescriptionMaxLen` (256) and
+`domain.DeckPrimerMaxLen` (5000) in `domain/decklist_text.go`, mirrored in
+`frontend/lib/deckText.ts`. Anything longer is rejected with
+`400 {"error": "description must be at most 256 characters"}` or
+`400 {"error": "primer must be at most 5000 characters"}`, and nothing is saved. On
+PATCH, an omitted field is left unchanged (even a description stored over today's
+limit), and `""` clears it. Only the primer has a DB `CHECK`. `primer` comes back on
+`GET /api/decklists/{id}` and on create and PATCH responses only. Every listing
+reads `store.decklistCols`, which leaves it out.
 
 Admin only (site administration; `requireAdmin` answers a signed-out caller 401, as
 `requireAuth` does, and a signed-in non-admin 403): `DELETE /api/users/{id}`,
