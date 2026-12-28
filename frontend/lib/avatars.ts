@@ -1,8 +1,9 @@
-// The preset avatars a user can pick. Keys are the backend's allowlist
+// The preset avatars a user can pick, in picker order: Planeswalkers, Legends (named
+// creatures and cards), Kindred, Mana. Keys are the backend's allowlist
 // (domain.AvatarKeys) and must stay in step with it; the default is not a key but
 // what a missing or unknown one renders as, so a key the frontend doesn't know yet
 // degrades instead of breaking an image.
-export type AvatarGroup = "planeswalker" | "kindred" | "mana";
+export type AvatarGroup = "planeswalker" | "legend" | "kindred" | "mana";
 
 export interface AvatarOption {
   key: string;
@@ -24,13 +25,25 @@ export const AVATARS: AvatarOption[] = [
   opt("nissa", "Nissa", "planeswalker"),
   opt("teferi", "Teferi", "planeswalker"),
   opt("ajani", "Ajani", "planeswalker"),
+  opt("nezahal", "Nezahal", "legend"),
+  opt("emrakul", "Emrakul", "legend"),
+  opt("ulamog", "Ulamog", "legend"),
+  opt("kozilek", "Kozilek", "legend"),
+  opt("gitrog", "Gitrog", "legend"),
+  opt("serra-angel", "Serra Angel", "legend"),
+  opt("solemn-simulacrum", "Simulacrum", "legend"),
+  opt("elesh-norn", "Elesh Norn", "legend"),
+  opt("jin-gitaxias", "Jin-Gitaxias", "legend"),
+  opt("sheoldred", "Sheoldred", "legend"),
+  opt("urabrask", "Urabrask", "legend"),
+  opt("vorinclex", "Vorinclex", "legend"),
   opt("merfolk", "Merfolk", "kindred"),
   opt("zombie", "Zombie", "kindred"),
   opt("goblin", "Goblin", "kindred"),
   opt("elf", "Elf", "kindred"),
   opt("cat", "Cat", "kindred"),
   opt("dog", "Dog", "kindred"),
-  opt("eldrazi", "Eldrazi", "kindred"),
+  opt("robot", "Robot", "kindred"),
   opt("mana-w", "White", "mana"),
   opt("mana-u", "Blue", "mana"),
   opt("mana-b", "Black", "mana"),

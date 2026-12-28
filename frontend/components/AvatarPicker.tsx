@@ -13,6 +13,7 @@ const DEFAULT_KEY = "";
 
 const GROUPS: { group: AvatarGroup; title: string }[] = [
   { group: "planeswalker", title: "Planeswalkers" },
+  { group: "legend", title: "Legends" },
   { group: "kindred", title: "Kindred" },
   { group: "mana", title: "Mana" },
 ];
@@ -61,7 +62,7 @@ export function AvatarPicker({ me }: { me: PublicUser }) {
       onClick={() => choose(key)}
     >
       <Avatar avatar={key} size={64} />
-      <span>{label}</span>
+      <span title={label}>{label}</span>
     </button>
   );
 

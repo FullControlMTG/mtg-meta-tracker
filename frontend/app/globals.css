@@ -1597,7 +1597,7 @@ table.table-dense td.cell-fill {
   flex-direction: column;
   align-items: center;
   gap: 0.3rem;
-  width: 5.25rem;
+  width: 5.75rem;
   padding: 0.4rem 0.25rem;
   background: none;
   border: 2px solid transparent;
@@ -1606,6 +1606,13 @@ table.table-dense td.cell-fill {
   font: inherit;
   font-size: 0.8rem;
   cursor: pointer;
+}
+/* A label wider than the tile ellipsizes instead of widening it. */
+.avatar-tile > span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .avatar-tile:hover:not(:disabled) {
   border-color: var(--border);
