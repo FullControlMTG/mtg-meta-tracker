@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Jin-Gitaxias</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#7fb8ec"/><stop offset="1" stop-color="#0c2848"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<g fill="none" stroke="#a9bccf" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M196 400 L120 330 L70 360"/><path d="M200 420 L110 410 L60 440"/><path d="M190 386 L140 280 L96 260"/><path d="M316 400 L392 330 L442 360"/><path d="M312 420 L402 410 L452 440"/><path d="M322 386 L372 280 L416 260"/></g>
+<g fill="#dfe8f1"><polygon points="70,360 54,352 62,372"/><polygon points="60,440 44,436 54,452"/><polygon points="96,260 80,248 84,268"/><polygon points="442,360 458,352 450,372"/><polygon points="452,440 468,436 458,452"/><polygon points="416,260 432,248 428,268"/></g>
+<g fill="#b3263a"><circle cx="120" cy="330" r="6"/><circle cx="110" cy="410" r="6"/><circle cx="140" cy="280" r="6"/><circle cx="392" cy="330" r="6"/><circle cx="402" cy="410" r="6"/><circle cx="372" cy="280" r="6"/></g>
+<path d="M110 512 C118 430 176 388 256 384 C336 388 394 430 402 512Z" fill="#3e6f9e"/>
+<path d="M256 384 C336 388 394 430 402 512 L296 512Z" fill="#2f5880"/>
+<polygon points="196,392 256,380 316,392 296,470 256,486 216,470" fill="#dfe8f1"/>
+<polygon points="256,380 316,392 296,470 256,486" fill="#b4c4d4"/>
+<path d="M226 410 L286 410 M232 434 L280 434 M240 458 L272 458" stroke="#8aa0b6" stroke-width="4"/>
+<polygon points="236,300 276,300 282,390 230,390" fill="#9e1f30"/>
+<path d="M246 304 L242 390 M266 304 L270 390" stroke="#d2475a" stroke-width="3"/>
+<polygon points="256,40 304,62 330,120 334,200 318,268 288,310 256,322 224,310 194,268 178,200 182,120 208,62" fill="#e6edf4"/>
+<polygon points="256,40 304,62 330,120 334,200 318,268 288,310 256,322 266,180" fill="#9fb3c8" opacity="0.6"/>
+<polygon points="208,62 256,40 240,120 190,170" fill="#fff" opacity="0.5"/>
+<path d="M256 48 L256 200 M222 70 Q236 130 222 190 M290 70 Q276 130 290 190" fill="none" stroke="#7d97b3" stroke-width="4"/>
+<polygon points="196,214 316,214 306,236 206,236" fill="#2a4a6e"/>
+<polygon points="196,214 316,214 312,222 200,222" fill="#6fa8dc" opacity="0.6"/>
+<path d="M232 274 L280 274 M236 274 L236 296 M248 274 L248 302 M264 274 L264 302 M276 274 L276 296" stroke="#4d6a8a" stroke-width="4" stroke-linecap="round"/>
+</g>
+</svg>

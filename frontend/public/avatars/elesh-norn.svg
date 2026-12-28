@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Elesh Norn</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#fffaea"/><stop offset="1" stop-color="#cdb88a"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<g fill="#d9b45a"><polygon points="250,180 262,180 256,30"/><polygon points="244,184 254,178 190,44"/><polygon points="258,178 268,184 322,44"/><polygon points="240,190 248,180 136,80"/><polygon points="264,180 272,190 376,80"/><polygon points="236,198 242,188 100,136"/><polygon points="270,188 276,198 412,136"/></g>
+<g fill="#f0cf7a"><polygon points="256,180 262,180 256,30"/><polygon points="249,181 254,178 190,44"/><polygon points="263,181 268,184 322,44"/><polygon points="244,185 248,180 136,80"/><polygon points="268,185 272,190 376,80"/><polygon points="239,193 242,188 100,136"/><polygon points="273,193 276,198 412,136"/></g>
+<circle cx="256" cy="190" r="74" fill="none" stroke="#e8c873" stroke-width="6" opacity="0.8"/>
+<path d="M96 512 C104 430 170 384 256 380 C342 384 408 430 416 512Z" fill="#efe8dc"/>
+<path d="M256 380 C342 384 408 430 416 512 L296 512Z" fill="#d8cfc0"/>
+<polygon points="226,390 286,390 300,512 212,512" fill="#9e1f30"/>
+<path d="M232 400 L222 512 M248 396 L244 512 M264 396 L268 512 M280 400 L290 512" stroke="#c9374a" stroke-width="4"/>
+<path d="M180 400 C160 440 150 470 146 512 M332 400 C352 440 362 470 366 512" fill="none" stroke="#b3263a" stroke-width="7"/>
+<polygon points="176,398 210,384 200,430 160,452" fill="#f7f2e8"/>
+<polygon points="336,398 302,384 312,430 352,452" fill="#e4dccd"/>
+<polygon points="236,290 276,290 284,392 228,392" fill="#b3263a"/>
+<path d="M244 296 L240 392 M256 296 L256 392 M268 296 L272 392" stroke="#7d1624" stroke-width="3"/>
+<polygon points="238,330 274,330 272,346 240,346" fill="#efe8dc"/><polygon points="236,362 276,362 278,378 234,378" fill="#efe8dc"/>
+<polygon points="256,64 288,104 300,190 292,262 270,300 256,308 242,300 220,262 212,190 224,104" fill="#f7f2e8"/>
+<polygon points="256,64 288,104 300,190 292,262 270,300 256,308 262,190" fill="#cfc4b0" opacity="0.6"/>
+<polygon points="224,104 256,64 246,150 216,196" fill="#fff" opacity="0.5"/>
+<path d="M256 70 L256 170" stroke="#c9bda8" stroke-width="3"/>
+<polygon points="224,214 248,222 246,228 222,222" fill="#4a1a22"/><polygon points="288,214 264,222 266,228 290,222" fill="#4a1a22"/>
+<circle cx="236" cy="222" r="10" fill="#e8455a" opacity="0.3"/><circle cx="276" cy="222" r="10" fill="#e8455a" opacity="0.3"/>
+<path d="M244 278 Q256 282 268 278" fill="none" stroke="#9e1f30" stroke-width="4" stroke-linecap="round"/>
+<path d="M226 240 L232 290 M286 240 L280 290" stroke="#b3263a" stroke-width="3" opacity="0.7"/>
+</g>
+</svg>
