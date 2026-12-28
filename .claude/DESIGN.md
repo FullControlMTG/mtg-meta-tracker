@@ -713,11 +713,12 @@ link takes any label but its URL must be https, on `archidekt.com`, `moxfield.co
 (or a `www.`/`m.` subdomain), at most six links. Failures are 422 `invalid_field`
 naming the field.
 
-Avatars are presets, not uploads or URLs. `avatar` holds one of the 30
+Avatars are presets, not uploads or URLs. `avatar` holds one of the 32
 `domain.AvatarKeys` (`domain/avatars.go`; `frontend/lib/avatars.ts` mirrors it), or
 NULL for the default avatar. Keys in display order, by picker group: Planeswalkers
-`ral liliana nissa teferi ajani`; Legends `nezahal emrakul ulamog kozilek gitrog
-serra-angel solemn-simulacrum elesh-norn jin-gitaxias sheoldred urabrask vorinclex`;
+`ral liliana nissa teferi ajani`; Legends `nezahal emrakul ulamog kozilek zhulodok
+gitrog serra-angel solemn-simulacrum elesh-norn jin-gitaxias sheoldred urabrask
+vorinclex admiral-brass`;
 Kindred `merfolk zombie goblin elf cat dog robot`; Mana `mana-w mana-u mana-b mana-r
 mana-g mana-c`. Retiring a key means a data migration to its successor: `0014`
 moved `eldrazi` to `emrakul`. `PUT /me/profile {"avatar": key}` sets it, `""` clears

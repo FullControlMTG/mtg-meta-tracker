@@ -3,15 +3,15 @@ package domain
 import "testing"
 
 func TestValidAvatar(t *testing.T) {
-	if len(AvatarKeys) != 30 {
-		t.Errorf("%d avatar keys, want 30", len(AvatarKeys))
+	if len(AvatarKeys) != 32 {
+		t.Errorf("%d avatar keys, want 32", len(AvatarKeys))
 	}
 	for _, k := range AvatarKeys {
 		if !ValidAvatar(k) {
 			t.Errorf("ValidAvatar(%q) = false, want true", k)
 		}
 	}
-	for _, k := range []string{"emrakul", "robot", "solemn-simulacrum", "vorinclex"} {
+	for _, k := range []string{"emrakul", "robot", "solemn-simulacrum", "vorinclex", "zhulodok", "admiral-brass"} {
 		if !ValidAvatar(k) {
 			t.Errorf("ValidAvatar(%q) = false, want true", k)
 		}
