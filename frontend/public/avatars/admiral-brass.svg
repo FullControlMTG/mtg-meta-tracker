@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Admiral Brass</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#2f4f9a"/><stop offset="0.6" stop-color="#1a1630"/><stop offset="1" stop-color="#5a1420"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<g transform="translate(256 300) scale(1.12) translate(-256 -300)">
+<path d="M176 200 C150 260 150 330 168 392 L206 380 L196 260Z" fill="#7a1e24"/>
+<path d="M336 200 C362 260 362 330 344 392 L306 380 L316 260Z" fill="#5e161c"/>
+<path d="M70 512 C80 430 150 386 256 384 C362 386 432 430 442 512Z" fill="#1c2c5c"/>
+<path d="M256 384 C362 386 432 430 442 512 L300 512Z" fill="#141f44"/>
+<polygon points="226,384 256,470 286,384" fill="#e9e2d4"/>
+<polygon points="242,392 256,436 270,392 256,402" fill="#b3202c"/>
+<polygon points="168,342 222,372 238,470 180,452 150,400" fill="#22356c"/>
+<polygon points="344,342 290,372 274,470 332,452 362,400" fill="#18275a"/>
+<path d="M168 342 L222 372 L238 470 M344 342 L290 372 L274 470" fill="none" stroke="#e6b84a" stroke-width="6" stroke-linejoin="round"/>
+<path d="M120 420 L170 420 M106 448 L164 446 M392 420 L342 420 M406 448 L348 446" stroke="#e6b84a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="228" cy="494" r="6" fill="#e6b84a"/><circle cx="284" cy="494" r="6" fill="#e6b84a"/>
+<polygon points="232,320 280,320 284,384 228,384" fill="#e8b996"/>
+<polygon points="232,320 280,320 282,350 230,350" fill="#000" opacity="0.18"/>
+<polygon points="190,318 230,342 232,394 184,384" fill="#22356c"/>
+<polygon points="322,318 282,342 280,394 328,384" fill="#18275a"/>
+<path d="M190 318 L230 342 L232 394 M322 318 L282 342 L280 394" fill="none" stroke="#e6b84a" stroke-width="5" stroke-linejoin="round"/>
+<polygon points="196,172 256,150 316,172 332,236 316,300 284,338 256,348 228,338 196,300 180,236" fill="#e8b996"/>
+<polygon points="256,150 316,172 332,236 316,300 284,338 256,348 270,250" fill="#000" opacity="0.12"/>
+<polygon points="180,236 196,300 228,338 230,280" fill="#fff" opacity="0.08"/>
+<polygon points="182,234 176,196 196,168 232,160 214,200 196,250" fill="#8a2128"/>
+<polygon points="330,234 336,196 316,168 280,160 300,196 318,250" fill="#6e1a20"/>
+<polygon points="206,226 242,222 242,228 206,233" fill="#3a1416"/>
+<polygon points="270,220 306,214 306,220 270,226" fill="#3a1416"/>
+<circle cx="226" cy="250" r="16" fill="#5b8bff" opacity="0.3"/><circle cx="288" cy="248" r="16" fill="#5b8bff" opacity="0.3"/>
+<ellipse cx="226" cy="250" rx="10" ry="11" fill="#2a4fa8"/><ellipse cx="288" cy="248" rx="10" ry="11" fill="#2a4fa8"/>
+<circle cx="229" cy="246" r="3.5" fill="#fff"/><circle cx="291" cy="244" r="3.5" fill="#fff"/>
+<polygon points="256,256 266,278 250,278" fill="#a0603c" opacity="0.35"/>
+<path d="M238 304 Q258 312 284 296" fill="none" stroke="#9a2a32" stroke-width="5" stroke-linecap="round"/>
+<path d="M284 296 l6 -6" stroke="#9a2a32" stroke-width="4" stroke-linecap="round"/>
+<path d="M150 196 C170 150 210 126 256 126 C302 126 342 150 362 196 C330 180 290 174 256 174 C222 174 182 180 150 196Z" fill="#14121c"/>
+<path d="M104 176 C150 172 200 150 256 150 C312 150 362 172 408 176 C372 120 318 92 256 92 C194 92 140 120 104 176Z" fill="#1d1a28"/>
+<path d="M256 92 C318 92 372 120 408 176 C362 172 312 150 256 150Z" fill="#14121c"/>
+<path d="M104 176 C150 172 200 150 256 150 C312 150 362 172 408 176" fill="none" stroke="#e6b84a" stroke-width="7" stroke-linecap="round"/>
+<path d="M168 112 C200 66 256 60 290 74 C258 80 222 96 196 124Z" fill="#c8303c"/>
+<path d="M290 74 C330 60 380 74 400 110 C370 92 330 88 300 96Z" fill="#a8222e"/>
+<path d="M196 124 C230 86 274 76 300 96 C268 98 236 110 214 130Z" fill="#e85a5a"/>
+<path d="M204 116 L250 86 M232 106 L278 84 M306 86 L360 86" stroke="#7a1420" stroke-width="3" fill="none"/>
+<polygon points="256,104 270,124 256,142 242,124" fill="#e6b84a"/>
+<polygon points="256,104 270,124 256,124" fill="#fff3c0"/>
+</g>
+</g>
+</svg>
