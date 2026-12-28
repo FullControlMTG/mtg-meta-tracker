@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Serra Angel</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#e8d397"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<circle cx="256" cy="196" r="120" fill="#fff6d6" opacity="0.8"/>
+<polygon points="200,330 120,200 60,150 40,260 70,360 120,430 190,420" fill="#ffffff"/><polygon points="200,330 120,200 90,300 120,430 190,420" fill="#ece8de"/><polygon points="96,236 52,214 46,280 80,300" fill="#e2ddd0"/><polygon points="110,330 60,330 76,380 116,390" fill="#e2ddd0"/><polygon points="312,330 392,200 452,150 472,260 442,360 392,430 322,420" fill="#ffffff"/><polygon points="312,330 392,200 422,300 392,430 322,420" fill="#e4dfd3"/><polygon points="416,236 460,214 466,280 432,300" fill="#d9d3c5"/><polygon points="402,330 452,330 436,380 396,390" fill="#d9d3c5"/><polygon points="84,250 118,256 98,296" fill="#f7f4ec"/><polygon points="70,300 104,306 84,346" fill="#f7f4ec"/><polygon points="86,350 120,356 100,396" fill="#f7f4ec"/><polygon points="428,250 394,256 414,296" fill="#f7f4ec"/><polygon points="442,300 408,306 428,346" fill="#f7f4ec"/><polygon points="426,350 392,356 412,396" fill="#f7f4ec"/>
+<path d="M120 512 C130 420 186 380 256 380 C326 380 382 420 392 512Z" fill="#f4f1ea"/><polygon points="180,400 256,380 332,400 320,470 256,490 192,470" fill="#e0ad3a"/><polygon points="256,380 332,400 320,470 256,490" fill="#c8922a"/><polygon points="226,410 256,400 286,410 280,450 256,462 232,450" fill="#f5cf62"/><polygon points="150,410 186,396 196,440 150,448" fill="#e0ad3a"/><polygon points="362,410 326,396 316,440 362,448" fill="#c8922a"/><rect x="238" y="330" width="36" height="56" fill="#f1d3b6"/><rect x="256" y="330" width="18" height="56" fill="#000" opacity="0.07"/>
+<polygon points="190,180 226,128 286,128 322,180 330,280 306,320 300,250 212,250 206,320 182,280" fill="#f3e6b8"/><polygon points="286,128 322,180 330,280 306,320 300,250 256,250" fill="#ddcb92"/>
+<polygon points="212,176 256,158 300,176 310,236 296,290 256,318 216,290 202,236" fill="#f6dcc2"/><polygon points="256,158 300,176 310,236 296,290 256,318" fill="#000" opacity="0.06"/>
+<polygon points="200,172 256,138 312,172 300,190 256,170 212,190" fill="#e0ad3a"/><polygon points="256,138 312,172 300,190 256,170" fill="#c8922a"/><polygon points="248,150 256,134 264,150 256,168" fill="#f5cf62"/>
+<path d="M222 240 Q234 248 246 240" stroke="#6b4a3a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M266 240 Q278 248 290 240" stroke="#6b4a3a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M256 248 L252 270 L260 270" stroke="#d8b496" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M242 288 Q256 296 270 288" stroke="#b5645a" stroke-width="4" fill="none" stroke-linecap="round"/>
+<ellipse cx="256" cy="108" rx="54" ry="12" fill="none" stroke="#f0b429" stroke-width="7"/>
+</g>
+</svg>
