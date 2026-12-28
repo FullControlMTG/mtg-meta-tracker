@@ -496,7 +496,9 @@ The bar is `--nav-h` (44px) tall. On `/explore`, and on `/` signed out, `Nav` ad
 page run under it, so a page there leaves `--nav-h` of top room if its content would
 be covered (announcement banners are pushed down for it). At ≤640px the bar is sticky
 and `useHideOnScroll` slides it away on scroll down past its own height and back on
-scroll up; an open account menu keeps it in place.
+scroll up; an open account menu keeps it in place. It clamps `scrollY` to the
+page's real scroll range, so an iOS overscroll bounce on a page that fits the screen
+(the landing, `/login`) never hides it.
 
 Deck and cube tiles are `DeckTile` and `CubeTile`, the only tile markup: Explore and
 profile pins both use them, in a `.tile-grid` (one column at ≤640px). A tile with

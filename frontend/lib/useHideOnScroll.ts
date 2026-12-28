@@ -11,7 +11,11 @@ export function useHideOnScroll(offset: number): boolean {
   useEffect(() => {
     let last = window.scrollY;
     const onScroll = () => {
-      const y = window.scrollY;
+      // Clamped to the page's real scroll range: iOS rubber-banding reports a scrollY
+      // past the end even on a page that fits the screen (the landing, /login), and an
+      // overscroll bounce must not count as scrolling down.
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const y = Math.min(window.scrollY, max);
       if (y <= offset) setHidden(false);
       else if (y !== last) setHidden(y > last);
       last = y;
