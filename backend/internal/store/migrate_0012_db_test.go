@@ -13,9 +13,8 @@ func TestMigrate0012AvatarPresets(t *testing.T) {
 	mustExec(t, pool, `INSERT INTO users (username, display_name, avatar_url)
 		VALUES ('owner', 'Owner', 'https://img.example/a.png')`)
 
-	if err := Migrate(ctx, pool); err != nil {
-		t.Fatal(err)
-	}
+	// Stop at 0012: 0013 drops the column this test reads.
+	migrateUpTo(t, pool, 12)
 	var url, avatar *string
 	if err := pool.QueryRow(ctx,
 		`SELECT avatar_url, avatar FROM users WHERE username = 'owner'`).Scan(&url, &avatar); err != nil {

@@ -95,13 +95,9 @@ func (s *Server) handleGetProfile(w http.ResponseWriter, r *http.Request) {
 // profileUpdate is PUT /me/profile's body. Every field is optional; an absent one is
 // left as it is, and "" clears an optional one.
 type profileUpdate struct {
-	DisplayName *string `json:"display_name"`
-	Bio         *string `json:"bio"`
-	Avatar      *string `json:"avatar"`
-	// AvatarURL is accepted and ignored: custom avatar URLs are retired, but the
-	// decoder rejects unknown fields and a frontend from before the change must not
-	// get a 400 mid-deploy. Remove it with the avatar_url column.
-	AvatarURL   *string             `json:"avatar_url"`
+	DisplayName *string             `json:"display_name"`
+	Bio         *string             `json:"bio"`
+	Avatar      *string             `json:"avatar"`
 	Pronouns    *string             `json:"pronouns"`
 	Location    *string             `json:"location"`
 	SocialLinks *[]store.SocialLink `json:"social_links"`

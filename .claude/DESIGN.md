@@ -114,7 +114,7 @@ colorless = 0.
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `users` | accounts; `username` is never one of `domain.ReservedUsernames` | `id, username, email, display_name, bio, avatar (`0012`, preset key, NULL = default), role, password_hash (nullable)`; `avatar_url` is unused, cleared by `0012`, and dropped in a later migration |
+| `users` | accounts; `username` is never one of `domain.ReservedUsernames` | `id, username, email, display_name, bio, avatar (`0012`, preset key, NULL = default), role, password_hash (nullable)`; `0013` dropped the retired custom-URL column |
 | `user_profiles` | profile fields not on `users` | `user_id (pk), pronouns (≤40), location (≤80), social_links jsonb array of {label, url}` |
 | `profile_pinned_decks` | a user's pinned decks, ordered | `user_id, decklist_id, position 0–14`, `UNIQUE (user_id, position)` deferred |
 | `profile_pinned_cubes` | a user's pinned cubes, ordered | `user_id, cube_id, position 0–2`, `UNIQUE (user_id, position)` deferred |
@@ -719,9 +719,9 @@ NULL for the default avatar. `PUT /me/profile {"avatar": key}` sets it, `""` cle
 it, and any other value is 422 `invalid_field` `reason: "unknown_avatar"`. The
 allowlist is enforced in Go only, with no DB CHECK, so a restore never rejects a user
 row and a new avatar needs no migration. An unknown stored key renders as the
-default. User payloads carry `avatar` only when set. Migration `0012` cleared every
-custom `avatar_url`. `PUT /me/profile` still accepts and ignores an `avatar_url`
-field so a frontend from before the change gets no 400 mid-deploy. Admins can't set
+default. User payloads carry `avatar` only when set. Custom avatar URLs are gone:
+`0012` cleared them and `0013` dropped the column, so `PUT /me/profile` answers a
+URL field with 400 like any unknown field. Admins can't set
 avatars: `PATCH /users/{id}` has no avatar field. The frontend renders every avatar through
 `components/Avatar.tsx` (`avatarSrc` maps a missing or unknown key to
 `/avatars/default.svg`): 72px in the profile header, 24px in the nav user menu,

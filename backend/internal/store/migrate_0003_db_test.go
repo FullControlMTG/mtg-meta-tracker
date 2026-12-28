@@ -15,15 +15,21 @@ import (
 // migrateTo builds a fresh schema at the first n migrations.
 func migrateTo(t *testing.T, n int) *pgxpool.Pool {
 	t.Helper()
+	pool := testPool(t)
+	migrateUpTo(t, pool, n)
+	return pool
+}
+
+// migrateUpTo applies whichever of the first n migrations pool hasn't run yet.
+func migrateUpTo(t *testing.T, pool *pgxpool.Pool, n int) {
+	t.Helper()
 	ms, err := loadMigrations(migrationFiles, "migrations")
 	if err != nil {
 		t.Fatal(err)
 	}
-	pool := testPool(t)
 	if err := migrate(context.Background(), pool, ms[:n]); err != nil {
 		t.Fatalf("migrate to %d: %v", n, err)
 	}
-	return pool
 }
 
 func mustExec(t *testing.T, pool *pgxpool.Pool, sql string, args ...any) {
