@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Nezahal</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#6fd3f0"/><stop offset="1" stop-color="#0b3d6b"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<circle cx="120" cy="150" r="10" fill="#fff" opacity="0.3"/><circle cx="96" cy="200" r="6" fill="#fff" opacity="0.3"/><circle cx="420" cy="300" r="8" fill="#fff" opacity="0.3"/>
+<g transform="translate(256 300) scale(1.08) translate(-292 -300)">
+<path d="M180 470 C170 380 200 300 250 240 C280 204 300 190 316 170 L352 196 C330 224 302 248 286 290 C268 340 270 400 290 470Z" fill="#2f8fb0"/>
+<path d="M250 240 C280 204 300 190 316 170 L352 196 C330 224 302 248 286 290 C268 340 270 400 290 470 L240 470 C236 400 240 320 250 240Z" fill="#24789a"/>
+<path d="M212 440 C206 380 222 320 256 270" stroke="#9fe6ef" stroke-width="18" fill="none" stroke-linecap="round" opacity="0.55"/>
+<polygon points="214,330 172,300 186,340 160,350 206,370" fill="#58c7d8"/><polygon points="236,270 196,236 206,278 182,284 228,302" fill="#7fe0e6"/><polygon points="268,214 238,176 244,216 222,220 258,240" fill="#58c7d8"/>
+<polygon points="300,150 268,98 284,96 296,72 312,98 330,80 336,112 360,104 348,152" fill="#7fe0e6"/>
+<polygon points="312,98 330,80 336,112 360,104 348,152 316,150" fill="#58c7d8"/>
+<polygon points="296,140 356,124 412,150 438,178 426,204 380,214 344,212 308,196" fill="#3aa3c2"/>
+<polygon points="356,124 412,150 438,178 426,204 380,214" fill="#2b88a8"/>
+<polygon points="344,192 426,196 426,204 380,224 340,214" fill="#1d6a88"/>
+<path d="M356 196 L420 198" stroke="#0b3d6b" stroke-width="4" stroke-linecap="round"/>
+<polygon points="368,197 374,208 380,197" fill="#f2fbff"/><polygon points="388,198 394,209 400,198" fill="#f2fbff"/><polygon points="406,198 411,207 416,198" fill="#f2fbff"/>
+<ellipse cx="362" cy="160" rx="11" ry="9" fill="#ffe27a"/><ellipse cx="364" cy="160" rx="3.5" ry="7" fill="#0b2a40"/>
+<path d="M346 144 L378 150" stroke="#1d6a88" stroke-width="5" stroke-linecap="round"/>
+<circle cx="426" cy="170" r="3" fill="#0b3d6b"/>
+</g>
+<path d="M0 420 C40 390 80 390 110 420 C140 380 190 370 220 410 L220 512 L0 512Z" fill="#3b9ac6"/>
+<path d="M240 430 C280 380 340 380 370 420 C400 390 450 380 512 410 L512 512 L240 512Z" fill="#3b9ac6"/>
+<path d="M0 460 C50 430 110 440 160 470 C210 440 280 430 330 462 C380 436 450 432 512 456 L512 512 L0 512Z" fill="#1f6fa0"/>
+<path d="M110 420 C120 400 140 392 152 398 M370 420 C380 402 398 394 412 398" stroke="#e6faff" stroke-width="7" fill="none" stroke-linecap="round"/>
+<circle cx="70" cy="410" r="6" fill="#e6faff"/><circle cx="440" cy="400" r="6" fill="#e6faff"/><circle cx="226" cy="400" r="5" fill="#e6faff"/>
+</g>
+</svg>

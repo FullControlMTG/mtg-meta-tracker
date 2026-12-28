@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Kozilek</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#5c4a7c"/><stop offset="1" stop-color="#0d0914"/></radialGradient>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#c08cff" stop-opacity="0.9"/><stop offset="1" stop-color="#c08cff" stop-opacity="0"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<circle cx="256" cy="250" r="190" fill="url(#glow)" opacity="0.35"/>
+<path d="M150 512 C150 420 190 360 256 350 C322 360 362 420 362 512Z" fill="#221a2e"/>
+<path d="M256 350 C322 360 362 420 362 512 L280 512Z" fill="#171120"/>
+<path d="M210 390 L200 470 M302 390 L312 470 M256 380 L256 480" stroke="#a46cf0" stroke-width="4" opacity="0.7"/>
+<polygon points="256,120 318,150 336,230 310,300 256,330 202,300 176,230 194,150" fill="#2b2238"/>
+<polygon points="256,120 318,150 336,230 310,300 256,330" fill="#1e1728"/>
+<path d="M256 168 C288 170 304 206 302 240 C300 276 282 296 256 300 C230 296 212 276 210 240 C208 206 224 170 256 168Z" fill="#0b0710"/>
+<ellipse cx="256" cy="238" rx="38" ry="50" fill="url(#glow)"/>
+<polygon points="232,224 250,230 246,240 230,234" fill="#e9d6ff"/><polygon points="280,224 262,230 266,240 282,234" fill="#e9d6ff"/>
+<polygon points="256,262 270,286 242,286" fill="#e9d6ff" opacity="0.8"/>
+<polygon points="226,92 256,40 286,92 256,110" fill="#14101c"/><polygon points="256,40 286,92 256,110" fill="#2e2440"/>
+<polygon points="146,120 196,88 206,140 166,160" fill="#18131f"/><polygon points="196,88 206,140 166,160" fill="#33284a"/>
+<polygon points="366,120 316,88 306,140 346,160" fill="#18131f"/><polygon points="316,88 306,140 346,160" fill="#33284a"/>
+<polygon points="96,220 150,196 158,250 112,268" fill="#14101c"/><polygon points="150,196 158,250 112,268" fill="#2e2440"/>
+<polygon points="416,220 362,196 354,250 400,268" fill="#14101c"/><polygon points="362,196 354,250 400,268" fill="#2e2440"/>
+<polygon points="110,330 160,300 176,350 130,378" fill="#18131f"/><polygon points="160,300 176,350 130,378" fill="#33284a"/>
+<polygon points="402,330 352,300 336,350 382,378" fill="#18131f"/><polygon points="352,300 336,350 382,378" fill="#33284a"/>
+<polygon points="70,140 92,126 98,152" fill="#2a2138"/><polygon points="442,140 420,126 414,152" fill="#2a2138"/><polygon points="80,400 104,392 96,420" fill="#2a2138"/><polygon points="432,400 408,392 416,420" fill="#2a2138"/>
+<path d="M196 88 L206 140 M150 196 L158 250 M362 196 L354 250 M316 88 L306 140 M160 300 L176 350 M352 300 L336 350 M256 40 L256 110" stroke="#b07cff" stroke-width="3" opacity="0.8"/>
+<path d="M194 150 L226 180 M318 150 L286 180 M176 230 L210 240 M336 230 L302 240" stroke="#8a5cd0" stroke-width="3" opacity="0.6"/>
+</g>
+</svg>
