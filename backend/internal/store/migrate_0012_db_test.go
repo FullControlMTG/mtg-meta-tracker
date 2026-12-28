@@ -14,13 +14,7 @@ func TestMigrate0012AvatarPresets(t *testing.T) {
 		VALUES ('owner', 'Owner', 'https://img.example/a.png')`)
 
 	// Stop at 0012: 0013 drops the column this test reads.
-	ms, err := loadMigrations(migrationFiles, "migrations")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := migrate(ctx, pool, ms[:12]); err != nil {
-		t.Fatal(err)
-	}
+	migrateUpTo(t, pool, 12)
 	var url, avatar *string
 	if err := pool.QueryRow(ctx,
 		`SELECT avatar_url, avatar FROM users WHERE username = 'owner'`).Scan(&url, &avatar); err != nil {
