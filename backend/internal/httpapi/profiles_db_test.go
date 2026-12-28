@@ -206,6 +206,16 @@ func TestPutProfileAvatar(t *testing.T) {
 		t.Errorf("refused save changed users.avatar to %v", v)
 	}
 
+	// A PWS-227 legend saves; the retired eldrazi key is refused like any unknown one.
+	put(`{"avatar":"vorinclex"}`, http.StatusOK)
+	if v := stored(); v == nil || *v != "vorinclex" {
+		t.Errorf("users.avatar = %v, want vorinclex", v)
+	}
+	w = put(`{"avatar":"eldrazi"}`, http.StatusUnprocessableEntity)
+	if got := decode[codedBody](t, w); got.Details["reason"] != "unknown_avatar" {
+		t.Errorf("eldrazi avatar: %s", w.Body)
+	}
+
 	w = put(`{"avatar":""}`, http.StatusOK)
 	if v := stored(); v != nil {
 		t.Errorf("users.avatar = %q, want NULL", *v)

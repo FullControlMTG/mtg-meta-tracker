@@ -3,15 +3,21 @@ package domain
 import "testing"
 
 func TestValidAvatar(t *testing.T) {
-	if len(AvatarKeys) != 18 {
-		t.Errorf("%d avatar keys, want 18", len(AvatarKeys))
+	if len(AvatarKeys) != 30 {
+		t.Errorf("%d avatar keys, want 30", len(AvatarKeys))
 	}
 	for _, k := range AvatarKeys {
 		if !ValidAvatar(k) {
 			t.Errorf("ValidAvatar(%q) = false, want true", k)
 		}
 	}
-	for _, k := range []string{"", "default", "Ral", " ral", "mana-x", "https://x/y.png"} {
+	for _, k := range []string{"emrakul", "robot", "solemn-simulacrum", "vorinclex"} {
+		if !ValidAvatar(k) {
+			t.Errorf("ValidAvatar(%q) = false, want true", k)
+		}
+	}
+	// eldrazi was retired by PWS-227; 0014 moved its users to emrakul.
+	for _, k := range []string{"eldrazi", "", "default", "Ral", " ral", "mana-x", "https://x/y.png"} {
 		if ValidAvatar(k) {
 			t.Errorf("ValidAvatar(%q) = true, want false", k)
 		}
