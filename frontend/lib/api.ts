@@ -402,6 +402,15 @@ export interface DecklistListItem extends Engagement {
   // owner's featured picks, else one fallback cover card, else none.
   cover_card_ids: string[];
 }
+// A resolved `[[Card Name]]` reference in a deck's description or primer.
+export interface CardRef {
+  key: string; // ref_key, as lib/markdown/cardRefs.ts cardRefKey makes it
+  card_id: string; // scryfall_id: the hover image is /api/cards/{card_id}/image?v=normal
+  name: string; // canonical card name
+  set_code?: string;
+  collector_number?: string;
+}
+
 export interface DecklistDetail extends Engagement {
   decklist: Decklist;
   color_string: string;
