@@ -887,11 +887,11 @@ func countMain(cards []domain.DecklistCard) int {
 }
 
 // deckText normalises a deck's free-text field (domain.NormalizeDeckText) and
-// rejects it when the trimmed value is over max code points.
-func deckText(field, raw string, max int) (*string, error) {
+// rejects it when the trimmed value is over maxLen code points.
+func deckText(field, raw string, maxLen int) (*string, error) {
 	t := domain.NormalizeDeckText(raw)
-	if t != nil && domain.DeckTextLen(*t) > max {
-		return nil, fmt.Errorf("%s must be at most %d characters", field, max)
+	if t != nil && domain.DeckTextLen(*t) > maxLen {
+		return nil, fmt.Errorf("%s must be at most %d characters", field, maxLen)
 	}
 	return t, nil
 }
