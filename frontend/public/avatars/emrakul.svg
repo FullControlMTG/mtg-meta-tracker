@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Emrakul</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#7a6488"/><stop offset="1" stop-color="#170f1e"/></radialGradient>
+<radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff7ae0" stop-opacity="0.85"/><stop offset="1" stop-color="#ff7ae0" stop-opacity="0"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<circle cx="256" cy="230" r="150" fill="url(#glow)" opacity="0.45"/>
+<path d="M200 300 C150 340 90 330 40 380 C30 420 60 440 70 512 L100 512 C92 450 80 420 104 392 C140 360 190 370 220 330Z" fill="#b9a8bd"/>
+<path d="M312 300 C362 340 422 330 472 380 C482 420 452 440 442 512 L412 512 C420 450 432 420 408 392 C372 360 322 370 292 330Z" fill="#a593aa"/>
+<path d="M206 316 C170 380 120 410 128 512 L158 512 C150 430 196 400 226 340Z" fill="#d9cdd6"/>
+<path d="M306 316 C342 380 392 410 384 512 L354 512 C362 430 316 400 286 340Z" fill="#c6b8c4"/>
+<path d="M226 330 C210 400 200 450 214 512 L242 512 C228 450 236 400 248 336Z" fill="#e8dfe4"/>
+<path d="M286 330 C302 400 312 450 298 512 L270 512 C284 450 276 400 264 336Z" fill="#d2c4cd"/>
+<path d="M248 336 C246 410 258 460 248 512 L266 512 C274 460 266 410 264 336Z" fill="#bfb0bc"/>
+<path d="M190 310 C140 300 100 260 70 270 C100 290 120 320 170 336Z" fill="#cfc1cb"/>
+<path d="M322 310 C372 300 412 260 442 270 C412 290 392 320 342 336Z" fill="#bcadb9"/>
+<circle cx="88" cy="400" r="5" fill="#ff9ae8"/><circle cx="424" cy="400" r="5" fill="#ff9ae8"/><circle cx="146" cy="470" r="4" fill="#ff9ae8"/><circle cx="366" cy="470" r="4" fill="#ff9ae8"/><circle cx="232" cy="460" r="4" fill="#ff9ae8"/><circle cx="282" cy="470" r="4" fill="#ff9ae8"/>
+<path d="M256 70 C312 74 352 130 356 200 C360 260 336 310 300 336 L256 350 L212 336 C176 310 152 260 156 200 C160 130 200 74 256 70Z" fill="#efe6ea"/>
+<path d="M256 70 C312 74 352 130 356 200 C360 260 336 310 300 336 L256 350Z" fill="#d9ccd4"/>
+<path d="M256 70 L256 350" stroke="#c2b2bd" stroke-width="3"/>
+<path d="M216 92 C196 150 190 220 206 300 M296 92 C316 150 322 220 306 300" stroke="#c9bac4" stroke-width="3" fill="none"/>
+<path d="M256 150 C290 152 312 190 312 236 C312 280 290 310 256 318 C222 310 200 280 200 236 C200 190 222 152 256 150Z" fill="#2a1630"/>
+<path d="M256 150 C290 152 312 190 312 236 C312 280 290 310 256 318Z" fill="#1d0f22"/>
+<ellipse cx="256" cy="240" rx="40" ry="56" fill="url(#glow)"/>
+<polygon points="226,222 248,232 244,242 224,234" fill="#ffb3ef"/><polygon points="286,222 264,232 268,242 288,234" fill="#ffb3ef"/>
+<path d="M232 268 C240 300 248 330 244 360 M256 270 L256 372 M280 268 C272 300 264 330 268 360" stroke="#e8dfe4" stroke-width="7" fill="none" stroke-linecap="round"/>
+<circle cx="256" cy="120" r="10" fill="#ff7ae0" opacity="0.6"/>
+</g>
+</svg>

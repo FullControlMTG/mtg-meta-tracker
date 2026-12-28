@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Ulamog</title>
+<defs>
+<radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#6f8a8c"/><stop offset="1" stop-color="#0f1a1c"/></radialGradient>
+<clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="url(#bg)"/>
+<g clip-path="url(#c)">
+<path d="M196 330 C160 390 96 400 80 480 C120 430 170 420 210 370Z" fill="#26343a"/>
+<path d="M316 330 C352 390 416 400 432 480 C392 430 342 420 302 370Z" fill="#1e2a2f"/>
+<path d="M212 350 C190 420 150 450 156 512 L184 512 C180 450 214 420 232 360Z" fill="#30424a"/>
+<path d="M300 350 C322 420 362 450 356 512 L328 512 C332 450 298 420 280 360Z" fill="#283840"/>
+<path d="M236 360 C226 430 232 470 222 512 L246 512 C254 470 250 430 256 364Z" fill="#3a4e56"/>
+<path d="M276 360 C286 430 280 470 290 512 L266 512 C258 470 262 430 256 364Z" fill="#2e4048"/>
+<circle cx="100" cy="460" r="4" fill="#7fd6c8"/><circle cx="412" cy="460" r="4" fill="#7fd6c8"/><circle cx="170" cy="490" r="4" fill="#7fd6c8"/><circle cx="342" cy="490" r="4" fill="#7fd6c8"/>
+<polygon points="196,150 150,60 172,64 214,140" fill="#ded8c8"/><polygon points="316,150 362,60 340,64 298,140" fill="#c4bdac"/>
+<polygon points="176,176 104,108 124,104 196,160" fill="#d2cbba"/><polygon points="336,176 408,108 388,104 316,160" fill="#b8b1a0"/>
+<polygon points="226,130 214,44 234,50 246,124" fill="#e6e0d2"/><polygon points="286,130 298,44 278,50 266,124" fill="#cbc4b4"/>
+<polygon points="256,118 248,30 264,30" fill="#f2ede2"/>
+<polygon points="256,112 324,134 354,196 338,278 296,334 256,352 216,334 174,278 158,196 188,134" fill="#f1ece0"/>
+<polygon points="256,112 324,134 354,196 338,278 296,334 256,352" fill="#d9d3c4"/>
+<polygon points="174,200 222,190 246,214 238,244 192,240" fill="#e4dece"/><polygon points="338,200 290,190 266,214 274,244 320,240" fill="#cdc6b6"/>
+<path d="M256 112 L256 352 M188 134 L216 196 M324 134 L296 196 M174 278 L226 270 L256 300 L286 270 L338 278" stroke="#aba493" stroke-width="3" fill="none"/>
+<polygon points="196,212 236,218 232,236 200,232" fill="#17373a"/><polygon points="316,212 276,218 280,236 312,232" fill="#17373a"/>
+<polygon points="204,218 228,222 226,230 206,228" fill="#7fe8d8"/><polygon points="308,218 284,222 286,230 306,228" fill="#7fe8d8"/>
+<polygon points="216,290 256,312 296,290 284,330 256,342 228,330" fill="#1a2a2e"/>
+<path d="M232 304 L234 328 M246 310 L247 336 M266 310 L265 336 M280 304 L278 328" stroke="#c8c1b0" stroke-width="4"/>
+<polygon points="256,150 266,170 256,184 246,170" fill="#8fd8cc" opacity="0.7"/>
+</g>
+</svg>
