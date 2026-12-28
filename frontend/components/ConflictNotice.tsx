@@ -137,6 +137,7 @@ const FIELD_REASONS: Record<string, string> = {
   too_many: "too many entries",
   required: "required",
   reserved: "that name is reserved",
+  unknown_avatar: "not one of the preset avatars",
 };
 function fieldReason(reason: string): string {
   return FIELD_REASONS[reason] ?? reason;

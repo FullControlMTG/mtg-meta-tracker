@@ -19,7 +19,8 @@ const GROUPS: { group: AvatarGroup; title: string }[] = [
 
 // The stored key, or the default when it's unset or one this frontend doesn't know.
 function currentKey(me: PublicUser): string {
-  return AVATARS.some((a) => a.key === me.avatar) ? me.avatar! : DEFAULT_KEY;
+  const key = me.avatar ?? DEFAULT_KEY;
+  return AVATARS.some((a) => a.key === key) ? key : DEFAULT_KEY;
 }
 
 // The /settings avatar section. A click saves at once: the tile highlights
