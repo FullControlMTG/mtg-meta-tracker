@@ -48,3 +48,18 @@
   max-height: 32rem;
   overflow-y: auto;
 }
+
+/* A label with an InfoHint beside it. The bubble opens rightward from the "i": the
+   global one hangs leftward (it was made for column heads at a table's right), which
+   from a label at the form's left edge runs off a phone's screen. The hint's own
+   margin is dropped for the Cluster's gap. */
+.labelLine {
+  min-width: 0;
+}
+.labelLine :global(.info-hint) {
+  margin-left: 0;
+}
+.labelLine :global(.info-bubble) {
+  left: 0;
+  right: auto;
+}
