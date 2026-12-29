@@ -1,18 +1,12 @@
 import { Fragment } from "react";
 import Image from "next/image";
-import type { Combo, ComboPiece } from "@/lib/api";
+import type { Combo } from "@/lib/api";
+import { scryfallCardUrl } from "@/lib/scryfall";
 
 // Two or three pieces at this width sit on one row inside the 1040px container,
 // and a phone drops to one per row rather than shrinking them past reading size.
 const PIECE_W = 168;
 const PIECE_H = Math.round((PIECE_W * 88) / 63); // MTG card aspect ratio
-
-// Clicking a piece opens its printing on Scryfall, like every other card in the app.
-// Undefined when the exact printing isn't known, in which case the image isn't a link.
-function scryfallHref(c: ComboPiece): string | undefined {
-  if (!c.set_code || !c.collector_number) return undefined;
-  return `https://scryfall.com/card/${c.set_code}/${c.collector_number}`;
-}
 
 // The combos a deck assembles, each spelled out as its pieces. Named sets of cards the
 // cube owner configured; the pieces are shown rather than only listed because "Thassa's
@@ -77,7 +71,7 @@ export function ComboList({
             >
               {combo.cards.map((c, i) => {
                 const missing = missingCardIds?.has(c.card_id) ?? false;
-                const href = scryfallHref(c);
+                const href = scryfallCardUrl(c);
                 const inner = (
                   <>
                     <Image

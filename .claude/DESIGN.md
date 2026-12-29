@@ -1202,8 +1202,19 @@ unchanged). An image embeds only in `block` and only when `isAllowedImageUrl`
 (`lib/markdown/images.ts`) passes: `https:` and an exact host in
 `SCRYFALL_IMAGE_HOSTS` (`cards.scryfall.io`, `svgs.scryfall.io`). Any other image is
 rewritten, before the sanitizer runs, into a link to its URL labelled with its alt
-text (or the URL), or into that label alone inside a link. `cardRefs` is accepted but
-`[[…]]` card references still render as literal text.
+text (or the URL), or into that label alone inside a link.
+
+Card references: in `inline` and `block` (not `banner`), `remarkCardRefs`
+(`lib/markdown/cardRefs.ts`) turns `[[Card Name]]` in text nodes into an `<a
+data-card-ref>` that `Markdown` renders as `CardRefLink`. The name between the brackets
+is trimmed and must be 1–150 code points with no `[`, `]` or newline; anything else, and
+anything in inline code, a code block or a link's text, stays literal. `cardRefKey`
+(trim, collapse whitespace, lower-case) must match the backend's `ref_key`. A reference
+with a matching `cardRefs` entry shows the canonical name, links to the printing on
+Scryfall (`lib/scryfall.ts`, shared with `CardFan` and `ComboList`) or an exact-name
+search, and on hover devices shows `/api/cards/{card_id}/image?v=normal` via the shared
+`CardPreview` (also `CardStatsTable`'s). An unmatched one shows the name as written,
+links to the search and has no hover.
 
 Dismissals live in the browser
 only: `localStorage` key `pws.announcement.dismissed.<id>` holds the dismissed

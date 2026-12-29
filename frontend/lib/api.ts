@@ -426,6 +426,12 @@ export interface DecklistDetail extends Engagement {
   unresolved?: string[];
   // The owner's featured picks in pick order, for the edit form. Empty when none.
   featured_cards: { card_id: string; name: string }[];
+  // One entry per resolved `[[Card Name]]` reference in the description or primer.
+  // Treat a missing value as [] until the backend sends it.
+  card_refs: CardRef[];
+  // ref_keys the save could not resolve, in first-seen order. Present on the
+  // create/update responses when non-empty; absent on plain reads.
+  unresolved_refs?: string[];
 }
 
 // An Explore cube tile: the cube, its public active deck count, and its owner.

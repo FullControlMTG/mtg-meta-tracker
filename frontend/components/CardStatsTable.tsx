@@ -1,8 +1,8 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import { CARD_PREVIEW_H, CARD_PREVIEW_W, CardPreview } from "@/components/CardPreview";
 import { ColorPips } from "@/components/ColorPips";
 import { SortHeader } from "@/components/SortHeader";
 import { type CardStat } from "@/lib/api";
@@ -13,9 +13,6 @@ import { useTableSort, type SortColumn } from "@/lib/tableSort";
 
 // The cube's card stats: sortable on every column, and each row shows the card's art on
 // hover so the table can be browsed without leaving it.
-
-const PREVIEW_W = 240;
-const PREVIEW_H = Math.round(PREVIEW_W * (88 / 63)); // MTG card aspect ratio
 
 const byName = (a: CardStat, b: CardStat) =>
   a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
@@ -73,7 +70,7 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
   useEffect(() => setHoverable(canHover()), []);
 
   const show = (card: CardStat, x: number, y: number) =>
-    setPreview({ card, ...placeFloating(x, y, PREVIEW_W, PREVIEW_H) });
+    setPreview({ card, ...placeFloating(x, y, CARD_PREVIEW_W, CARD_PREVIEW_H) });
 
   const rowHover = (card: CardStat) =>
     hoverable
@@ -164,22 +161,13 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
         </table>
       </div>
 
-      {/* A sibling of the scroll container, and fixed — so that container can't clip it.
-          Decorative: the row's link already names the card. */}
+      {/* A sibling of the scroll container, and fixed — so that container can't clip it. */}
       {preview && (
-        <div
-          className="card-preview"
-          style={{ left: preview.left, top: preview.top, width: PREVIEW_W }}
-          aria-hidden="true"
-        >
-          <Image
-            src={`/api/cards/${preview.card.card_id}/image`}
-            alt=""
-            width={PREVIEW_W}
-            height={PREVIEW_H}
-            unoptimized
-          />
-        </div>
+        <CardPreview
+          src={`/api/cards/${preview.card.card_id}/image`}
+          left={preview.left}
+          top={preview.top}
+        />
       )}
     </>
   );
