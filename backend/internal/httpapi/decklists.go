@@ -835,7 +835,7 @@ func (s *Server) matchCombos(ctx context.Context, cubeID uuid.UUID, mainIDs []uu
 
 // today is the current calendar day in the playgroup's timezone (config.Timezone,
 // America/Los_Angeles). The server itself runs in UTC, where the day turns over
-// mid-afternoon locally — a deck uploaded after 5pm would be dated tomorrow.
+// mid-afternoon locally — a date picker opened after 5pm would show tomorrow.
 func (s *Server) today() time.Time {
 	now := time.Now().In(s.cfg.Timezone)
 	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)

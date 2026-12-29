@@ -276,8 +276,9 @@ color_trend_stats(run_id, as_of, color, deck_count, total_decks, share)
 
 The one time series, and the only consumer of `decklists.played_at`. One row per
 (day a deck was played, color); a deck with no `played_at` is dated by
-`created_at::date` instead (`COALESCE` in `store.LoadDecksForAnalytics`), with all five colors present on every day —
-including those at zero, so an area band has a point at every x.
+`created_at::date` instead (`COALESCE` in `store.LoadDecksForAnalytics`). All five
+colors are present on every day, including those at zero, so an area band has a
+point at every x.
 
 Cumulative: a row counts every deck dated on or before `as_of`, making the series
 a meta trend rather than a per-night sample of whoever happened to build that
@@ -1117,10 +1118,10 @@ lands root-owned and unwritable (`226efd3`, and the earlier fixes `2f1770f`,
 the record PATCH deliberately does not touch it, so entering a record later cannot
 re-date a deck. Create stores NULL when `played_at` is omitted or `""`; deck PATCH
 clears it with `""` and leaves it alone when absent or null. Every deck is still
-dated by `created_at` and `updated_at`. "Today" means today in `config.Timezone` (`APP_TIMEZONE`, default
-`America/Los_Angeles`), because the container runs in UTC where the day rolls over
-mid-afternoon locally. `GET /api/today` exposes it so a date picker opens on the
-playgroup's day. `time/tzdata` is compiled into the binary
+dated by `created_at` and `updated_at`. "Today" means today in `config.Timezone`
+(`APP_TIMEZONE`, default `America/Los_Angeles`), because the container runs in UTC
+where the day rolls over mid-afternoon locally. `GET /api/today` exposes it so a
+date picker opens on the playgroup's day. `time/tzdata` is compiled into the binary
 because the deploy image has no `/usr/share/zoneinfo`.
 
 Dates cross the wire as `"2006-01-02"` inbound and midnight-UTC RFC3339 outbound.
