@@ -146,6 +146,37 @@ func (r *Resolver) Resolve(ctx context.Context, cubeID uuid.UUID, parsed []Parse
 	return res, nil
 }
 
+// ResolveCardRefs resolves a deck's ref_keys (see ParseCardRefs) the way its list
+// resolves — cubeID's pool first, then Scryfall — and splits them into the
+// references to store and the keys that matched nothing, in the order given. It
+// never fails: a deck's prose is not worth refusing a save over, so when the lookup
+// itself errors (Scryfall down) every key is reported unresolved instead. resolved
+// is never nil, so UpdateDecklist reads it as "replace", even when it is empty.
+func (r *Resolver) ResolveCardRefs(ctx context.Context, cubeID uuid.UUID, keys []string) (resolved []store.CardRef, unresolved []string) {
+	resolved = []store.CardRef{}
+	if len(keys) == 0 {
+		return resolved, nil
+	}
+	parsed := make([]ParsedCard, len(keys))
+	for i, k := range keys {
+		parsed[i] = ParsedCard{Name: k, Quantity: 1, Board: domain.BoardMain}
+	}
+	res, err := r.Resolve(ctx, cubeID, parsed)
+	if err != nil {
+		log.Printf("decklist: card references left unresolved: %v", err)
+		return resolved, keys
+	}
+	// Resolve keeps its input order, one row per entry.
+	for i, c := range res.Cards {
+		if c.CardID == nil {
+			unresolved = append(unresolved, keys[i])
+			continue
+		}
+		resolved = append(resolved, store.CardRef{Key: keys[i], CardID: *c.CardID})
+	}
+	return resolved, unresolved
+}
+
 // poolLookup probes the alias-keyed pool map with the name as written and with
 // its front face.
 func poolLookup(pool map[string]domain.Card, name string) (domain.Card, bool) {

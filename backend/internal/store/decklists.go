@@ -87,8 +87,9 @@ func (s *Store) ListCubeDecklistIDs(ctx context.Context, cubeID uuid.UUID) ([]uu
 	return ids, rows.Err()
 }
 
-// CreateDecklist inserts the decklist and its cards in one transaction.
-func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []domain.DecklistCard) error {
+// CreateDecklist inserts the decklist, its cards and its resolved card references
+// in one transaction.
+func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []domain.DecklistCard, refs []CardRef) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -118,7 +119,56 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 	if err := insertDecklistCards(ctx, tx, d.ID, cards); err != nil {
 		return err
 	}
+	if err := insertCardRefs(ctx, tx, d.ID, refs); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
+}
+
+// CardRef is a [[Card Name]] reference in a deck's description or primer that
+// resolved to a card: a decklist_card_refs row, read joined to its card. Writes use
+// Key and CardID alone.
+type CardRef struct {
+	Key             string    `json:"key"`
+	CardID          uuid.UUID `json:"card_id"`
+	Name            string    `json:"name"`
+	SetCode         *string   `json:"set_code,omitempty"`
+	CollectorNumber *string   `json:"collector_number,omitempty"`
+}
+
+func insertCardRefs(ctx context.Context, tx pgx.Tx, decklistID uuid.UUID, refs []CardRef) error {
+	for _, r := range refs {
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO decklist_card_refs (decklist_id, ref_key, card_id) VALUES ($1,$2,$3)
+			ON CONFLICT (decklist_id, ref_key) DO UPDATE SET card_id=EXCLUDED.card_id`,
+			decklistID, r.Key, r.CardID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// GetDecklistCardRefs reads a deck's resolved card references, by key. Always a
+// list, never nil, so a response serves [] rather than null.
+func (s *Store) GetDecklistCardRefs(ctx context.Context, decklistID uuid.UUID) ([]CardRef, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT r.ref_key, r.card_id, c.name, c.set_code, c.collector_number
+		FROM decklist_card_refs r
+		JOIN cards c ON c.scryfall_id = r.card_id
+		WHERE r.decklist_id=$1 ORDER BY r.ref_key`, decklistID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []CardRef{}
+	for rows.Next() {
+		var r CardRef
+		if err := rows.Scan(&r.Key, &r.CardID, &r.Name, &r.SetCode, &r.CollectorNumber); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
 }
 
 // idsOrEmpty keeps a nil slice from writing NULL into the NOT NULL featured_card_ids.
@@ -276,11 +326,13 @@ func (s *Store) GetDecklistCards(ctx context.Context, decklistID uuid.UUID) ([]d
 
 // UpdateDecklist rewrites metadata, featured cards and tags (which file the deck
 // under its cubes); when cards is non-nil the card rows are fully replaced (used
-// when the raw list changed). The caller keeps d.FeaturedCardIDs inside the new
-// list's resolved main board. is_public is deliberately not written: visibility
-// has its own write path, and saving a stale copy here would undo a cube's cascade
-// to private. A nil d.Format leaves the stored format alone.
-func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []domain.DecklistCard) error {
+// when the raw list changed), and likewise the card references when refs is
+// non-nil (used when the description or primer was set; empty clears them). The
+// caller keeps d.FeaturedCardIDs inside the new list's resolved main board.
+// is_public is deliberately not written: visibility has its own write path, and
+// saving a stale copy here would undo a cube's cascade to private. A nil d.Format
+// leaves the stored format alone.
+func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []domain.DecklistCard, refs []CardRef) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -307,6 +359,14 @@ func (s *Store) UpdateDecklist(ctx context.Context, d *domain.Decklist, cards []
 			return err
 		}
 		if err := insertDecklistCards(ctx, tx, d.ID, cards); err != nil {
+			return err
+		}
+	}
+	if refs != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM decklist_card_refs WHERE decklist_id=$1`, d.ID); err != nil {
+			return err
+		}
+		if err := insertCardRefs(ctx, tx, d.ID, refs); err != nil {
 			return err
 		}
 	}

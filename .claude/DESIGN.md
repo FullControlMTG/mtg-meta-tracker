@@ -449,6 +449,22 @@ limit), and `""` clears it. Only the primer has a DB `CHECK`. `primer` comes bac
 `GET /api/decklists/{id}` and on create and PATCH responses only. Every listing
 reads `store.decklistCols`, which leaves it out.
 
+Both fields may hold `[[Card Name]]` card references. `decklist.ParseCardRefs`
+(`decklist/cardrefs.go`) finds them, skipping code spans and fenced or indented code,
+and reduces each to its `ref_key` (`decklist.CardRefKey`: trimmed, lower-cased, inner
+whitespace collapsed; mirrored by `cardRefKey` in `frontend/lib/markdown/cardRefs.ts`).
+The name between the brackets is 1–150 code points with no `[`, `]` or newline, and
+only the first `decklist.MaxCardRefs` (100) distinct keys per deck are resolved. A
+create, or a PATCH that sends `description` or `primer`, re-parses both stored fields
+and resolves the keys with `Resolver.ResolveCardRefs` (the deck's first cube's pool,
+then Scryfall), then replaces the deck's `decklist_card_refs` rows in the deck write's
+transaction; a PATCH that sends neither leaves them alone. A name that matches nothing
+gets no row and never fails the save, and neither does Scryfall being down: every key
+is then reported unresolved. The detail, create and PATCH responses carry
+`card_refs: [{key, card_id, name, set_code?, collector_number?}]`, always present and
+possibly `[]`, read joined to `cards`; create and PATCH also carry
+`unresolved_refs: [ref_key…]` in first-seen order, omitted when empty.
+
 Admin only (site administration; `requireAdmin` answers a signed-out caller 401, as
 `requireAuth` does, and a signed-in non-admin 403): `DELETE /api/users/{id}`,
 `POST /api/admin/users`, `POST /api/admin/analytics/recompute`, the

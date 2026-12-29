@@ -280,7 +280,7 @@ func TestPatchRefilesDeck(t *testing.T) {
 		Status: domain.StatusActive, IsPublic: true, Tags: []string{"event:fnm", f.pubCube.DeckTag},
 		PlayedAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)}
 	cards := []domain.DecklistCard{{CardID: &f.bolt, CardName: "Lightning Bolt", Quantity: 2, IsResolved: true, Board: domain.BoardMain}}
-	if err := f.st.CreateDecklist(ctx, d, cards); err != nil {
+	if err := f.st.CreateDecklist(ctx, d, cards, nil); err != nil {
 		t.Fatal(err)
 	}
 	path := "/api/decklists/" + d.ID.String()

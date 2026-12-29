@@ -77,7 +77,7 @@ func TestCubesSelectDecksByTag(t *testing.T) {
 	format := domain.FormatLimited
 	d := &domain.Decklist{CubeID: &a.ID, Format: &format, Tags: []string{"event:fnm"},
 		UserID: owner.ID, Name: "Burn", DecklistRaw: "4 Lightning Bolt", Status: domain.StatusActive}
-	if err := st.CreateDecklist(ctx, d, nil); err != nil {
+	if err := st.CreateDecklist(ctx, d, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"event:fnm", a.DeckTag}; !reflect.DeepEqual(d.Tags, want) {
