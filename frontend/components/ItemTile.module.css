@@ -1,0 +1,19 @@
+/* Shared by DeckTile and CubeTile, on top of the .item-tile classes in globals.css.
+   The meta line is one line that never widens the tile: a long archetype (it carries
+   its title) or count line truncates, and the pips, badges and format keep their
+   size. Without this a 60-character archetype ran past the tile's right edge and
+   scrolled the page sideways. */
+.meta {
+  overflow: hidden;
+}
+.meta > * {
+  flex-shrink: 0;
+}
+.meta > .truncate {
+  flex-shrink: 1;
+}
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

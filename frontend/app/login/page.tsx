@@ -6,6 +6,9 @@ import { apiPost, type PublicUser } from "@/lib/api";
 import { useSession } from "@/components/SessionProvider";
 import { CardMarqueeBackground } from "@/components/CardMarqueeBackground";
 import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
+import { Field, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./page.module.css";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -36,38 +39,42 @@ export default function LoginPage() {
   return (
     <>
       <SessionAnnouncementBanners locations={["login"]} />
-      <main className="container login-shell" style={{ maxWidth: 420 }}>
+      {/* The marquee is fixed, so it sits out of the Stack's flow and takes no gap. */}
+      <Stack as="main" className={cx("container login-shell", styles.shell)}>
         <CardMarqueeBackground />
-        <h1>Sign in</h1>
+        <h1 className={styles.above}>Sign in</h1>
+        {/* Stack passes no event props, so the form wraps it. */}
         <form onSubmit={submit} className="card login-card">
-          <label htmlFor="login">Username or email</label>
-          <input
-            id="login"
-            value={login}
-            onChange={(e) => setLogin(e.target.value)}
-            autoComplete="username"
-            required
-          />
-          <label htmlFor="password">Password</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-          {err && (
-            <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{err}</p>
-          )}
-          <button className="button" style={{ marginTop: "1rem" }} disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
+          <Stack>
+            <Field label="Username or email" htmlFor="login">
+              <input
+                id="login"
+                value={login}
+                onChange={(e) => setLogin(e.target.value)}
+                autoComplete="username"
+                required
+              />
+            </Field>
+            <Field label="Password" htmlFor="password">
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </Field>
+            {err && <p className={styles.error}>{err}</p>}
+            <button className={cx("button", styles.submit)} disabled={busy}>
+              {busy ? "Signing in…" : "Sign in"}
+            </button>
+          </Stack>
         </form>
-        <p className="muted" style={{ marginTop: "1rem", fontSize: "0.85rem" }}>
+        <p className={cx("muted", styles.note, styles.above)}>
           There is no sign-up. Ask an admin to create an account for you.
         </p>
-      </main>
+      </Stack>
     </>
   );
 }

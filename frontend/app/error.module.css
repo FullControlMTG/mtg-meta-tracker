@@ -1,0 +1,9 @@
+/* An error message is often one long unbroken token (a URL, a stack frame). */
+.message {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.digest {
+  font-size: 0.8rem;
+}

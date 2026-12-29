@@ -4,6 +4,8 @@ import { useState } from "react";
 import type { VisibleAnnouncement } from "@/lib/api";
 import { announcementTextColor, dismiss } from "@/lib/announcements";
 import { Markdown } from "@/components/Markdown";
+import { cx } from "@/lib/cx";
+import styles from "./AnnouncementBanner.module.css";
 
 interface AnnouncementBannerProps {
   announcement: VisibleAnnouncement;
@@ -45,7 +47,7 @@ export function AnnouncementBanner({
         {showClose && (
           <button
             type="button"
-            className="announcement-banner-close"
+            className={cx("announcement-banner-close", styles.close)}
             aria-label="Dismiss announcement"
             onClick={close}
           >

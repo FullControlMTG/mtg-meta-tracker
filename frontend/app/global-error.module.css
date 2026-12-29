@@ -1,0 +1,18 @@
+/* This boundary replaces the root layout, so globals.css never loads here: the page
+   brings the little styling it needs. If this sheet fails to load too, the page is
+   still readable unstyled. */
+.body {
+  margin: 0;
+  padding: 3rem 1.5rem;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+.main {
+  max-width: 640px;
+  margin: 0 auto;
+}
+.message {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}

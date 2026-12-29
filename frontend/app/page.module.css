@@ -1,0 +1,7 @@
+/* The welcome line sits in a Cluster beside the profile link, so the h1's own block
+   margin would push it off the shared baseline. A long unbroken display name wraps
+   at every width, not only under the phone block's h1 rule. */
+.title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

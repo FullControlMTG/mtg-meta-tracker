@@ -1,0 +1,4 @@
+/* The account control shows as a dim ellipsis until the session has loaded. */
+.pending {
+  opacity: 0.5;
+}

@@ -5,6 +5,8 @@ import { plural } from "@/lib/format";
 import { CardArtBackground } from "@/components/CardArtBackground";
 import { EngagementStats } from "@/components/EngagementStats";
 import { RoleBadge } from "@/components/RoleBadge";
+import { cx } from "@/lib/cx";
+import styles from "./ItemTile.module.css";
 
 // One cube as a tile over its cover art. Explore and a profile's pins carry different
 // fields, so each line shows only when its caller has it: Explore passes the owner,
@@ -38,16 +40,18 @@ export function CubeTile({
       <span className="item-tile-title" title={cube.name}>
         {cube.name}
       </span>
-      <span className="item-tile-meta">
+      <span className={cx("item-tile-meta", styles.meta)}>
         {role && <RoleBadge role={role} />}
-        <span>
+        <span className={styles.truncate}>
           {plural(deckCount, "deck")}
           {cardCount !== undefined && <> · {plural(cardCount, "card")}</>}
         </span>
       </span>
       {ownerName && (
         <span className="item-tile-owner" title={ownerName}>
-          by {ownerName}
+          {/* The name in its own span: a bare text node in the flex line can't carry
+              an ellipsis. */}
+          <span className="item-tile-owner-name">by {ownerName}</span>
         </span>
       )}
       {engagement && (
