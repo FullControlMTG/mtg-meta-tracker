@@ -28,6 +28,10 @@ func Pool(t *testing.T) *pgxpool.Pool {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := installExtensions(ctx, admin); err != nil {
+		admin.Close()
+		t.Fatal(err)
+	}
 	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+name); err != nil {
 		t.Fatal(err)
 	}
@@ -47,4 +51,29 @@ func Pool(t *testing.T) *pgxpool.Pool {
 	}
 	t.Cleanup(pool.Close)
 	return pool
+}
+
+// extensionsLock is the advisory lock key serializing installExtensions.
+const extensionsLock = 7461001
+
+// installExtensions puts the extensions the migrations create into public, once
+// per database. Left to migration 0001, `CREATE EXTENSION IF NOT EXISTS pgcrypto`
+// installs into the first schema on the search path, the test's own, so each
+// test's DROP SCHEMA ... CASCADE drops it and the next test installs it again.
+// `go test ./...` runs packages in parallel against one database, and two of those
+// installs racing fail with a duplicate key on pg_extension_name_index. Installed
+// in public, the migration's IF NOT EXISTS is a no-op. The advisory lock keeps
+// concurrent packages from racing on this first install, too.
+func installExtensions(ctx context.Context, pool *pgxpool.Pool) error {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", extensionsLock); err != nil {
+		return err
+	}
+	defer conn.Exec(context.Background(), "SELECT pg_advisory_unlock($1)", extensionsLock)
+	_, err = conn.Exec(ctx, "CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public")
+	return err
 }
