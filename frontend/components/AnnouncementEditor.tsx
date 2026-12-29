@@ -22,6 +22,7 @@ import {
   unreachableLocations,
 } from "@/lib/announcements";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
+import { CharCount } from "@/components/CharCount";
 
 const FIELDS = ["markdown", "color", "audiences", "locations"] as const;
 type Field = (typeof FIELDS)[number];
@@ -124,13 +125,7 @@ export function AnnouncementEditor({
         required
         aria-describedby="ann-markdown-count"
       />
-      <p
-        id="ann-markdown-count"
-        className="muted announcement-count"
-        style={tooLong ? { color: "var(--bad)" } : undefined}
-      >
-        {len} / {ANNOUNCEMENT_MAX_LEN}
-      </p>
+      <CharCount id="ann-markdown-count" length={len} max={ANNOUNCEMENT_MAX_LEN} />
       {errFor("markdown")}
 
       <label htmlFor="ann-color">Color</label>

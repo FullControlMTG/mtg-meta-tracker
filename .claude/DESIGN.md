@@ -465,6 +465,14 @@ is then reported unresolved. The detail, create and PATCH responses carry
 possibly `[]`, read joined to `cards`; create and PATCH also carry
 `unresolved_refs: [ref_key…]` in first-seen order, omitted when empty.
 
+`DeckForm` edits both on create and edit, each with a `CharCount` counter that turns
+red, and disables Save, over its limit. The primer has a Write/Preview toggle; Preview
+renders `Markdown` `block` without `cardRefs`, so references look unresolved until
+saved. The edit page sends either field only when it changed, since setting one
+re-resolves the deck's card references. A save whose response carries
+`unresolved_refs` stays on the form and lists them, with a link to the deck (on create
+the submit button goes away, so a second click can't make a second deck).
+
 Admin only (site administration; `requireAdmin` answers a signed-out caller 401, as
 `requireAuth` does, and a signed-in non-admin 403): `DELETE /api/users/{id}`,
 `POST /api/admin/users`, `POST /api/admin/analytics/recompute`, the

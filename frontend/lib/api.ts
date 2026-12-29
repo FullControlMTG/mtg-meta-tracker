@@ -307,7 +307,11 @@ export interface Decklist {
   tags: string[];
   user_id: string;
   name: string;
+  // Inline markdown, at most 256 characters. Omitted when blank.
   description?: string;
+  // Block markdown, at most 5000 characters. Only on the detail read and the
+  // create/update responses (listings don't select it); omitted when blank.
+  primer?: string;
   color_identity: number;
   // The colors the deck only splashes (under 10% of its nonlands). Disjoint from
   // color_identity, and left out of the meta's color analytics.
@@ -424,6 +428,9 @@ export interface DecklistDetail extends Engagement {
   // Names the save could not match to a card. Present on the create/update
   // responses; absent on plain reads.
   unresolved?: string[];
+  // The `[[Card Name]]` ref keys in the description and primer that matched no card,
+  // in first-seen order. On the create/update responses only; omitted when none.
+  unresolved_refs?: string[];
   // The owner's featured picks in pick order, for the edit form. Empty when none.
   featured_cards: { card_id: string; name: string }[];
 }
@@ -641,7 +648,9 @@ export interface DecklistCreate {
   user_id?: string;
   wins?: number;
   losses?: number;
+  // Blank clears the field (stored as null). Omitted on an update keeps it.
   description?: string;
+  primer?: string;
   source_url?: string;
   event_name?: string;
   status?: string;

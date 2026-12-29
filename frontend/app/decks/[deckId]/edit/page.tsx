@@ -74,8 +74,14 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
     if (!sameNames(v.featuredNames, featuredNames(detail))) {
       body.featured_card_names = v.featuredNames;
     }
-    await apiPatch<DecklistDetail>(`/decklists/${deckId}`, body);
-    router.push(deckPath);
+    // Sent only when changed too: setting either one makes the server re-resolve the
+    // deck's card references, which can mean Scryfall calls. Omitted keeps the stored
+    // value; "" clears it.
+    if (v.description !== (detail?.decklist.description ?? "")) {
+      body.description = v.description;
+    }
+    if (v.primer !== (detail?.decklist.primer ?? "")) body.primer = v.primer;
+    return apiPatch<DecklistDetail>(`/decklists/${deckId}`, body);
   }
 
   async function saveRecord(e: React.FormEvent) {
@@ -163,10 +169,13 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
           wins: "",
           losses: "",
           featuredNames: featuredNames(detail),
+          description: d.description ?? "",
+          primer: d.primer ?? "",
         }}
         submitLabel="Save deck"
         busyLabel="Saving…"
         onSubmit={saveDeck}
+        onSaved={() => router.push(deckPath)}
       />
 
       {filed && (
