@@ -119,7 +119,7 @@ export function AnnouncementEditor({
 
   return (
     <form onSubmit={save}>
-      <Stack className={styles.form}>
+      <Stack>
         <Field label="Text (markdown)" htmlFor="ann-markdown" error={errFor("markdown")}>
           <textarea
             id="ann-markdown"

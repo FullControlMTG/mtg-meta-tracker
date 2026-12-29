@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { apiGetOptional, type CubeView } from "@/lib/api";
 import { cubePath } from "@/lib/cube";
-import { cx } from "@/lib/cx";
 import { useSession } from "@/components/SessionProvider";
 import { CubeVisibilityPanel } from "@/components/CubeVisibilityPanel";
 import { Stack } from "@/components/layout";
@@ -26,10 +25,10 @@ export default function ManageCubePage({ params }: { params: { id: string } }) {
     apiGetOptional<CubeView>(`/cubes/${cubeId}`).then((v) => setView(v));
   }, [cubeId]);
 
-  if (me === undefined || view === undefined) return <p className={styles.root}>Loading…</p>;
+  if (me === undefined || view === undefined) return <p>Loading…</p>;
   if (!view) {
     return (
-      <p className={styles.root}>
+      <p>
         Cube not found. <Link href="/">Back to the dashboard</Link>.
       </p>
     );
@@ -37,14 +36,14 @@ export default function ManageCubePage({ params }: { params: { id: string } }) {
   const allowed = me && (me.role === "admin" || me.id === view.cube.owner_id);
   if (!allowed) {
     return (
-      <p className={styles.root}>
+      <p>
         Only the cube owner can manage it. <Link href={cubePath(cubeId)}>Back to the cube</Link>.
       </p>
     );
   }
 
   return (
-    <Stack gap="lg" className={cx(styles.root, styles.page)}>
+    <Stack gap="lg" className={styles.page}>
       <SettingsSection cubeId={cubeId} onSaved={refreshSession} />
       <CubeVisibilityPanel cubeId={cubeId} initialPublic={view.cube.is_public} />
       <MembersSection cubeId={cubeId} />
