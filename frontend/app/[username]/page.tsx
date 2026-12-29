@@ -226,12 +226,8 @@ export default async function UserPage({
               </StatsCard>
             </AutoGrid>
 
-            {/* No syncUrl: this page's address is the player, not a deck query. The div
-                keeps DeckTable's toolbar, filter and table one block of this Stack: they
-                space themselves. */}
-            <div>
-              <DeckTable decks={items} heading={<h2>Decklists</h2>} />
-            </div>
+            {/* No syncUrl: this page's address is the player, not a deck query. */}
+            <DeckTable decks={items} heading={<h2>Decklists</h2>} />
           </>
         )}
       </Stack>

@@ -111,7 +111,7 @@ func (s *Server) handleCreateCombo(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid cube id")
 		return
 	}
-	if !s.requireCubeOwner(w, r, cubeID) {
+	if !s.requireCubeAdmin(w, r, cubeID) {
 		return
 	}
 	if _, err := s.store.GetCube(r.Context(), cubeID); err != nil {
@@ -153,7 +153,7 @@ func (s *Server) handlePatchCombo(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, statusForStoreErr(err), "combo not found")
 		return
 	}
-	if !s.requireCubeOwner(w, r, existing.CubeID) {
+	if !s.requireCubeAdmin(w, r, existing.CubeID) {
 		return
 	}
 	var req comboRequest
@@ -190,7 +190,7 @@ func (s *Server) handleDeleteCombo(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, statusForStoreErr(err), "combo not found")
 		return
 	}
-	if !s.requireCubeOwner(w, r, existing.CubeID) {
+	if !s.requireCubeAdmin(w, r, existing.CubeID) {
 		return
 	}
 	if err := s.store.DeleteCombo(r.Context(), id); err != nil {

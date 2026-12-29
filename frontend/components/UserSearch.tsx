@@ -61,18 +61,3 @@ export function UserSearch({
     </div>
   );
 }
-
-// One picked/enrolled user with a remove control. Shared so the create form's staged
-// invitees and the members panel's rows look identical.
-export function MemberRow({ user, onRemove }: { user: PublicUser; onRemove: () => void }) {
-  return (
-    <div className="member-row">
-      <span>
-        {user.display_name} <span className="muted">@{user.username}</span>
-      </span>
-      <button type="button" className="ghost-button" onClick={onRemove} aria-label={`Remove ${user.display_name}`}>
-        Remove
-      </button>
-    </div>
-  );
-}

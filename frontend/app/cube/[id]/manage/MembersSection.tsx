@@ -9,7 +9,6 @@ import {
   setCubeMemberRole,
   type CubeInvite,
   type CubeMember,
-  type CubeRole,
   type PublicUser,
 } from "@/lib/api";
 import { cx } from "@/lib/cx";
@@ -30,12 +29,12 @@ const ACTION_LABELS: Record<MemberAction, string> = {
 const STEP_DOWN_CONFIRM = "Step down to member? You'll lose manage access to this cube.";
 
 // The cube's members with their roles, an invite search, and the invites still
-// awaiting an answer. Which role controls a row shows is lib/cubeRole's memberActions.
+// awaiting an answer. The manage page renders it only for a caller who can manage the
+// cube; which role controls a row shows is lib/cubeRole's memberActions.
 export function MembersSection({
   cubeId,
   ownerId,
   meId,
-  viewerRole,
   ownerLevel,
   onSteppedDown,
   onChanged,
@@ -43,7 +42,6 @@ export function MembersSection({
   cubeId: string;
   ownerId?: string;
   meId?: string;
-  viewerRole?: CubeRole;
   ownerLevel: boolean;
   onSteppedDown: () => void;
   // After any successful member change, for sections that read the same list.
@@ -72,7 +70,6 @@ export function MembersSection({
   const memberIds = new Set(members.map((m) => m.id));
   const pendingIds = new Set(invites.map((i) => i.invitee_id));
   const candidates = allUsers.filter((u) => !memberIds.has(u.id) && !pendingIds.has(u.id));
-  const canManage = ownerLevel || viewerRole === "owner" || viewerRole === "admin";
 
   async function invite(u: PublicUser) {
     setErr(null);
@@ -132,7 +129,7 @@ export function MembersSection({
             <ul className="row-list">
               {members.map((u) => {
                 const role = memberCubeRole(u, ownerId);
-                const actions = memberActions(role, u.id === meId, ownerLevel, canManage);
+                const actions = memberActions(role, u.id === meId, ownerLevel);
                 return (
                   <li key={u.id} className="row">
                     <span className="row-title" title={`${u.display_name} @${u.username}`}>

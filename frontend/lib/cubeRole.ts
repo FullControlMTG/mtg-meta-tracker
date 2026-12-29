@@ -47,16 +47,16 @@ export function memberCubeRole(m: CubeMember, ownerId: string | undefined): Cube
 
 export type MemberAction = "promote" | "demote" | "step-down" | "remove";
 
-// The controls a manager sees on one member row, in display order. Mirrors the
-// contract's table: only owner-level users touch admins, an admin may step themselves
-// down, and nobody acts on the owner (transfer ownership instead).
+// The controls a manager — a caller canManageCube already admitted — sees on one member
+// row, in display order. Mirrors the contract's table: only owner-level users touch
+// admins, an admin may step themselves down, and nobody acts on the owner (transfer
+// ownership instead).
 export function memberActions(
   memberRole: CubeRole,
   isSelf: boolean,
   ownerLevel: boolean,
-  canManage: boolean,
 ): MemberAction[] {
-  if (!canManage || memberRole === "owner") return [];
+  if (memberRole === "owner") return [];
   if (memberRole === "admin") {
     if (ownerLevel) return ["demote", "remove"];
     return isSelf ? ["step-down"] : [];

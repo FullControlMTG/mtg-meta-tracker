@@ -204,7 +204,7 @@ func (s *Server) handlePatchCube(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if !s.requireCubeOwner(w, r, id) {
+	if !s.requireCubeAdmin(w, r, id) {
 		return
 	}
 	c, err := s.store.GetCube(r.Context(), id)
@@ -288,7 +288,7 @@ func (s *Server) handleSyncCube(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if !s.requireCubeOwner(w, r, id) {
+	if !s.requireCubeAdmin(w, r, id) {
 		return
 	}
 	if _, err := s.store.GetCube(r.Context(), id); err != nil {
@@ -314,7 +314,7 @@ func (s *Server) handleCubeSyncStatus(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if !s.requireCubeOwner(w, r, id) {
+	if !s.requireCubeAdmin(w, r, id) {
 		return
 	}
 	p, err := s.store.GetCubeSyncProgress(r.Context(), id)

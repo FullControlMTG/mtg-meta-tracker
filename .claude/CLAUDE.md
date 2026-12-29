@@ -173,8 +173,7 @@ carry a `Co-Authored-By:` trailer.
   values), new styles in a co-located CSS Module, mobile-first, `min-width: 0` on
   flex/grid children, 44px touch targets. `frontend/app/globals.css` keeps the
   tokens (colours, `--space-*`), element base rules and existing shared classes; add
-  no new global classes. Older code still uses inline styles; the layout tickets
-  migrate it.
+  no new global classes, and every class it defines must still be used somewhere.
 - No chart library. Every chart is hand-rolled SVG.
 - Routes live only in `backend/internal/httpapi/server.go`, each in exactly one
   of four tiers, pinned by `routes_test.go`:
@@ -192,9 +191,9 @@ carry a `Co-Authored-By:` trailer.
   `route_objects_test.go`); see [DESIGN.md](DESIGN.md#api-surface).
 - Frontend components are flat in `frontend/components/`, PascalCase, named
   exports; the layout primitives are the one subfolder, `components/layout/`.
-- One mobile breakpoint, 640px. New CSS is mobile-first, with wider-screen rules in
-  `@media (min-width: 641px)`; the older `max-width: 640px` blocks at the bottom of
-  `globals.css` stay until their page is migrated.
+- One mobile breakpoint, 640px. CSS is mobile-first, with wider-screen rules in
+  `@media (min-width: 641px)`. The one `max-width: 640px` rule left is `.hide-mobile`
+  (see DESIGN.md#frontend-layout).
 - One `h1` per page. A page made of sections gives each a `.section-head` holding an
   `h2.section-title` and the section's actions on the same line, above its `.card`
   (see `/inbox`).
@@ -204,9 +203,10 @@ carry a `Co-Authored-By:` trailer.
   phone drops things only with `.hide-mobile` when they stay reachable on the item's
   page. `CollectionChips` takes `max`/`mobileMax` to collapse extras into a `+N`.
 - On a touch screen (`pointer: coarse`) buttons, standalone links and form controls
-  are 44px targets (the rule at the very end of `globals.css`); older controls in the
-  640px block are still 32px. Grow the hit area, not the row: an invisible `::after`,
-  or padding with a matching negative margin (`.tap-target` for a standalone link).
+  are 44px targets (the rule at the very end of `globals.css`); on a narrow screen
+  without a coarse pointer the phone-first rules give 32px. Grow the hit area, not
+  the row: an invisible `::after`, or padding with a matching negative margin
+  (`.tap-target` for a standalone link).
 
 ## Constraints that break things silently
 
