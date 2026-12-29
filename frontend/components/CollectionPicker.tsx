@@ -2,6 +2,7 @@ import type { Collection, CubeRole } from "@/lib/api";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { RoleBadge } from "@/components/RoleBadge";
 import { Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
 import styles from "./CollectionPicker.module.css";
 
 // A cube the deck can be filed under. `role` is absent for a cube the deck is already
@@ -59,10 +60,10 @@ export function CollectionPicker({
       </select>
 
       {chosen.length > 0 && (
-        <ul className={`chips ${styles.chips}`} aria-label="Selected collections">
+        <ul className={cx("chips", styles.chips)} aria-label="Selected collections">
           {chosen.map(({ cube, role }) => (
-            <li key={cube.id} className={`chip ${styles.chip}`} title={cube.name}>
-              <span className={`chip-name ${styles.name}`}>{cube.name}</span>
+            <li key={cube.id} className={cx("chip", styles.chip)} title={cube.name}>
+              <span className={cx("chip-name", styles.name)}>{cube.name}</span>
               {role && <RoleBadge role={role} />}
               <PrivacyBadge isPublic={cube.is_public} />
               <button
