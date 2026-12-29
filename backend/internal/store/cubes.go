@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -203,24 +205,153 @@ func (s *Store) IsCubeOwner(ctx context.Context, cubeID, userID uuid.UUID) (bool
 	return ok, err
 }
 
-// ListCubeMembers returns a cube's members as full user rows, ordered by join time,
-// for the owner picker and the members admin panel.
-func (s *Store) ListCubeMembers(ctx context.Context, cubeID uuid.UUID) ([]domain.User, error) {
+// CubeRole returns userID's effective role in the cube: owner when they are its
+// owner_id, else their member row's role, else "" for a non-member or no such cube.
+// The owner's own member row is never read for a role; owner_id decides.
+func (s *Store) CubeRole(ctx context.Context, cubeID, userID uuid.UUID) (string, error) {
+	var role string
+	err := s.pool.QueryRow(ctx, `
+		SELECT CASE WHEN c.owner_id = $2 THEN 'owner' ELSE coalesce(m.role, '') END
+		FROM cubes c LEFT JOIN cube_members m ON m.cube_id = c.id AND m.user_id = $2
+		WHERE c.id = $1`, cubeID, userID).Scan(&role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return role, err
+}
+
+// IsCubeAdmin reports whether userID may administer the cube: its owner or an admin
+// member. Owner-only actions use IsCubeOwner.
+func (s *Store) IsCubeAdmin(ctx context.Context, cubeID, userID uuid.UUID) (bool, error) {
+	role, err := s.CubeRole(ctx, cubeID, userID)
+	return role == domain.CubeRoleOwner || role == domain.CubeRoleAdmin, err
+}
+
+// SetCubeMemberRole sets a member's role to admin or member, reporting whether it
+// changed so the caller notifies only on a real promotion. A non-member is
+// ErrNotFound; the owner is ErrConflict, because ownership moves by transfer.
+func (s *Store) SetCubeMemberRole(ctx context.Context, cubeID, userID uuid.UUID, role string) (bool, error) {
+	var isOwner, isMember, changed bool
+	err := s.pool.QueryRow(ctx, `
+		WITH target AS (
+			SELECT c.owner_id IS NOT DISTINCT FROM $2::uuid AS is_owner, m.role
+			FROM cubes c LEFT JOIN cube_members m ON m.cube_id = c.id AND m.user_id = $2
+			WHERE c.id = $1
+		), upd AS (
+			UPDATE cube_members m SET role = $3
+			FROM target t
+			WHERE m.cube_id = $1 AND m.user_id = $2 AND NOT t.is_owner AND t.role <> $3
+			RETURNING 1
+		)
+		SELECT t.is_owner, t.role IS NOT NULL, EXISTS (SELECT 1 FROM upd) FROM target t`,
+		cubeID, userID, role).Scan(&isOwner, &isMember, &changed)
+	if err != nil {
+		return false, normErr(err)
+	}
+	if isOwner {
+		return false, ErrConflict
+	}
+	if !isMember {
+		return false, ErrNotFound
+	}
+	return changed, nil
+}
+
+// TransferCubeOwnership makes newOwnerID, who must already be an admin member, the
+// cube's owner, in one transaction: the old owner (if any; an orphaned cube has
+// none) drops to admin, the new owner's row goes back to member (owner_id is their
+// role now), and the new owner's inbox gets a cube_ownership_received message. The
+// cube row is locked first so two transfers can't interleave. A target that is a
+// plain member, a non-member or already the owner is ErrConflict, changing nothing.
+func (s *Store) TransferCubeOwnership(ctx context.Context, cubeID, newOwnerID uuid.UUID) (*uuid.UUID, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var name string
+	var oldOwnerID *uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT name, owner_id FROM cubes WHERE id=$1 FOR UPDATE`,
+		cubeID).Scan(&name, &oldOwnerID); err != nil {
+		return nil, normErr(err)
+	}
+	if oldOwnerID != nil && *oldOwnerID == newOwnerID {
+		return nil, ErrConflict
+	}
+	var role string
+	err = tx.QueryRow(ctx, `SELECT role FROM cube_members WHERE cube_id=$1 AND user_id=$2`,
+		cubeID, newOwnerID).Scan(&role)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return nil, ErrConflict
+	case err != nil:
+		return nil, err
+	case role != domain.CubeRoleAdmin:
+		return nil, ErrConflict
+	}
+
+	if _, err := tx.Exec(ctx, `UPDATE cubes SET owner_id=$2 WHERE id=$1`, cubeID, newOwnerID); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE cube_members SET role='member' WHERE cube_id=$1 AND user_id=$2`,
+		cubeID, newOwnerID); err != nil {
+		return nil, err
+	}
+	if oldOwnerID != nil {
+		if _, err := tx.Exec(ctx, `UPDATE cube_members SET role='admin' WHERE cube_id=$1 AND user_id=$2`,
+			cubeID, *oldOwnerID); err != nil {
+			return nil, err
+		}
+	}
+	payload, err := json.Marshal(map[string]any{"cube_id": cubeID, "from_user_id": oldOwnerID})
+	if err != nil {
+		return nil, err
+	}
+	link := "/cube/" + cubeID.String() + "/manage"
+	if err := insertNotification(ctx, tx, &Notification{
+		UserID:  newOwnerID,
+		Kind:    NotificationCubeOwnershipReceived,
+		Title:   "You're now the owner of " + name,
+		Link:    &link,
+		Payload: payload,
+	}); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return oldOwnerID, nil
+}
+
+// CubeMember is a member's user row and their effective role in the cube. User is
+// embedded so callers that only want the user (m.Public()) read it directly.
+type CubeMember struct {
+	domain.User
+	Role string `json:"cube_role"`
+}
+
+// ListCubeMembers returns a cube's members as full user rows with their effective
+// role, ordered by join time, for the owner picker and the members admin panel.
+func (s *Store) ListCubeMembers(ctx context.Context, cubeID uuid.UUID) ([]CubeMember, error) {
 	rows, err := s.pool.Query(ctx, `SELECT
-		u.id, u.username, u.email, u.display_name, u.bio, u.avatar, u.role, u.password_hash, u.created_at, u.updated_at
-		FROM cube_members m JOIN users u ON u.id = m.user_id
+		u.id, u.username, u.email, u.display_name, u.bio, u.avatar, u.role, u.password_hash, u.created_at, u.updated_at,
+		CASE WHEN c.owner_id = u.id THEN 'owner' ELSE m.role END
+		FROM cube_members m JOIN users u ON u.id = m.user_id JOIN cubes c ON c.id = m.cube_id
 		WHERE m.cube_id=$1 ORDER BY m.joined_at`, cubeID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []domain.User
+	var out []CubeMember
 	for rows.Next() {
-		u, err := scanUser(rows)
-		if err != nil {
+		var m CubeMember
+		u := &m.User
+		if err := rows.Scan(&u.ID, &u.Username, &u.Email, &u.DisplayName, &u.Bio, &u.Avatar,
+			&u.Role, &u.PasswordHash, &u.CreatedAt, &u.UpdatedAt, &m.Role); err != nil {
 			return nil, err
 		}
-		out = append(out, *u)
+		out = append(out, m)
 	}
 	return out, rows.Err()
 }

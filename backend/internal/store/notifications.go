@@ -15,6 +15,9 @@ const (
 	NotificationPinRemoved      = "pin_removed"
 	NotificationDeckMadePrivate = "deck_made_private"
 	NotificationSystem          = "system"
+
+	NotificationCubeAdminGranted      = "cube_admin_granted"
+	NotificationCubeOwnershipReceived = "cube_ownership_received"
 )
 
 // Notification is one inbox system message. Link is an app-relative path.

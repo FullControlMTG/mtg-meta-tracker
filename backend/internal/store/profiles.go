@@ -228,7 +228,7 @@ func (s *Store) PinnedDecklists(ctx context.Context, userID uuid.UUID) ([]domain
 // deck count, and its tile's cover art.
 type UserCube struct {
 	Cube      domain.Cube `json:"cube"`
-	Role      string      `json:"role"` // "owner" or "member"
+	Role      string      `json:"role"` // "owner", "admin" or "member"
 	DeckCount int         `json:"deck_count"`
 	// CoverCardIDs is filled by the API layer from CubeCovers, one query per listing.
 	CoverCardIDs []uuid.UUID `json:"cover_card_ids"`
@@ -241,7 +241,9 @@ type UserCube struct {
 const userCubeCols = `c.id, c.name, c.owner_id, c.moxfield_public_id, c.description,
 	c.card_list, c.deck_tag, c.content_hash, c.last_synced_at, c.is_public,
 	c.featured_card_ids, c.created_at, c.updated_at,
-	CASE WHEN c.owner_id = $1 THEN 'owner' ELSE 'member' END,
+	CASE WHEN c.owner_id = $1 THEN 'owner'
+	     ELSE coalesce((SELECT m.role FROM cube_members m
+	                    WHERE m.cube_id = c.id AND m.user_id = $1), 'member') END,
 	(SELECT count(*) FROM decklists d
 	 WHERE d.tags @> ARRAY[c.deck_tag] AND d.status IN ('active','archived'))`
 
