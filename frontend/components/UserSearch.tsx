@@ -2,16 +2,21 @@
 
 import { useState } from "react";
 import type { PublicUser } from "@/lib/api";
+import { cx } from "@/lib/cx";
+import styles from "./UserSearch.module.css";
 
 // A typeahead for picking a user to invite. Shared by `CollectionForm` and the
 // Manage-cube members panel so the two read the same. The parent passes the candidate
 // list (already minus whoever's chosen/a member) and handles what a pick means —
-// staging it, or inviting immediately.
+// staging it, or inviting immediately. With an `id` a <label htmlFor> names the input;
+// without one the placeholder does.
 export function UserSearch({
+  id,
   users,
   onSelect,
   placeholder = "Search users…",
 }: {
+  id?: string;
   users: PublicUser[];
   onSelect: (u: PublicUser) => void;
   placeholder?: string;
@@ -30,10 +35,11 @@ export function UserSearch({
   return (
     <div className="user-search">
       <input
+        id={id}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={placeholder}
-        aria-label={placeholder}
+        aria-label={id ? undefined : placeholder}
       />
       {matches.length > 0 && (
         <div className="user-search-results">
@@ -41,7 +47,7 @@ export function UserSearch({
             <button
               key={u.id}
               type="button"
-              className="user-search-option"
+              className={cx("user-search-option", styles.option)}
               onClick={() => {
                 onSelect(u);
                 setQuery("");

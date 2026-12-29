@@ -1,0 +1,88 @@
+/* The cube layout above this page doesn't space its children yet (that file belongs to
+   the cube read pages' layout ticket), so the page keeps its own gap below the tabs
+   until the layout owns it. */
+.root {
+  margin-top: var(--space-md);
+}
+.page {
+  max-width: 820px;
+}
+
+/* Quiet text under a heading or a field: the section blurbs, the sync state. */
+.note {
+  font-size: 0.85rem;
+}
+.error {
+  color: var(--bad);
+  /* An error may quote a long card or cube name with no space to break at. */
+  overflow-wrap: anywhere;
+}
+/* The cube name in the delete confirmation's label, for the same reason. */
+.wrap {
+  overflow-wrap: anywhere;
+}
+.good {
+  color: var(--good, #0a0);
+}
+/* The @username after a name in a row, lighter than the bold row title. */
+.sub {
+  font-weight: 400;
+}
+
+.resizable {
+  resize: vertical;
+}
+.mono {
+  font-family: monospace;
+}
+
+/* A .button that sits beside a real one without competing with it. button. so it
+   outranks the global .button whichever stylesheet loads last. */
+button.secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+/* One combo piece: the card input takes the line, its ✕ keeps its size. Not a Cluster:
+   a full-width input in a wrapping row would push the ✕ onto a line of its own. */
+.piece {
+  display: flex;
+  gap: var(--space-sm);
+}
+.piece > input {
+  flex: 1;
+  min-width: 0;
+}
+.piece > button {
+  flex: none;
+}
+
+.progress {
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+/* The fill's width is the download's progress, set as --pct on the element. */
+.progressFill {
+  width: var(--pct);
+  height: 100%;
+  background: var(--good, #0a0);
+  transition: width 0.3s ease;
+}
+
+div.danger {
+  border-color: var(--bad, #b00);
+}
+button.deleteIdle {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+button.deleteArmed {
+  background: var(--bad, #b00);
+  color: #fff;
+  border: 1px solid var(--border);
+}

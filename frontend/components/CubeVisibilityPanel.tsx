@@ -8,6 +8,9 @@ import { Modal } from "@/components/Modal";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { ConflictNotice } from "@/components/ConflictNotice";
 import { plural } from "@/lib/format";
+import { cx } from "@/lib/cx";
+import { Cluster, Stack } from "@/components/layout";
+import styles from "./CubeVisibilityPanel.module.css";
 
 // The manage page's public/private switch. Going private is asked first without
 // `confirm`: a cube with nothing to undo switches at once, and one whose decks or pins
@@ -42,26 +45,33 @@ export function CubeVisibilityPanel({ cubeId, initialPublic }: { cubeId: string;
     }
   }
 
+  // A section of the manage page: its .section-head, then its card. The modal renders
+  // nothing until it opens, and then it's fixed over the page, so it takes no space here.
   return (
-    <div className="card" style={{ marginTop: "1rem" }}>
-      <h2 style={{ marginTop: 0 }}>
-        Visibility <PrivacyBadge isPublic={isPublic} />
-      </h2>
-      <p className="muted" style={{ marginTop: "-0.25rem", fontSize: "0.85rem" }}>
-        {isPublic
-          ? "Anyone can browse this cube, signed out included."
-          : "Only members and admins can see this cube."}
-      </p>
-      <ConflictNotice error={err} />
-      <button
-        type="button"
-        className="button"
-        onClick={() => apply(!isPublic, false)}
-        disabled={busy}
-        style={{ marginTop: "0.5rem" }}
-      >
-        {busy ? "Saving…" : isPublic ? "Make private" : "Make public"}
-      </button>
+    <Stack as="section" gap="sm">
+      <div className="section-head">
+        <h2 className="section-title">
+          Visibility <PrivacyBadge isPublic={isPublic} />
+        </h2>
+      </div>
+      <Stack gap="sm" className="card">
+        <p className={cx("muted", styles.note)}>
+          {isPublic
+            ? "Anyone can browse this cube, signed out included."
+            : "Only members and admins can see this cube."}
+        </p>
+        <ConflictNotice error={err} />
+        <Cluster>
+          <button
+            type="button"
+            className="button"
+            onClick={() => apply(!isPublic, false)}
+            disabled={busy}
+          >
+            {busy ? "Saving…" : isPublic ? "Make private" : "Make public"}
+          </button>
+        </Cluster>
+      </Stack>
 
       <Modal
         open={impact !== null}
@@ -71,10 +81,9 @@ export function CubeVisibilityPanel({ cubeId, initialPublic }: { cubeId: string;
           <>
             <button
               type="button"
-              className="button"
+              className={cx("button", styles.secondary)}
               onClick={() => setImpact(null)}
               disabled={busy}
-              style={{ background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)" }}
             >
               Cancel
             </button>
@@ -86,7 +95,7 @@ export function CubeVisibilityPanel({ cubeId, initialPublic }: { cubeId: string;
       >
         {impact && <ImpactSummary impact={impact} />}
       </Modal>
-    </div>
+    </Stack>
   );
 }
 
@@ -94,16 +103,11 @@ function ImpactSummary({ impact }: { impact: VisibilityImpact }) {
   const { decks } = impact;
   const pins = impact.deck_pins_removed + impact.cube_pins_removed;
   return (
-    <>
+    <Stack gap="sm">
       {decks.length > 0 && (
-        <>
-          <p style={{ marginTop: 0 }}>
-            {plural(decks.length, "deck")} filed under this cube will become private:
-          </p>
-          <ul
-            className="row-list"
-            style={{ margin: "0 0 0.75rem", maxHeight: "12rem", overflowY: "auto" }}
-          >
+        <Stack gap="sm">
+          <p>{plural(decks.length, "deck")} filed under this cube will become private:</p>
+          <ul className={cx("row-list", styles.impactList)}>
             {decks.map((d) => (
               <li key={d.id} className="row">
                 {/* A link so a name cut short on a phone is still a tap away in full. */}
@@ -114,12 +118,12 @@ function ImpactSummary({ impact }: { impact: VisibilityImpact }) {
               </li>
             ))}
           </ul>
-        </>
+        </Stack>
       )}
-      <p style={{ margin: 0 }}>
+      <p>
         {plural(pins, "pin")} will be removed and {plural(impact.users_notified, "user")} will be
         notified.
       </p>
-    </>
+    </Stack>
   );
 }
