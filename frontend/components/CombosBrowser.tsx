@@ -3,6 +3,9 @@
 import { useMemo, useState } from "react";
 import type { Combo } from "@/lib/api";
 import { ComboList } from "@/components/ComboList";
+import { cx } from "@/lib/cx";
+import { Cluster, Stack } from "@/components/layout";
+import styles from "./CombosBrowser.module.css";
 
 // The cube's combos with a card-name filter. A combo matches when any of its pieces'
 // names contains the query. Absence from the pool (poolCardIds) is computed here and
@@ -25,27 +28,30 @@ export function CombosBrowser({ combos, poolCardIds }: { combos: Combo[]; poolCa
     : combos;
 
   return (
-    <div style={{ marginTop: "0.5rem" }}>
-      <input
-        className="search"
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Filter combos by card…"
-        aria-label="Filter combos by card name"
-      />
+    <Stack gap="sm">
+      {/* In a row: .search sizes by flex-basis, which in the Stack would be its height. */}
+      <Cluster>
+        <input
+          className="search"
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Filter combos by card…"
+          aria-label="Filter combos by card name"
+        />
+      </Cluster>
       {missing.size > 0 && (
-        <p className="muted" style={{ fontSize: "0.85rem", marginTop: "0.5rem" }}>
+        <p className={cx("muted", styles.note)}>
           Cards outlined in red are not active in the cube.
         </p>
       )}
       {filtered.length === 0 ? (
-        <p className="muted" style={{ marginTop: "1rem" }}>
+        <p className="muted">
           No combos include a card matching “{query.trim()}”.
         </p>
       ) : (
         <ComboList combos={filtered} missingCardIds={missing} />
       )}
-    </div>
+    </Stack>
   );
 }

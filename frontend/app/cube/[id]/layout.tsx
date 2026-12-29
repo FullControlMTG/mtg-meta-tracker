@@ -6,6 +6,7 @@ import { CubeAnnouncementBanners } from "@/components/CubeAnnouncementBanners";
 import { CubeManageLink } from "@/components/CubeManageLink";
 import { ObjectEngagement } from "@/components/ObjectEngagement";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
+import { PageHeader, Stack } from "@/components/layout";
 
 // The chrome shared by every page inside a cube: the cube's name and privacy badge, a
 // Manage button (for owner/admin), and the tab bar. Switching cubes is done from the
@@ -29,43 +30,43 @@ export default async function CubeLayout({
     <>
       {/* Above the cube header, for every tab; it picks the locations by path. */}
       <CubeAnnouncementBanners />
-      <div className="container">
-        <div
-          style={{
-            display: "flex",
-            alignItems: "baseline",
-            justifyContent: "space-between",
-            gap: "1rem",
-            flexWrap: "wrap",
-          }}
-        >
-          <div>
-            <p className="muted" style={{ margin: "0 0 0.15rem" }}>
+      <Stack className="container" gap="lg">
+        <Stack gap="md">
+          <Stack gap="xs">
+            <p className="muted">
               <Link href="/">← Dashboard</Link>
             </p>
-            <h1 style={{ margin: 0 }}>
-              {view.cube.name} <PrivacyBadge isPublic={view.cube.is_public} />
-            </h1>
-            <div style={{ marginTop: "0.25rem" }}>
-              <ObjectEngagement
-                kind="cube"
-                id={params.id}
-                ownerId={view.cube.owner_id}
-                engagement={{
-                  view_count: view.view_count,
-                  star_count: view.star_count,
-                  starred: view.starred,
-                }}
-              />
-            </div>
-          </div>
-          <CubeManageLink cubeId={params.id} ownerId={view.cube.owner_id} />
-        </div>
-
-        <CubeTabs cubeId={params.id} />
+            {/* The engagement row and Manage share the actions row, so it is never
+                empty: Manage renders nothing for a non-owner, and an empty row would
+                still cost a gap. */}
+            <PageHeader
+              title={
+                <>
+                  {view.cube.name} <PrivacyBadge isPublic={view.cube.is_public} />
+                </>
+              }
+              actions={
+                <>
+                  <ObjectEngagement
+                    kind="cube"
+                    id={params.id}
+                    ownerId={view.cube.owner_id}
+                    engagement={{
+                      view_count: view.view_count,
+                      star_count: view.star_count,
+                      starred: view.starred,
+                    }}
+                  />
+                  <CubeManageLink cubeId={params.id} ownerId={view.cube.owner_id} />
+                </>
+              }
+            />
+          </Stack>
+          <CubeTabs cubeId={params.id} />
+        </Stack>
 
         {children}
-      </div>
+      </Stack>
     </>
   );
 }

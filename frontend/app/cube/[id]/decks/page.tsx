@@ -17,21 +17,19 @@ export default async function CubeDecksPage({
     (await apiGetOptional<DecklistListItem[]>(`/decklists?cube=${params.id}`, 0)) ?? [];
 
   return (
-    <div style={{ marginTop: "1rem" }}>
-      <DeckTable
-        decks={decks}
-        showArchetype
-        showOwner
-        syncUrl
-        initialQuery={searchParams.q ?? ""}
-        initialSort={{ key: searchParams.sort, dir: searchParams.dir }}
-        heading={<h2 style={{ margin: 0 }}>Decklists</h2>}
-        actions={
-          <Link href={`/decks/new?collection=${params.id}`} className="button">
-            New deck
-          </Link>
-        }
-      />
-    </div>
+    <DeckTable
+      decks={decks}
+      showArchetype
+      showOwner
+      syncUrl
+      initialQuery={searchParams.q ?? ""}
+      initialSort={{ key: searchParams.sort, dir: searchParams.dir }}
+      heading={<h2>Decklists</h2>}
+      actions={
+        <Link href={`/decks/new?collection=${params.id}`} className="button">
+          New deck
+        </Link>
+      }
+    />
   );
 }

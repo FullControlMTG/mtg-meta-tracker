@@ -4,6 +4,9 @@ import { Fragment, useState } from "react";
 import { COLORS, colorCount, comboName, identityString } from "@/lib/colors";
 import { pct } from "@/lib/format";
 import { placeFloating, type Placed } from "@/lib/hover";
+import { cx } from "@/lib/cx";
+import { Cluster, Stack } from "@/components/layout";
+import styles from "./ColorWheelGrid.module.css";
 
 // All 31 color combinations, one cell each, none of them a special case.
 //
@@ -101,7 +104,7 @@ function Wheel({ bits, built }: { bits: number; built: boolean }) {
   return (
     <svg
       viewBox={`0 0 ${BOX} ${BOX}`}
-      style={{ width: "100%", maxWidth: 34, height: "auto", display: "block" }}
+      className={styles.wheel}
       aria-hidden="true"
     >
       {/* The glyph carries its own ground, so the lit sectors read the same over a
@@ -158,7 +161,7 @@ export function ColorWheelGrid({
       : `${title} — ${plural(n)}, ${pct(n / total, 0)} of their decks`;
   };
 
-  const cell = (bits: number, kind: string, style?: React.CSSProperties) => {
+  const cell = (bits: number, kind: string, className?: string) => {
     const n = counts.get(bits) ?? 0;
     const active = tip?.bits === bits;
     return (
@@ -175,79 +178,34 @@ export function ColorWheelGrid({
           show(bits, kind, r.right, r.top + r.height / 2);
         }}
         onBlur={() => setTip(null)}
-        style={{
-          position: "relative",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 3,
-          padding: "5px 3px 4px",
-          borderRadius: 5,
-          background: n > 0 ? "var(--grid)" : "transparent",
-          // An unbuilt combination is an outline rather than a filled tile, so the
-          // lit part of the grid is what the eye lands on first.
-          boxShadow: n > 0 ? "none" : "inset 0 0 0 1px var(--grid)",
-          outline: active ? "2px solid var(--accent)" : "none",
-          outlineOffset: 1,
-          cursor: "pointer",
-          ...style,
-        }}
+        // An unbuilt combination is an outline rather than a filled tile, so the lit
+        // part of the grid is what the eye lands on first.
+        className={cx(
+          styles.cell,
+          n > 0 ? styles.built : styles.unbuilt,
+          active && styles.active,
+          className,
+        )}
       >
-        <span
-          style={{
-            position: "absolute",
-            inset: 0,
-            borderRadius: 5,
-            background: "var(--accent)",
-            opacity: max > 0 ? (n / max) * MAX_ALPHA : 0,
-          }}
-        />
-        <span style={{ position: "relative", width: "100%", display: "flex", justifyContent: "center" }}>
+        {/* The tint's strength is the count: the one data value here. */}
+        <span className={styles.tint} style={{ opacity: max > 0 ? (n / max) * MAX_ALPHA : 0 }} />
+        <span className={styles.glyph}>
           <Wheel bits={bits} built={n > 0} />
         </span>
         {/* An interpunct rather than a "0": twenty of the thirty-one cells are empty
             on a normal player's page, and twenty zeroes read as data. */}
-        <span
-          style={{
-            position: "relative",
-            fontSize: "0.7rem",
-            lineHeight: 1,
-            fontVariantNumeric: "tabular-nums",
-            color: n === 0 ? "var(--muted)" : "var(--text)",
-          }}
-        >
-          {n === 0 ? "·" : n}
-        </span>
+        <span className={cx(styles.count, n === 0 && styles.zero)}>{n === 0 ? "·" : n}</span>
       </div>
     );
   };
 
   return (
-    <div>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: `1.1rem repeat(${FAMILIES.length}, minmax(0, 1fr))`,
-          gap: 3,
-        }}
-      >
+    <Stack gap="sm">
+      <div className={styles.grid}>
         {/* Column headers, offset by the empty corner above the row headers. */}
         <span />
         {FAMILIES.map((f) => (
-          <span
-            key={f.key}
-            className="muted"
-            style={{
-              fontSize: "0.62rem",
-              fontWeight: 600,
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              textAlign: "center",
-              lineHeight: 1.2,
-              paddingBottom: 2,
-            }}
-          >
+          <span key={f.key} className={cx("muted", styles.family)}>
             {f.label}
           </span>
         ))}
@@ -256,20 +214,8 @@ export function ColorWheelGrid({
             so a row is a fragment of its color pip plus one cell per family. */}
         {COLORS.map((c, i) => (
           <Fragment key={c.bit}>
-            <span
-              title={c.name}
-              style={{ display: "flex", alignItems: "center", justifyContent: "center" }}
-            >
-              <span
-                style={{
-                  width: 11,
-                  height: 11,
-                  borderRadius: "50%",
-                  background: c.hex,
-                  border: "1px solid var(--pip-ring)",
-                  display: "inline-block",
-                }}
-              />
+            <span title={c.name} className={styles.rowHead}>
+              <span className={styles.pip} style={{ background: c.hex }} />
             </span>
             {FAMILIES.map((f) => cell(f.of(i), f.kind))}
           </Fragment>
@@ -279,23 +225,14 @@ export function ColorWheelGrid({
       {/* WUBRG is the one combination with no orbit of five to sit in, so it gets a
           line of its own under the grid rather than a column that would be empty
           four rows out of five. */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "0.6rem",
-          marginTop: "0.6rem",
-          paddingTop: "0.6rem",
-          borderTop: "1px solid var(--border)",
-        }}
-      >
-        {cell(ALL, "five-color", { flex: "0 0 3rem" })}
-        <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>
-          All five — <strong style={{ color: "var(--text)" }}>WUBRG</strong>
+      <Cluster gap="sm" className={styles.five}>
+        {cell(ALL, "five-color", styles.fiveCell)}
+        <span className={styles.fiveLabel}>
+          All five — <strong>WUBRG</strong>
         </span>
-      </div>
+      </Cluster>
 
-      <p className="muted" style={{ fontSize: "0.75rem", margin: "0.5rem 0 0" }}>
+      <p className={cx("muted", styles.note)}>
         Each shape is the slice of the color pie a deck is built on. Grey shapes are
         combinations they have never played.
       </p>
@@ -316,6 +253,6 @@ export function ColorWheelGrid({
           </span>
         </div>
       )}
-    </div>
+    </Stack>
   );
 }

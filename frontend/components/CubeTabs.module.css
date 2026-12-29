@@ -1,0 +1,36 @@
+/* One line that scrolls sideways inside itself on a phone rather than wrapping: four
+   short tabs fit 360px, and a wrapped tab bar loses the underline that reads as one
+   bar. The scroll is the row's own, so it never widens the page. */
+.tabs {
+  display: flex;
+  gap: 1.25rem;
+  border-bottom: 1px solid var(--grid);
+  white-space: nowrap;
+  overflow-x: auto;
+}
+.tab {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+  text-decoration: none;
+  padding: 0.4rem 0.1rem;
+  border-bottom: 2px solid transparent;
+  /* Sits on the bar's own border, so the active underline replaces it. */
+  margin-bottom: -1px;
+}
+.tab:hover {
+  color: var(--text);
+}
+.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+/* A 44px target on touch, grown by padding: the tabs are the bar's whole height. */
+@media (pointer: coarse) {
+  .tab {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}

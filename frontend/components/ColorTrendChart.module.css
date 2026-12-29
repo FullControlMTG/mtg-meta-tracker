@@ -1,0 +1,51 @@
+/* Plot over legend. A div rather than a Stack because it is the element measured for
+   the viewBox width, and Stack takes no ref. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+/* overflow: visible lets the end-date labels and the in-band letters sit on the
+   plot's edge without being clipped. */
+.svg {
+  display: block;
+  max-height: 300px;
+  overflow: visible;
+}
+.plot {
+  cursor: crosshair;
+}
+
+/* Five series, so identity never rests on the bands alone. Centred under the plot, and
+   wrapping onto a second line on a phone. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+}
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid var(--pip-ring);
+}
+
+.tipRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tipLine {
+  width: 10px;
+  height: 2px;
+  border: 1px solid var(--pip-ring);
+  flex-shrink: 0;
+}

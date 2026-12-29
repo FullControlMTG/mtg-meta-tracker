@@ -1,6 +1,8 @@
 import { apiGetOptional, type CubeView, type CubeCard } from "@/lib/api";
 import { CardBrowser } from "@/components/CardBrowser";
 import type { CardGroupKey } from "@/lib/colors";
+import { Stack } from "@/components/layout";
+import styles from "./page.module.css";
 
 export const revalidate = 300;
 
@@ -23,7 +25,7 @@ export default async function CubeCardsPage({ params }: { params: { id: string }
   const cards = cardsRaw ?? [];
 
   return (
-    <div style={{ marginTop: "1rem" }}>
+    <Stack>
       {view && (
         <p className="muted">
           {view.card_count} cards
@@ -39,22 +41,18 @@ export default async function CubeCardsPage({ params }: { params: { id: string }
           )}
         </p>
       )}
-      {view?.cube.description && <p>{view.cube.description}</p>}
+      {view?.cube.description && <p className={styles.description}>{view.cube.description}</p>}
 
       {cards.length === 0 ? (
-        <p className="muted" style={{ marginTop: "1rem" }}>
-          This cube has no cards yet.
-        </p>
+        <p className="muted">This cube has no cards yet.</p>
       ) : (
-        <div style={{ marginTop: "1rem" }}>
-          <CardBrowser
-            cards={cards}
-            groupings={POOL_GROUPINGS}
-            countQuantity
-            placeholder="Search the cube…"
-          />
-        </div>
+        <CardBrowser
+          cards={cards}
+          groupings={POOL_GROUPINGS}
+          countQuantity
+          placeholder="Search the cube…"
+        />
       )}
-    </div>
+    </Stack>
   );
 }

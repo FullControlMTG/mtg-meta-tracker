@@ -9,6 +9,9 @@ import { InfoHint } from "@/components/InfoHint";
 import { RadarChart, type RadarAxis } from "@/components/RadarChart";
 import { StatTile } from "@/components/StatTile";
 import { num, pct } from "@/lib/format";
+import { AutoGrid, Cluster, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./page.module.css";
 
 export const revalidate = 300;
 
@@ -32,51 +35,44 @@ export default async function CardPage({ params }: { params: { id: string; slug:
   const { card, stat, decks, pairs, in_pool } = detail;
 
   return (
-    <div style={{ marginTop: "1rem" }}>
-      <p className="muted" style={{ marginBottom: "0.75rem" }}>
-        <Link href={cubePath(cubeId, "/cards")}>← Cards</Link>
-      </p>
+    <Stack gap="lg">
+      <Stack gap="sm">
+        <p className="muted">
+          <Link href={cubePath(cubeId, "/cards")}>← Cards</Link>
+        </p>
 
-      <div style={{ display: "flex", gap: "1.5rem", flexWrap: "wrap", alignItems: "flex-start" }}>
-        <Image
-          src={`/api/cards/${card.card_id}/image`}
-          alt={card.name}
-          width={CARD_W}
-          height={CARD_H}
-          className="fan-card"
-          unoptimized
-          style={{ flexShrink: 0 }}
-        />
-        <div style={{ flex: "1 1 320px", minWidth: 280 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <h1 style={{ margin: 0 }}>{card.name}</h1>
-            <ColorPips bits={card.color_identity} showCode />
-          </div>
-          <p className="muted" style={{ marginTop: "0.25rem" }}>
-            {card.type_line}
-            {card.mana_cost && <> · {card.mana_cost}</>}
-            {card.cmc != null && <> · MV {num(card.cmc, 0)}</>}
-          </p>
-          <p>
-            <span
-              className="pill"
-              style={{
-                background: in_pool ? "var(--accent-weak)" : "transparent",
-                color: in_pool ? "var(--text)" : "var(--muted)",
-              }}
-            >
-              {in_pool ? "In the cube pool" : "Not in the pool"}
-            </span>
-          </p>
-          {card.oracle_text && (
-            <p style={{ whiteSpace: "pre-line", fontSize: "0.9rem" }}>{card.oracle_text}</p>
-          )}
-        </div>
-      </div>
+        <Cluster gap="lg" align="start">
+          <Image
+            src={`/api/cards/${card.card_id}/image`}
+            alt={card.name}
+            width={CARD_W}
+            height={CARD_H}
+            className={cx("fan-card", styles.image)}
+            unoptimized
+          />
+          <Stack gap="sm" className={styles.info}>
+            <Cluster>
+              <h1 className={styles.name}>{card.name}</h1>
+              <ColorPips bits={card.color_identity} showCode />
+            </Cluster>
+            <p className="muted">
+              {card.type_line}
+              {card.mana_cost && <> · {card.mana_cost}</>}
+              {card.cmc != null && <> · MV {num(card.cmc, 0)}</>}
+            </p>
+            <p>
+              <span className={cx("pill", in_pool ? styles.inPool : styles.notInPool)}>
+                {in_pool ? "In the cube pool" : "Not in the pool"}
+              </span>
+            </p>
+            {card.oracle_text && <p className={styles.oracle}>{card.oracle_text}</p>}
+          </Stack>
+        </Cluster>
+      </Stack>
 
       {!stat ? (
-        <div className="card" style={{ marginTop: "1.5rem" }}>
-          <p style={{ margin: 0 }}>
+        <div className="card">
+          <p>
             {in_pool
               ? "This card is in the pool but has not appeared in any analyzed deck yet."
               : "This card has not appeared in any analyzed deck in this cube."}
@@ -84,10 +80,7 @@ export default async function CardPage({ params }: { params: { id: string; slug:
         </div>
       ) : (
         <>
-          <div
-            className="grid"
-            style={{ marginTop: "1.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))" }}
-          >
+          <AutoGrid min="7rem" gap="sm">
             <StatTile value={pct(stat.inclusion_rate, 0)} label="Play rate" />
             <StatTile value={String(stat.deck_count)} label="Decks including" />
             <StatTile value={String(stat.games)} label="Games with" />
@@ -95,41 +88,36 @@ export default async function CardPage({ params }: { params: { id: string; slug:
             {detail.rank_by_inclusion != null && (
               <StatTile value={`#${detail.rank_by_inclusion}`} label={`Popularity of ${detail.total_ranked}`} />
             )}
-          </div>
+          </AutoGrid>
 
-          <div
-            className="grid"
-            style={{ marginTop: "1.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}
-          >
-            <section className="card">
+          <AutoGrid min="20rem">
+            <Stack as="section" className="card" gap="sm">
               <h2>Typical deck colors</h2>
-              <p className="muted" style={{ marginTop: "-0.25rem" }}>
+              <p className="muted">
                 Colors of the decks that play this card, and how those decks fare.
               </p>
               <ColorWinrateChart stats={detail.color_split} />
-            </section>
+            </Stack>
 
-            <section className="card">
+            <Stack as="section" className="card" gap="sm">
               <h2>Color count of those decks</h2>
-              <p className="muted" style={{ marginTop: "-0.25rem" }}>
+              <p className="muted">
                 How many colors the decks playing this card commit to.
               </p>
               <RadarChart
                 axes={colorCountAxes(detail.color_count_split)}
                 caption={`Decks playing ${card.name}, by number of colors`}
               />
-            </section>
-          </div>
+            </Stack>
+          </AutoGrid>
 
-          <section className="card" style={{ marginTop: "1.5rem" }}>
+          <Stack as="section" className="card" gap="sm">
             <h2>Most often played with</h2>
-            <p className="muted" style={{ marginTop: "-0.25rem" }}>
-              The cards that most often share a deck with this one.
-            </p>
+            <p className="muted">The cards that most often share a deck with this one.</p>
             {pairs.length === 0 ? (
               <p className="muted">No co-occurring cards yet (needs ≥2 shared decks).</p>
             ) : (
-              <div style={{ overflowX: "auto" }}>
+              <div className={styles.scroll}>
                 <table className="table-dense">
                   <thead>
                     <tr>
@@ -154,12 +142,10 @@ export default async function CardPage({ params }: { params: { id: string; slug:
                           {/* Block-level flex: see CardStatsTable, the same cell. */}
                           <Link
                             href={cubePath(cubeId, `/cards/${p.slug}`)}
-                            style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--text)" }}
+                            className={styles.cardLink}
                           >
                             <ColorPips bits={p.color_identity} />
-                            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-                              {p.name}
-                            </span>
+                            <span className={styles.cardName}>{p.name}</span>
                           </Link>
                         </td>
                         <td className="num">{p.co_count}</td>
@@ -170,14 +156,14 @@ export default async function CardPage({ params }: { params: { id: string; slug:
                 </table>
               </div>
             )}
-          </section>
+          </Stack>
         </>
       )}
 
       {decks.length > 0 && (
-        <section className="card" style={{ marginTop: "1.5rem" }}>
+        <Stack as="section" className="card" gap="sm">
           <h2>Decks playing this card</h2>
-          <div style={{ overflowX: "auto" }}>
+          <div className={styles.scroll}>
             <table className="table-dense">
               <thead>
                 <tr>
@@ -212,8 +198,8 @@ export default async function CardPage({ params }: { params: { id: string; slug:
               </tbody>
             </table>
           </div>
-        </section>
+        </Stack>
       )}
-    </div>
+    </Stack>
   );
 }

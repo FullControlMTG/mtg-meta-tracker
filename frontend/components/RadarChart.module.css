@@ -1,0 +1,15 @@
+/* The SVG scales to its container's width. overflow: visible lets the axis names ring
+   the plot past the viewBox edge rather than shrinking the plot to make room. */
+.svg {
+  display: block;
+  max-height: 300px;
+  overflow: visible;
+}
+.target {
+  cursor: pointer;
+}
+.empty {
+  margin: 0;
+  font-size: 0.78rem;
+  text-align: center;
+}

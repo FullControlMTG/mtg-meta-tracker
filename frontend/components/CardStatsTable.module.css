@@ -1,0 +1,20 @@
+.count {
+  font-size: 0.85rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+/* A block-level flex, so the name — the only part that shrinks — has the cell's width
+   to ellipsize against; the pips never truncate. */
+.cardLink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+.cardName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

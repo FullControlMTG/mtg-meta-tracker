@@ -1,0 +1,33 @@
+/* Name, track, value. The outer columns are fixed so every row's track starts and ends
+   in the same place; the track is the one that gives way, so at 360px the bars shorten
+   and the labels keep their size. */
+.row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 10px;
+}
+.label {
+  font-size: 0.85rem;
+}
+.track {
+  background: var(--grid);
+  border-radius: 4px;
+  height: 20px;
+}
+.bar {
+  width: var(--pct);
+  height: 100%;
+  border-radius: 4px;
+  /* White's bar is near-white, black's near-black — the ring is what keeps each a bar
+     rather than a hole in the track. */
+  border: 1px solid var(--pip-ring);
+}
+.value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.count {
+  font-size: 0.8rem;
+}

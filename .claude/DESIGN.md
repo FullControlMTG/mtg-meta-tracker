@@ -1112,6 +1112,13 @@ for contrast — white is a near-white and black a near-black — so every fill 
 a `--pip-ring` outline, and charts add a legend, direct labels, and a tooltip
 naming every series so identity never rests on hue alone.
 
+Charts size to their container's width, and their text has to stay readable at
+360px. A small viewBox scaled up is fine (`RadarChart`'s 260 units), but a wide one
+scaled down to a phone's card is not: `ColorTrendChart`'s 720 units drew its 10px
+axis labels at 4px. So `ColorTrendChart` measures its container (a
+`ResizeObserver`) and, below 720px, makes its viewBox exactly that wide, drawing 1:1;
+from 720px up it scales as before.
+
 Where a mark encodes a *count* rather than an identity it takes a single-hue
 `--accent` ramp instead of the mana colors, stopping well short of solid so the
 number printed over it keeps its contrast on both surfaces. `ColorWheelGrid` runs

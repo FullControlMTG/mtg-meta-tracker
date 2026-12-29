@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { type ColorTrendPoint } from "@/lib/api";
 import { COLORS } from "@/lib/colors";
 import { fmtDate, pct } from "@/lib/format";
 import { placeFloating, type Placed } from "@/lib/hover";
+import styles from "./ColorTrendChart.module.css";
 
 // A 100% stacked area of the color pie over time: each band is one of WUBRG, and the
 // five together fill the plot on every day, so the chart reads as "what share of the
@@ -25,11 +26,15 @@ import { placeFloating, type Placed } from "@/lib/hover";
 // The outline does the job a 2px surface gap would do between stacked segments, without
 // punching holes through a chart whose whole claim is that it sums to 100%.
 
+// The viewBox is W wide on a wide card, scaled to fit as before. A container narrower
+// than W gets a viewBox exactly its own width instead, so the plot draws 1:1 and the
+// 10px axis labels stay 10px: scaling 720 units into a phone's ~290px drew them at 4px.
 const W = 720;
 const H = 250;
 const PAD = { top: 10, right: 10, bottom: 24, left: 38 };
-const PLOT_W = W - PAD.left - PAD.right;
 const PLOT_H = H - PAD.top - PAD.bottom;
+// Under this the two end dates would collide in the middle of the axis.
+const MIN_W = 240;
 const TIP_W = 220;
 const TIP_H = 150;
 // Under this share a band is thinner than its own label.
@@ -40,15 +45,39 @@ const dayMs = 86400000;
 // local DST hour and lands the point a day early.
 const epochDay = (iso: string) => Date.parse(iso + "T00:00:00Z") / dayMs;
 
+// A series' hue is data; its swatch's shape is the stylesheet's.
+const swatch = (hex: string): CSSProperties => ({ background: hex });
+
 const share = (p: ColorTrendPoint, bit: number) =>
   p.colors.find((c) => c.color === bit)?.share ?? 0;
 const count = (p: ColorTrendPoint, bit: number) =>
   p.colors.find((c) => c.color === bit)?.deck_count ?? 0;
 
+// The width the viewBox should have: W, or the container's own width when that is
+// narrower. W until measured, so the server render is the desktop one.
+function useViewWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(W);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([entry]) => {
+      const px = Math.round(entry.contentRect.width);
+      if (px > 0) setW(Math.max(MIN_W, Math.min(W, px)));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w] as const;
+}
+
 export function ColorTrendChart({ points }: { points: ColorTrendPoint[] }) {
   const [tip, setTip] = useState<(Placed & { i: number }) | null>(null);
+  const [ref, w] = useViewWidth();
 
   if (points.length === 0) return <p className="muted">No dated decks yet.</p>;
+
+  const PLOT_W = w - PAD.left - PAD.right;
 
   const days = points.map((p) => epochDay(p.as_of));
   const first = days[0];
@@ -131,18 +160,18 @@ export function ColorTrendChart({ points }: { points: ColorTrendPoint[] }) {
       Math.max(0, cur + (e.key === "ArrowRight" ? 1 : -1)),
     );
     const r = e.currentTarget.getBoundingClientRect();
-    const at = r.left + (x(next) / W) * r.width;
+    const at = r.left + (x(next) / w) * r.width;
     show(next, at, r.top + r.height / 2);
   };
 
   const active = tip ? points[tip.i] : null;
 
   return (
-    <div>
+    <div ref={ref} className={styles.root}>
       <svg
-        viewBox={`0 0 ${W} ${H}`}
+        viewBox={`0 0 ${w} ${H}`}
         width="100%"
-        style={{ display: "block", maxHeight: 300, overflow: "visible" }}
+        className={styles.svg}
         role="img"
         aria-label={`Share of the color pie over time, ${points.length} day${
           points.length === 1 ? "" : "s"
@@ -266,36 +295,16 @@ export function ColorTrendChart({ points }: { points: ColorTrendPoint[] }) {
           }}
           onBlur={() => setTip(null)}
           onKeyDown={onKey}
-          style={{ cursor: "crosshair" }}
+          className={styles.plot}
         />
       </svg>
 
       {/* Legend: five series, so identity never rests on the bands alone. Centered
           under the plot, and in the bands' own top-to-bottom order. */}
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          gap: "0.75rem",
-          marginTop: "0.5rem",
-          fontSize: "0.78rem",
-        }}
-      >
+      <div className={styles.legend}>
         {series.map((c) => (
-          <span
-            key={c.bit}
-            style={{ display: "flex", alignItems: "center", gap: 5 }}
-          >
-            <span
-              style={{
-                width: 11,
-                height: 11,
-                borderRadius: 3,
-                background: c.hex,
-                border: "1px solid var(--pip-ring)",
-              }}
-            />
+          <span key={c.bit} className={styles.legendItem}>
+            <span className={styles.swatch} style={swatch(c.hex)} />
             <span className="muted">{c.name}</span>
           </span>
         ))}
@@ -313,19 +322,8 @@ export function ColorTrendChart({ points }: { points: ColorTrendPoint[] }) {
             far
           </span>
           {series.map((c) => (
-            <span
-              key={c.bit}
-              style={{ display: "flex", alignItems: "center", gap: 6 }}
-            >
-              <span
-                style={{
-                  width: 10,
-                  height: 2,
-                  background: c.hex,
-                  border: "1px solid var(--pip-ring)",
-                  flexShrink: 0,
-                }}
-              />
+            <span key={c.bit} className={styles.tipRow}>
+              <span className={styles.tipLine} style={swatch(c.hex)} />
               <strong>{pct(share(active, c.bit), 0)}</strong>
               <span className="muted">
                 {c.name} · {count(active, c.bit)}
