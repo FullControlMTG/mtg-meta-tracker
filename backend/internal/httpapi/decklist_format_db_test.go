@@ -67,7 +67,7 @@ func TestPatchDeckFormat(t *testing.T) {
 	d := &domain.Decklist{UserID: f.users["deckuser"], Name: "old", DecklistRaw: "4 Island",
 		Format: &old, Status: domain.StatusActive, IsPublic: true,
 		PlayedAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)}
-	if err := f.st.CreateDecklist(ctx, d, nil); err != nil {
+	if err := f.st.CreateDecklist(ctx, d, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	path := "/api/decklists/" + d.ID.String()

@@ -76,7 +76,7 @@ func TestDecklistToAnalyticsRun(t *testing.T) {
 		{CardID: &bolt, CardName: "Lightning Bolt", Quantity: 4, IsResolved: true, Board: domain.BoardMain},
 		{CardID: &mountain, CardName: "Mountain", Quantity: 16, IsResolved: true, Board: domain.BoardMain},
 	}
-	if err := st.CreateDecklist(ctx, deck, cards); err != nil {
+	if err := st.CreateDecklist(ctx, deck, cards, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.UpdateDecklistRecord(ctx, deck.ID, store.DecklistRecord{GamesPlayed: 3, Wins: 2, Losses: 1}); err != nil {

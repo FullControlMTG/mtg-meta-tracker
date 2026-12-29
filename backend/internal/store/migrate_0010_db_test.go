@@ -141,7 +141,7 @@ func TestCardPositionWrites(t *testing.T) {
 		dc("Typo", nil, domain.BoardMain),
 		dc("Zap", &zap, domain.BoardSide),
 		dc("Bolt", &bolt, domain.BoardMain), // a repeat keeps its first position
-	}); err != nil {
+	}, nil); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]int{"Zap/main": 0, "Bolt/main": 1, "Typo/main": 2, "Zap/side": 3}
@@ -155,7 +155,7 @@ func TestCardPositionWrites(t *testing.T) {
 	if err := st.UpdateDecklist(ctx, d, []domain.DecklistCard{
 		dc("Ring", &ring, domain.BoardMain),
 		dc("Zap", &zap, domain.BoardMain),
-	}); err != nil {
+	}, nil); err != nil {
 		t.Fatal(err)
 	}
 	want = map[string]int{"Ring/main": 0, "Zap/main": 1}
