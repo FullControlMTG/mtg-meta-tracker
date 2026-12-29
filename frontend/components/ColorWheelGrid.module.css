@@ -1,0 +1,106 @@
+/* Row headers, then one column per family. minmax(0, 1fr) lets the columns shrink
+   below their content, so the grid fits a phone's card at ~40px a cell. */
+.grid {
+  display: grid;
+  grid-template-columns: 1.1rem repeat(6, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.family {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.2;
+  padding-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+
+.rowHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pip {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid var(--pip-ring);
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 3px 4px;
+  border-radius: 5px;
+  cursor: pointer;
+  min-width: 0;
+}
+.built {
+  background: var(--grid);
+}
+.unbuilt {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--grid);
+}
+.active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* The count's tint, under the glyph and the number. */
+.tint {
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  background: var(--accent);
+}
+.glyph {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+/* Drawn in a fixed 32-unit box and scaled here, so one set of geometry serves the 70px
+   cells of a wide card and the 40px cells of a phone. */
+.wheel {
+  display: block;
+  width: 100%;
+  max-width: 34px;
+  height: auto;
+}
+.count {
+  position: relative;
+  font-size: 0.7rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.zero {
+  color: var(--muted);
+}
+
+.five {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+}
+.fiveCell {
+  flex: 0 0 3rem;
+}
+.fiveLabel {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.fiveLabel strong {
+  color: var(--text);
+}
+
+.note {
+  font-size: 0.75rem;
+}

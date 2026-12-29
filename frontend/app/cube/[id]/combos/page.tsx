@@ -13,7 +13,7 @@ export default async function CubeCombosPage({ params }: { params: { id: string 
 
   if (!combos || combos.length === 0) {
     return (
-      <p className="muted" style={{ marginTop: "1rem" }}>
+      <p className="muted">
         No combos configured for this cube yet. An owner can add them from Manage cube.
       </p>
     );

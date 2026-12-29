@@ -1,0 +1,32 @@
+/* The heading is the caller's (an h2 with its own bottom margin), and in a wrapping
+   row a margin would offset it from the buttons beside it. */
+.toolbar > * {
+  margin-block: 0;
+}
+
+/* The table scrolls inside its card; the card itself never grows past its container.
+   No transform or filter here: lib/hover.ts's fixed previews need the viewport as their
+   containing block. */
+.scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* Only the name and owner truncate; an ellipsis on the cell itself would cut off the
+   private badge with a long name. */
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.truncate {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fixed {
+  flex-shrink: 0;
+}
+.owner {
+  font-size: 0.85rem;
+}

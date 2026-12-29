@@ -1,0 +1,27 @@
+/* The panel's spacing from the toolbar above and the table below is the parent's
+   (DeckTable's Stack); this box only draws itself. */
+.panel {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+/* The query is a line of text, not a word: it takes the row, and on a phone the Clear
+   button and the count wrap under it. */
+.query {
+  flex: 1 1 16rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85rem;
+}
+
+.count {
+  font-size: 0.85rem;
+}
+
+.errors {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--bad);
+  font-size: 0.82rem;
+}

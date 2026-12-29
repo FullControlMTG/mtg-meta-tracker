@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { pct } from "@/lib/format";
 import { placeFloating, type Placed } from "@/lib/hover";
+import styles from "./RadarChart.module.css";
 
 // Star/radar plot for a single series over a handful of named axes (the WUBRG
 // color pie; deck color count 1–5). Hand-rolled SVG — the app carries no chart
@@ -81,7 +82,7 @@ export function RadarChart({
     tabIndex: 0,
     role: "img",
     "aria-label": [axis.label, count(axis.value), axis.note].filter(Boolean).join(" — "),
-    style: { cursor: "pointer" },
+    className: styles.target,
   });
 
   return (
@@ -89,7 +90,7 @@ export function RadarChart({
       <svg
         viewBox={`0 0 ${SIZE} ${SIZE}`}
         width="100%"
-        style={{ display: "block", maxHeight: 300, overflow: "visible" }}
+        className={styles.svg}
         role="img"
         aria-label={
           caption ??
@@ -194,7 +195,7 @@ export function RadarChart({
       </svg>
 
       {empty && (
-        <p className="muted" style={{ fontSize: "0.78rem", textAlign: "center", margin: 0 }}>
+        <p className={`muted ${styles.empty}`}>
           No decks yet.
         </p>
       )}

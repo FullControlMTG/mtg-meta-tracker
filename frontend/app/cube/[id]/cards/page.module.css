@@ -1,0 +1,4 @@
+/* An owner's free text: one long unbroken word must not widen the page. */
+.description {
+  overflow-wrap: anywhere;
+}

@@ -13,6 +13,8 @@ import { UNDEFEATED_TERMS, deckListHref } from "@/lib/deckQuery";
 import { RadarChart, type RadarAxis } from "@/components/RadarChart";
 import { StatTile } from "@/components/StatTile";
 import { num, pct } from "@/lib/format";
+import { AutoGrid, Stack } from "@/components/layout";
+import styles from "./page.module.css";
 
 // The cube's overview: headline counters and the analytics breakdown. Access is gated
 // by the layout, which 404s a non-member before this renders.
@@ -66,8 +68,8 @@ export default async function CubeOverviewPage({ params }: { params: { id: strin
 
   if (!hasDecks) {
     return (
-      <div className="card" style={{ marginTop: "1.5rem" }}>
-        <p style={{ margin: 0 }}>
+      <div className="card">
+        <p>
           No decklists analyzed yet for this cube.{" "}
           <Link href={`/decks/new?collection=${cubeId}`}>Upload the first deck</Link> to populate the meta.
         </p>
@@ -76,11 +78,8 @@ export default async function CubeOverviewPage({ params }: { params: { id: strin
   }
 
   return (
-    <>
-      <div
-        className="grid"
-        style={{ marginTop: "1.5rem", gap: "0.6rem", gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))" }}
-      >
+    <Stack gap="lg">
+      <AutoGrid min="7rem" gap="sm">
         <StatTile value={String(meta!.total_games)} label="Matches played" />
         <StatTile value={String(meta!.total_decks)} label="Decks recorded" />
         <StatTile value={num(meta!.avg_cmc)} label="Avg. mana value" />
@@ -91,55 +90,48 @@ export default async function CubeOverviewPage({ params }: { params: { id: strin
           label="Undefeated decks"
           href={deckListHref(cubeId, UNDEFEATED_TERMS, { key: "record", dir: "desc" })}
         />
-      </div>
+      </AutoGrid>
 
-      <div
-        className="grid"
-        style={{ marginTop: "1.5rem", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}
-      >
-        <section className="card">
+      <AutoGrid min="20rem">
+        <Stack as="section" className="card" gap="sm">
           <h2>Color Breakdown</h2>
-          <p className="muted" style={{ marginTop: "-0.25rem" }}>
+          <p className="muted">
             Percentage of decks playing each color. Does not include splash colors.
           </p>
           <RadarChart axes={colorAxes(colorStats, meta!.total_decks)} caption="Deck color distribution" />
-        </section>
+        </Stack>
 
-        <section className="card">
+        <Stack as="section" className="card" gap="sm">
           <h2>Deck Colors</h2>
-          <p className="muted" style={{ marginTop: "-0.25rem" }}>
-            How many colors decks commit to one or more colors.
-          </p>
+          <p className="muted">How many colors decks commit to one or more colors.</p>
           <RadarChart axes={colorCountAxes(colorStats, meta!.total_decks)} caption="Deck color choices distribution" />
-        </section>
+        </Stack>
 
-        <section className="card">
+        <Stack as="section" className="card" gap="sm">
           <h2>Splashed Colors</h2>
-          <p className="muted" style={{ marginTop: "-0.25rem" }}>
+          <p className="muted">
             Percentage of decks splashing each color (less than 10% representation).
           </p>
           <RadarChart axes={splashAxes(colorStats, meta!.total_decks)} caption="Decks splashing each color of the WUBRG pie" />
-        </section>
-      </div>
+        </Stack>
+      </AutoGrid>
 
-      <section className="card" style={{ marginTop: "1.5rem" }}>
+      <Stack as="section" className="card" gap="sm">
         <h2>Color Share Over Time</h2>
-        <p className="muted" style={{ marginTop: "-0.25rem" }}>
+        <p className="muted">
           Stacked percentages of each color&apos;s share of the meta, tracked over time. Splash
           colors are excluded.
         </p>
         <ColorTrendChart points={trendPoints} />
-      </section>
+      </Stack>
 
-      <section className="card" style={{ marginTop: "1.5rem" }}>
-        <div style={{ marginBottom: "0.5rem" }}>
-          <h2 style={{ margin: 0 }}>Cards</h2>
-          <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
-            Most played first. Basic lands excluded — every deck plays them.
-          </p>
-        </div>
+      <Stack as="section" className="card" gap="sm">
+        <h2>Cards</h2>
+        <p className={`muted ${styles.note}`}>
+          Most played first. Basic lands excluded — every deck plays them.
+        </p>
         <CardStatsTable cards={cardStats} cubeId={cubeId} />
-      </section>
-    </>
+      </Stack>
+    </Stack>
   );
 }

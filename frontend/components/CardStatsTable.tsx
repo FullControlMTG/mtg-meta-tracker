@@ -10,6 +10,8 @@ import { pct } from "@/lib/format";
 import { canHover, placeFloating, type Placed } from "@/lib/hover";
 import { matchesQuery } from "@/lib/search";
 import { useTableSort, type SortColumn } from "@/lib/tableSort";
+import { Cluster, Stack } from "@/components/layout";
+import styles from "./CardStatsTable.module.css";
 
 // The cube's card stats: sortable on every column, and each row shows the card's art on
 // hover so the table can be browsed without leaving it.
@@ -85,8 +87,8 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
       : {};
 
   return (
-    <>
-      <div className="search-bar">
+    <Stack>
+      <Cluster gap="md" align="baseline">
         <input
           className="search"
           type="search"
@@ -96,13 +98,15 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
           aria-label="Search cards by name"
         />
         {filtering && (
-          <span className="muted" style={{ fontSize: "0.85rem" }}>
+          <span className={`muted ${styles.count}`}>
             {matches.length} of {cards.length}
           </span>
         )}
-      </div>
+      </Cluster>
 
-      <div style={{ overflowX: "auto" }}>
+      {/* Scrolls inside itself, never the page. No transform or filter on it or its
+          ancestors: the preview below is fixed to the viewport (lib/hover.ts). */}
+      <div className={styles.scroll}>
         <table className="table-dense">
           <thead>
             <tr>
@@ -121,16 +125,9 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
             {rows.map((c) => (
               <tr key={c.card_id} className="stat-row" {...rowHover(c)}>
                 <td className="cell-truncate" title={c.name}>
-                  {/* A block-level flex, so the name — the only part that shrinks — has
-                      the cell's width to ellipsize against; the pips never truncate. */}
                   <Link
                     href={`/cube/${cubeId}/cards/${c.slug}`}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      color: "var(--text)",
-                    }}
+                    className={styles.cardLink}
                     onFocus={(e) => {
                       const r = e.currentTarget.getBoundingClientRect();
                       show(c, r.right, r.top + r.height / 2);
@@ -138,9 +135,7 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
                     onBlur={() => setPreview(null)}
                   >
                     <ColorPips bits={c.color_identity} />
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-                      {c.name}
-                    </span>
+                    <span className={styles.cardName}>{c.name}</span>
                   </Link>
                 </td>
                 {/* Dropped on a phone, header and cell alike: Incl. says the same as a
@@ -169,6 +164,6 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
           top={preview.top}
         />
       )}
-    </>
+    </Stack>
   );
 }

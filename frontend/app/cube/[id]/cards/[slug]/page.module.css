@@ -1,0 +1,52 @@
+/* The card keeps its size beside the text and shrinks only when the screen is narrower
+   than the card itself (a 300px card in a 328px column at 360px fits; it never
+   overflows). */
+.image {
+  flex-shrink: 0;
+  max-width: 100%;
+  height: auto;
+}
+/* Takes the rest of the row beside the card, and drops under it once that rest is
+   narrower than 20rem. Its text (name, type line, oracle text) breaks anywhere rather
+   than letting one long word widen the page. */
+.info {
+  flex: 1 1 20rem;
+  overflow-wrap: anywhere;
+}
+/* In a Cluster, which leaves margins alone: the h1's own would push the pips off its
+   line. */
+.name {
+  margin: 0;
+}
+.inPool {
+  background: var(--accent-weak);
+  color: var(--text);
+}
+.notInPool {
+  background: transparent;
+  color: var(--muted);
+}
+.oracle {
+  white-space: pre-line;
+  font-size: 0.9rem;
+}
+
+/* A dense table scrolls inside its card and never widens the page. No transform or
+   filter here or on an ancestor: lib/hover.ts's fixed previews need the viewport as
+   their containing block. */
+.scroll {
+  overflow-x: auto;
+}
+
+/* A block-level flex, so the name — the only part that shrinks — has the cell's width
+   to ellipsize against; the pips never truncate. */
+.cardLink {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+.cardName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

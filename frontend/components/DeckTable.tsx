@@ -12,6 +12,8 @@ import { compareIdentity } from "@/lib/colors";
 import { compileQuery, filterDecks } from "@/lib/deckQuery";
 import { fmtDate, isoDay, pct } from "@/lib/format";
 import { useTableSort, type Sort, type SortColumn } from "@/lib/tableSort";
+import { Cluster, Stack } from "@/components/layout";
+import styles from "./DeckTable.module.css";
 
 // A record belongs to a deck's collections. A standalone deck keeps any stored W-L, but
 // it is hidden: shown as a blank and sorted like a deck with no games.
@@ -196,9 +198,9 @@ export function DeckTable({
   const showFilter = filterable && decks.length > 0;
 
   const toolbar = (heading || actions || showFilter) && (
-    <div className="table-toolbar">
+    <Cluster justify="between" align="baseline" gap="md" className={styles.toolbar}>
       {heading}
-      <div className="toolbar-actions">
+      <Cluster>
         {showFilter && (
           <button
             type="button"
@@ -217,12 +219,12 @@ export function DeckTable({
           </button>
         )}
         {actions}
-      </div>
-    </div>
+      </Cluster>
+    </Cluster>
   );
 
   return (
-    <>
+    <Stack>
       {toolbar}
       {showFilter && open && (
         <DeckFilterBar
@@ -239,7 +241,9 @@ export function DeckTable({
         // so a filter that matches nothing does not read as a playgroup with no decks.
         <p className="muted">{compiled.active ? "No decks match this filter." : emptyMessage}</p>
       ) : (
-        <div className="card" style={{ marginTop: "1rem", overflowX: "auto" }}>
+        // Scrolls inside its card and never widens the page, in whatever container
+        // holds it (a cube tab, a profile column).
+        <div className={`card ${styles.scroll}`}>
           <table className="table-dense">
             <thead>
               <tr>
@@ -263,28 +267,17 @@ export function DeckTable({
                   <td className="cell-truncate cell-fill" title={d.name}>
                     {/* Only the name and owner truncate; an ellipsis on the cell itself
                         would cut off the private badge with a long name. */}
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <Link
-                        href={`/decks/${d.id}`}
-                        style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
-                      >
+                    <div className={styles.nameCell}>
+                      <Link href={`/decks/${d.id}`} className={styles.truncate}>
                         {d.name}
                       </Link>
                       {showPrivacy && !d.is_public && (
-                        <span style={{ flexShrink: 0 }}>
+                        <span className={styles.fixed}>
                           <PrivacyBadge isPublic={false} />
                         </span>
                       )}
                       {showOwner && item.user && (
-                        <span
-                          className="muted hide-mobile"
-                          style={{
-                            minWidth: 0,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            fontSize: "0.85rem",
-                          }}
-                        >
+                        <span className={`muted hide-mobile ${styles.truncate} ${styles.owner}`}>
                           {item.user.display_name}
                         </span>
                       )}
@@ -311,6 +304,6 @@ export function DeckTable({
           </table>
         </div>
       )}
-    </>
+    </Stack>
   );
 }
