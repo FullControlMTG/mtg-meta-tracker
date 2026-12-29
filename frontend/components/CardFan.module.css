@@ -1,0 +1,21 @@
+/* The columns' widths add up to the measured width of this box, so they never overflow
+   it; min-width: 0 lets the box itself shrink with its parent before it is measured. */
+.fan {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+}
+.column {
+  flex-shrink: 0;
+  position: relative;
+}
+.card {
+  position: relative;
+}
+/* The image's width attribute is the column width rounded, which can be half a pixel
+   wider than the column; the column decides. */
+.column img {
+  width: 100%;
+  height: auto;
+}

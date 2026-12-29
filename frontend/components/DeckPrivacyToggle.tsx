@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { setDecklistVisibility } from "@/lib/api";
 import { useSession } from "@/components/SessionProvider";
 import { ConflictNotice } from "@/components/ConflictNotice";
+import { Stack } from "@/components/layout";
+import styles from "./DeckPrivacyToggle.module.css";
 
 // The owner's public/private switch on a deck page. A change that would break a
 // privacy rule comes back as a 409 privacy_conflict; the switch stays where it was and
@@ -44,21 +46,22 @@ export function DeckPrivacyToggle({
   }
 
   return (
-    <div style={{ margin: "0.5rem 0" }}>
-      <label style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}>
+    // One item in the deck page's action bar; the notice stays under the switch.
+    <Stack gap="xs">
+      <label className={styles.toggle}>
         <input
           type="checkbox"
-          style={{ width: "auto" }}
+          className={styles.checkbox}
           checked={value}
           disabled={busy}
           onChange={(e) => void change(e.target.checked)}
         />
         Public
-        <span className="muted" style={{ fontSize: "0.85rem" }}>
+        <span className={`muted ${styles.hint}`}>
           {value ? "— anyone can view this deck" : "— only you and its cubes' members"}
         </span>
       </label>
       <ConflictNotice error={error} />
-    </div>
+    </Stack>
   );
 }

@@ -1,4 +1,5 @@
 import { identityColors, identityString } from "@/lib/colors";
+import styles from "./ColorPips.module.css";
 
 // Stacked mana pips for a deck's color identity, with the letter code beside.
 //
@@ -25,50 +26,28 @@ export function ColorPips({
     // Wraps rather than sets a floor: in a narrow table cell the code drops under the
     // pips instead of forcing the column wider than the card it sits in. The pips
     // themselves stay on one line — they are the identity, and half of WUBRG is a lie.
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        flexWrap: dense ? "nowrap" : "wrap",
-        gap: 4,
-      }}
-    >
-      <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
+    <span className={`${styles.pips} ${dense ? styles.dense : ""}`}>
+      <span className={styles.group}>
+        {/* The pip's colour is data; everything else is the stylesheet's. */}
         {cs.map((c) => (
           <span
             key={c.code}
             title={c.name}
-            style={{
-              width: 13,
-              height: 13,
-              borderRadius: "50%",
-              background: c.hex,
-              border: "1px solid var(--pip-ring)",
-              display: "inline-block",
-            }}
+            className={styles.pip}
+            style={{ background: c.hex }}
           />
         ))}
         {ss.map((c) => (
           <span
             key={c.code}
             title={`${c.name} (splash)`}
-            style={{
-              width: 9,
-              height: 9,
-              borderRadius: "50%",
-              background: c.hex,
-              border: "1px solid var(--pip-ring)",
-              display: "inline-block",
-              opacity: 0.55,
-            }}
+            className={`${styles.pip} ${styles.splash}`}
+            style={{ background: c.hex }}
           />
         ))}
       </span>
       {showCode && (
-        <span
-          className={dense ? "hide-mobile" : undefined}
-          style={{ fontSize: "0.85rem", fontVariantNumeric: "tabular-nums" }}
-        >
+        <span className={`${styles.code} ${dense ? "hide-mobile" : ""}`}>
           {cs.map((c) => c.code).join("")}
           {ss.length > 0 && (
             <span className="muted"> {identityString(splash).toLowerCase()}</span>

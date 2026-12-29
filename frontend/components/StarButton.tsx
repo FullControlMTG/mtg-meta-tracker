@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/SessionProvider";
 import { StarIcon } from "@/components/EngagementStats";
+import styles from "./StarButton.module.css";
 
 const plural = (n: number) => `${n} star${n === 1 ? "" : "s"}`;
 
@@ -54,7 +55,7 @@ export function StarButton({
   return (
     <button
       type="button"
-      className="star-button"
+      className={`star-button ${styles.star}`}
       aria-pressed={state.starred}
       // The visible content is only the count; name the control, and let aria-pressed
       // carry whether it is on.

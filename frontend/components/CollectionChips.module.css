@@ -1,0 +1,16 @@
+/* At every width, not only a phone's: a cube name with no spaces is one unbreakable
+   word, and a chip is nowrap, so without a cap it widens the page. The group is capped
+   at its line, a chip at the group, and the name truncates inside the chip (the chip
+   carries the full name in its title). */
+.chips {
+  max-width: 100%;
+}
+.chip {
+  max-width: 100%;
+}
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
