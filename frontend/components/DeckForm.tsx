@@ -24,6 +24,7 @@ import { ColorPips } from "@/components/ColorPips";
 import { CollectionPicker, type CollectionOption } from "@/components/CollectionPicker";
 import { ConflictNotice } from "@/components/ConflictNotice";
 import { FeatureCardPicker } from "@/components/FeatureCardPicker";
+import { InfoHint } from "@/components/InfoHint";
 import { Markdown } from "@/components/Markdown";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { Cluster, Field, FieldRow, Stack } from "@/components/layout";
@@ -49,6 +50,13 @@ export interface DeckFormValues {
   description: string;
   primer: string;
 }
+
+// The markdown each text field takes, on hover or focus of the "i" by its label.
+const DESCRIPTION_HINT =
+  "Supports inline markdown: **bold**, *italic*, links, and [[Card Name]] to link a card.";
+const PRIMER_HINT =
+  "Supports markdown: headings, lists, quotes, **bold**, *italic*, links, Scryfall " +
+  "images, and [[Card Name]] to link a card.";
 
 // What the page sends: the form's values, and whether the owner picker was offered.
 // An owner the picker didn't offer must not be sent — the backend only lets an admin
@@ -282,16 +290,20 @@ export function DeckForm(props: Props) {
           />
         </Field>
 
-        <Field label="Description" htmlFor="description">
+        {/* Not a Field: the InfoHint sits beside the <label>, not in it. Inside, a click
+            on the "i" would forward focus to the textarea, and the hint's text would
+            join the textarea's accessible name. Same label–control–count order and gap. */}
+        <Stack gap="xs">
+          <Cluster gap="xs" className={styles.labelLine}>
+            <label htmlFor="description">Description</label>
+            <InfoHint text={DESCRIPTION_HINT} />
+          </Cluster>
           <textarea
             id="description"
             className={styles.resizable}
             value={v.description}
             onChange={(e) => set("description", e.target.value)}
             rows={1}
-            placeholder={
-              "What the deck is about. **Bold**, *italic*, links and [[Card Name]]."
-            }
             aria-describedby="description-count"
           />
           <CharCount
@@ -299,7 +311,7 @@ export function DeckForm(props: Props) {
             length={descLen}
             max={DECK_DESCRIPTION_MAX_LEN}
           />
-        </Field>
+        </Stack>
 
         {/* Short fields share a row when there's room and stack on a phone. Each sits in
             its own grid track, which it can't push past, so Date played and Status no
@@ -450,7 +462,10 @@ export function DeckForm(props: Props) {
             can't sit inside a <label>. Same label–control–count order and gap. */}
         <Stack gap="xs">
           <Cluster justify="between" align="baseline">
-            <label htmlFor="primer">Primer</label>
+            <Cluster gap="xs" className={styles.labelLine}>
+              <label htmlFor="primer">Primer</label>
+              <InfoHint text={PRIMER_HINT} />
+            </Cluster>
             <div role="group" aria-label="Primer view" className={styles.tabs}>
               <button
                 type="button"
@@ -487,7 +502,6 @@ export function DeckForm(props: Props) {
               value={v.primer}
               onChange={(e) => set("primer", e.target.value)}
               rows={8}
-              placeholder="How the deck plays, in markdown. [[Card Name]] links a card."
               aria-describedby="primer-count"
             />
           )}
