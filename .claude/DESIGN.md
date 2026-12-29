@@ -888,6 +888,14 @@ added to the Go list and a new migration that renames any holder the same way
 (`0005` did this for `collections`), recorded in `laterReserved` in
 `store/profiles_test.go`, which checks the lists agree.
 
+An unknown URL 404s inside the app's own route tree at any depth. One segment lands
+on `[username]`, which calls `notFound()`; two or more land on
+`app/[username]/[...rest]/page.tsx`, which only calls `notFound()` and never fetches.
+Both render the root `app/not-found.tsx` with Nav and Footer. Nothing may fall
+through to Next's built-in `/_not-found`: `SessionProvider`'s mount-time
+`router.refresh()` can't apply that page's tree, falls back to a full reload, and
+loops. Static segments and the `/api` rewrite still win over the catch-all.
+
 ### Inbox and notifications
 
 `/inbox` holds two things: pending cube invites (`cube_invites`) and system messages
