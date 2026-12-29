@@ -166,10 +166,15 @@ carry a `Co-Authored-By:` trailer.
 **Code rules** — these are choices, not accidents:
 
 - No ORM. Hand-written SQL in `backend/internal/store/*.go`.
-- No Tailwind, no CSS modules, no CSS-in-JS. One stylesheet,
-  `frontend/app/globals.css`, of CSS custom properties (with a
-  `prefers-color-scheme: dark` block) and semantic classes; everything else is
-  inline `style={{…}}`.
+- No Tailwind, no CSS-in-JS. **Layout follows the six rules in
+  [DESIGN.md](DESIGN.md#frontend-layout)**: the parent owns spacing (`Stack`,
+  `Cluster`, `AutoGrid`, `PageHeader`, `Field`, `FieldRow` from
+  `components/layout/`), no inline layout styles (`style={{…}}` only for runtime data
+  values), new styles in a co-located CSS Module, mobile-first, `min-width: 0` on
+  flex/grid children, 44px touch targets. `frontend/app/globals.css` keeps the
+  tokens (colours, `--space-*`), element base rules and existing shared classes; add
+  no new global classes. Older code still uses inline styles; the layout tickets
+  migrate it.
 - No chart library. Every chart is hand-rolled SVG.
 - Routes live only in `backend/internal/httpapi/server.go`, each in exactly one
   of four tiers, pinned by `routes_test.go`:
@@ -186,8 +191,10 @@ carry a `Co-Authored-By:` trailer.
   A read checks exactly the objects its response exposes (I5,
   `route_objects_test.go`); see [DESIGN.md](DESIGN.md#api-surface).
 - Frontend components are flat in `frontend/components/`, PascalCase, named
-  exports.
-- One mobile breakpoint: `max-width: 640px`, at the bottom of `globals.css`.
+  exports; the layout primitives are the one subfolder, `components/layout/`.
+- One mobile breakpoint, 640px. New CSS is mobile-first, with wider-screen rules in
+  `@media (min-width: 641px)`; the older `max-width: 640px` blocks at the bottom of
+  `globals.css` stay until their page is migrated.
 - One `h1` per page. A page made of sections gives each a `.section-head` holding an
   `h2.section-title` and the section's actions on the same line, above its `.card`
   (see `/inbox`).
@@ -196,9 +203,10 @@ carry a `Co-Authored-By:` trailer.
   tables. Truncation is CSS-only, anything that truncates carries `title`, and a
   phone drops things only with `.hide-mobile` when they stay reachable on the item's
   page. `CollectionChips` takes `max`/`mobileMax` to collapse extras into a `+N`.
-- On a phone every control is a 32px touch target. Grow the hit area, not the row: an
-  invisible `::after`, or padding with a matching negative margin (`.tap-target` for a
-  standalone link). See the end of the 640px block.
+- On a touch screen (`pointer: coarse`) buttons, standalone links and form controls
+  are 44px targets (the rule at the very end of `globals.css`); older controls in the
+  640px block are still 32px. Grow the hit area, not the row: an invisible `::after`,
+  or padding with a matching negative margin (`.tap-target` for a standalone link).
 
 ## Constraints that break things silently
 

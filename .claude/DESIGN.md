@@ -645,6 +645,78 @@ and the picks after a sync finishes, and shows the featured-card 400 on the fiel
   `/admin/users/manage` and `/admin/users/add` (site admin: roles, delete, create
   users, reset passwords).
 
+## Frontend layout
+
+Every page is built from a few layout primitives with a fixed spacing scale, so
+siblings never collide: space between things belongs to the parent that holds them.
+Pages still on inline styles move over ticket by ticket.
+
+**Rules.**
+
+1. **A parent owns spacing.** A component never sets its own outer `margin`; the gap
+   between siblings comes from the parent's `Stack`, `Cluster` or `AutoGrid`.
+2. **No inline layout styles.** `style={{…}}` is only for runtime data values: a
+   colour from data, a computed position (hover previews), or a custom property
+   (`style={{ "--pct": … }}`). `display`, `flex*`, `grid*`, `gap`, `margin*`,
+   `padding*`, `width`/`height`, `font-size` and `text-align` go in CSS.
+3. **Where CSS lives.** Primitives and new component or page styles go in a co-located
+   CSS Module (`Foo.module.css` beside `Foo.tsx` or `page.tsx`). `globals.css` keeps
+   only tokens, element base rules and the existing shared classes; add no new global
+   classes.
+4. **Mobile-first.** Base styles are the phone layout. The one breakpoint is 640px,
+   written `@media (min-width: 641px)` for the wider screen. The older
+   `max-width: 640px` blocks stay until their page is migrated.
+5. **`min-width: 0`** on every flex or grid child that holds text or inputs, or wide
+   content (a date input on iOS, a table, a long name) pushes into its neighbour. The
+   primitives do this for their children.
+6. **Tap targets** for buttons, action-row links and form controls are at least
+   44×44px under `@media (pointer: coarse)`.
+
+**Tokens** (`:root` in `globals.css`): `--space-xs` 0.25rem, `--space-sm` 0.5rem,
+`--space-md` 1rem, `--space-lg` 1.5rem, `--space-xl` 2.5rem. A primitive's `gap` prop
+(`"xs"`…`"xl"`) maps one-to-one onto them.
+
+**Primitives** (`components/layout/`, imported from `@/components/layout`; server
+components, each with its own `.module.css`). `Stack`, `Cluster` and `AutoGrid` take
+`as` (the element, default `div`) and `className`.
+
+- `Stack({ gap = "md" })` — vertical flow; children get `margin-block: 0`.
+- `Cluster({ gap = "sm", justify = "start", align = "center" })` — a row that always
+  wraps; `justify` is `start | between | end`, `align` is `center | baseline | start`.
+- `AutoGrid({ min = "16rem", gap = "md" })` — equal columns,
+  `repeat(auto-fit, minmax(min(<min>, 100%), 1fr))`; one column below `min`.
+- `PageHeader({ title, meta, actions, children })` — a `header`: the `h1` (wraps
+  anywhere), then a `Cluster` of `meta`, then `children` (chips), then a `Cluster` of
+  `actions`. An omitted slot renders nothing.
+- `Field({ label, htmlFor, hint, error, children })` — label (`htmlFor` the control's
+  id), control, hint, then `error` with `role="alert"` in `--bad`; gap `xs`.
+- `FieldRow({ children })` — short `Field`s side by side, stacked on a phone
+  (`AutoGrid` with `min="11rem"`, gap `md`).
+
+**Base control fixes** (`globals.css`). Inputs, selects and textareas get
+`min-width: 0; max-width: 100%`. On iOS (`@supports (-webkit-touch-callout: none)`)
+date and time inputs drop their native appearance, which otherwise sizes them to
+their content and spills them out of a narrow column; the tap still opens the native
+picker.
+
+**Modal** (`components/Modal.tsx`, styles in `Modal.module.css`). The default dialog
+is a panel of at most `min(520px, 100vw − 2 × --space-md)`, bottom-aligned on a phone
+and centred above 640px. `variant="sheet"` (a deck primer) is full-screen on a phone
+and an 820px-wide, viewport-tall panel above 640px, over a blurred page. In both the
+body is what scrolls, so the header and its close button stay put.
+
+**Definition of done** for a layout change, at 360, 390, 768 and 1280px wide in light
+and dark mode, on every page it touches:
+
+- no element overlaps another;
+- no horizontal page scroll (`document.documentElement.scrollWidth <=
+  window.innerWidth`), except inside an explicitly scrollable table wrapper;
+- a long name (60+ characters, no spaces) wraps rather than overflowing;
+- `grep 'style={{'` finds only data-value styles;
+- 1280px looks the same or better, with no feature or behaviour change;
+- `npx tsc --noEmit` and `npm run build` pass, and the PR has 360px and 1280px
+  screenshots of each page (or says the step was skipped).
+
 ## Key decisions
 
 ### Visibility model

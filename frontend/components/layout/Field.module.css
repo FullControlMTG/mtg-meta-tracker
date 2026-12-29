@@ -1,0 +1,8 @@
+.hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.error {
+  font-size: 0.85rem;
+  color: var(--bad);
+}

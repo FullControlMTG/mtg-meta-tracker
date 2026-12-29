@@ -96,10 +96,11 @@ password under `/settings`; an admin can reset anyone's without knowing the old 
 House rules, so the codebase stays one thing rather than five:
 
 - **No ORM.** Hand-written SQL in `backend/internal/store/*.go`.
-- **No Tailwind, no CSS modules, no CSS-in-JS.** One global stylesheet,
-  `frontend/app/globals.css`, built on CSS custom properties (with a
-  `prefers-color-scheme: dark` block) plus semantic classes; everything else is
-  inline `style={{…}}`.
+- **No Tailwind, no CSS-in-JS.** `frontend/app/globals.css` holds the CSS custom
+  properties (with a `prefers-color-scheme: dark` block), element base rules and the
+  existing shared classes. New styles go in a co-located CSS Module, and layout comes
+  from the primitives in `frontend/components/layout/` (see "Frontend layout" in
+  `.claude/DESIGN.md`). Inline `style={{…}}` is for runtime data values only.
 - **No chart library.** Every chart — `ColorWinrateChart`, `RadarChart`,
   `ColorTrendChart` — is hand-rolled SVG.
 - **Routes live in one place**: `backend/internal/httpapi/server.go` is the source
@@ -107,7 +108,7 @@ House rules, so the codebase stays one thing rather than five:
   (readable signed out; the handler applies the visibility rules), Authenticated,
   or Admin.
 - Frontend components are flat in `frontend/components/`, PascalCase, named
-  exports.
+  exports; the layout primitives are the one subfolder, `components/layout/`.
 
 ## Database
 

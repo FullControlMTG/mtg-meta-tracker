@@ -1,0 +1,9 @@
+.stack {
+  display: flex;
+  flex-direction: column;
+}
+/* The parent owns spacing: a child's own block margins (an h2's, a p's) would stack on
+   top of the gap. */
+.stack > * {
+  margin-block: 0;
+}

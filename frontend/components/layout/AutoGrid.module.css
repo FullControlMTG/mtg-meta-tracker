@@ -1,0 +1,11 @@
+/* min(<min>, 100%) lets a single column shrink below <min> on a screen narrower than
+   it, instead of overflowing. The minimum comes in as --auto-grid-min. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--auto-grid-min, 16rem), 100%), 1fr));
+}
+/* A grid item's default min-width is its content, so wide content (a date input on
+   iOS, a table) would push past its track into the next one. */
+.grid > * {
+  min-width: 0;
+}
