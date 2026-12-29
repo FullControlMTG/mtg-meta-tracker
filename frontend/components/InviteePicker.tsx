@@ -1,7 +1,10 @@
 "use client";
 
 import type { PublicUser } from "@/lib/api";
+import { cx } from "@/lib/cx";
 import { UserSearch } from "@/components/UserSearch";
+import { Stack } from "@/components/layout";
+import styles from "./InviteePicker.module.css";
 
 function addInvitee(selected: string[], id: string): string[] {
   return selected.includes(id) ? selected : [...selected, id];
@@ -31,7 +34,7 @@ export function InviteePicker({
   const available = users.filter((u) => !selected.includes(u.id));
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.25rem" }}>
+    <Stack gap="sm">
       <UserSearch
         users={available}
         onSelect={(u) => onChange(addInvitee(selected, u.id))}
@@ -39,45 +42,21 @@ export function InviteePicker({
       />
 
       {chosen.length > 0 && (
-        <ul
-          className="chips"
-          aria-label="Invitees"
-          style={{ listStyle: "none", margin: 0, padding: 0, maxWidth: "100%" }}
-        >
+        <ul className={cx("chips", styles.chips)} aria-label="Invitees">
           {chosen.map((u) => (
             <li
               key={u.id}
-              className="chip"
+              className={cx("chip", styles.chip)}
               title={`${u.display_name} @${u.username}`}
-              style={{ gap: "0.35rem", padding: "0 0 0 8px", maxWidth: "100%", minWidth: 0 }}
             >
-              <span
-                className="chip-name"
-                style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
-              >
+              <span className={cx("chip-name", styles.name)}>
                 {u.display_name} <span className="muted">@{u.username}</span>
               </span>
               <button
                 type="button"
+                className={styles.remove}
                 aria-label={`Remove ${u.display_name}`}
                 onClick={() => onChange(removeInvitee(selected, u.id))}
-                // A 32px touch target that doesn't grow the chip: the negative block
-                // margin hands the extra height back to the line.
-                style={{
-                  flex: "none",
-                  width: 32,
-                  height: 32,
-                  margin: "-7px 0",
-                  padding: 0,
-                  border: "none",
-                  borderRadius: 999,
-                  background: "transparent",
-                  color: "inherit",
-                  font: "inherit",
-                  fontSize: "1rem",
-                  lineHeight: 1,
-                  cursor: "pointer",
-                }}
               >
                 ×
               </button>
@@ -85,6 +64,6 @@ export function InviteePicker({
           ))}
         </ul>
       )}
-    </div>
+    </Stack>
   );
 }

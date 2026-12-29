@@ -1,0 +1,15 @@
+.error {
+  color: var(--bad);
+}
+.sub {
+  font-weight: 400;
+}
+/* The buttons sit at the row's end, like a .row-aside, but keep .row-meta's size. */
+.actions {
+  margin-left: auto;
+}
+/* .button's padding sized to the ghost button beside it, to keep the row from being
+   all button on a phone. */
+button.accept {
+  padding: 0.35rem 0.75rem;
+}

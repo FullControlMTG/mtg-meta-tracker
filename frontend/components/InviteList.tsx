@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { apiGetOptional, apiPost, type CubeInvite } from "@/lib/api";
+import { cx } from "@/lib/cx";
+import { Stack } from "@/components/layout";
+import styles from "./InviteList.module.css";
 
 // The caller's pending cube invites, with accept/decline. Shared by the dashboard and
 // the /inbox page. onChange fires after a response so a host can refresh a
@@ -30,8 +33,8 @@ export function InviteList({ onChange }: { onChange?: () => void }) {
   if (invites.length === 0) return <p className="empty-prompt">No pending invites.</p>;
 
   return (
-    <div>
-      {err && <p style={{ color: "var(--bad)" }}>{err}</p>}
+    <Stack gap="sm">
+      {err && <p className={styles.error}>{err}</p>}
       <ul className="row-list">
         {invites.map((i) => {
           const label = i.invited_by
@@ -44,19 +47,16 @@ export function InviteList({ onChange }: { onChange?: () => void }) {
               <span className="row-title" title={label}>
                 {i.cube_name}
                 {i.invited_by && (
-                  <span className="muted" style={{ fontWeight: 400 }}>
+                  <span className={cx("muted", styles.sub)}>
                     {" "}
                     · invited by {i.invited_by}
                   </span>
                 )}
               </span>
-              <span className="row-meta" style={{ marginLeft: "auto" }}>
-                {/* .button's padding sized to the ghost button beside it, to keep the row
-                    from being all button on a phone. */}
+              <span className={cx("row-meta", styles.actions)}>
                 <button
                   type="button"
-                  className="button"
-                  style={{ padding: "0.35rem 0.75rem" }}
+                  className={cx("button", styles.accept)}
                   onClick={() => respond(i, true)}
                 >
                   Accept
@@ -73,6 +73,6 @@ export function InviteList({ onChange }: { onChange?: () => void }) {
           );
         })}
       </ul>
-    </div>
+    </Stack>
   );
 }

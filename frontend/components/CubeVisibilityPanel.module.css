@@ -1,0 +1,15 @@
+.note {
+  font-size: 0.85rem;
+}
+/* A .button that sits beside a real one without competing with it. button. so it
+   outranks the global .button whichever stylesheet loads last. */
+button.secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+/* A cube with many decks would push the modal's buttons off the screen. */
+.impactList {
+  max-height: 12rem;
+  overflow-y: auto;
+}
