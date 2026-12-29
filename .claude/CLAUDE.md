@@ -204,8 +204,9 @@ carry a `Co-Authored-By:` trailer.
   page. `CollectionChips` takes `max`/`mobileMax` to collapse extras into a `+N`.
 - On a touch screen (`pointer: coarse`) buttons, standalone links and form controls
   are 44px targets (the rule at the very end of `globals.css`); on a narrow screen
-  without a coarse pointer the phone-first rules give 32px. Grow the hit area, not the row: an invisible `::after`,
-  or padding with a matching negative margin (`.tap-target` for a standalone link).
+  without a coarse pointer the phone-first rules give 32px. Grow the hit area, not
+  the row: an invisible `::after`, or padding with a matching negative margin
+  (`.tap-target` for a standalone link).
 
 ## Constraints that break things silently
 
