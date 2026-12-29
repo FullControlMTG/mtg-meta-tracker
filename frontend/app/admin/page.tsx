@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AutoGrid, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
 import styles from "./page.module.css";
 
 // The admin home: one box per admin area. Add a section by adding an entry here plus its
@@ -28,10 +29,10 @@ export default function AdminHome() {
       <h1>Admin</h1>
       <AutoGrid min="15rem" gap="md">
         {sections.map((s) => (
-          <Link key={s.href} href={s.href} className={`card ${styles.section}`}>
+          <Link key={s.href} href={s.href} className={cx("card", styles.section)}>
             <Stack gap="xs">
               <strong className={styles.title}>{s.title}</strong>
-              <p className={`muted ${styles.desc}`}>{s.desc}</p>
+              <p className={cx("muted", styles.desc)}>{s.desc}</p>
             </Stack>
           </Link>
         ))}

@@ -28,8 +28,8 @@ import { cx } from "@/lib/cx";
 import styles from "./AnnouncementEditor.module.css";
 
 const FIELDS = ["markdown", "color", "audiences", "locations"] as const;
-type Field = (typeof FIELDS)[number];
-const isField = (f: string): f is Field => (FIELDS as readonly string[]).includes(f);
+type FieldName = (typeof FIELDS)[number];
+const isField = (f: string): f is FieldName => (FIELDS as readonly string[]).includes(f);
 
 // Ticks or unticks one value of a multi-select, keeping the set in enum order.
 function toggled<T extends string>(
@@ -69,7 +69,7 @@ export function AnnouncementEditor({
   // Created off, so a draft is previewed before it goes live.
   const [enabled, setEnabled] = useState(initial?.enabled ?? false);
   const [busy, setBusy] = useState(false);
-  const [fieldErr, setFieldErr] = useState<{ field: Field; msg: string } | null>(null);
+  const [fieldErr, setFieldErr] = useState<{ field: FieldName; msg: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
   const len = announcementLength(markdown);
@@ -112,7 +112,7 @@ export function AnnouncementEditor({
     }
   }
 
-  const errFor = (f: Field) => (fieldErr?.field === f ? fieldErr.msg : undefined);
+  const errFor = (f: FieldName) => (fieldErr?.field === f ? fieldErr.msg : undefined);
   // The fieldsets aren't Fields (a legend, not a label), so they render their own.
   const choiceErr = (msg: string | false | undefined) =>
     msg && <p className={styles.error}>{msg}</p>;

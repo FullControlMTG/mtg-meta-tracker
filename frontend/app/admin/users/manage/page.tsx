@@ -75,9 +75,9 @@ export default function ManageUsersPage() {
 
 // One account: name, then its actions at the end of the line. The name gives way with
 // an ellipsis down to 12rem; past that the controls wrap under it, so they stay on
-// screen at any width. Resetting a password opens its form under the row rather than in it, since an
-// input and two buttons don't fit on one line — the li carries the divider so the form
-// reads as part of the same account.
+// screen at any width. Resetting a password opens its form under the row rather than
+// in it, since an input and two buttons don't fit on one line — the li carries the
+// divider so the form reads as part of the same account.
 function UserRow({
   user,
   isMe,
