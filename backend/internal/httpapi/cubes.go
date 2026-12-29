@@ -44,6 +44,25 @@ func (s *Server) cubeView(r *http.Request, c *domain.Cube) map[string]any {
 	return s.cubeViews(r, []domain.Cube{*c})[0]
 }
 
+// cubeViewFor is cubeView plus viewer_role, the caller's own role in the cube, for
+// the single-cube reads that drive Manage gating. It is omitted for an anonymous
+// caller and a non-member, site admins included: their access isn't a cube role.
+// Listings don't carry it; that would be one more query per cube.
+func (s *Server) cubeViewFor(r *http.Request, c *domain.Cube) map[string]any {
+	view := s.cubeView(r, c)
+	caller := appctx.From(r.Context())
+	if !caller.IsAuthenticated() {
+		return view
+	}
+	role, err := s.store.CubeRole(r.Context(), c.ID, caller.UserID)
+	if err != nil {
+		log.Printf("cube %s: viewer role: %v", c.ID, err)
+	} else if role != "" {
+		view["viewer_role"] = role
+	}
+	return view
+}
+
 func (s *Server) enqueueCubeSync(r *http.Request, id uuid.UUID) {
 	_ = s.store.EnqueueJob(r.Context(), "sync_cube",
 		map[string]string{"cube_id": id.String()}, "sync_cube:"+id.String())
@@ -83,7 +102,7 @@ func (s *Server) handleGetCube(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, statusForStoreErr(err), "cube not found")
 		return
 	}
-	writeJSON(w, http.StatusOK, s.cubeView(r, c))
+	writeJSON(w, http.StatusOK, s.cubeViewFor(r, c))
 }
 
 func (s *Server) handleGetCubeCards(w http.ResponseWriter, r *http.Request) {
