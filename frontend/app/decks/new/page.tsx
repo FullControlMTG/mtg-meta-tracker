@@ -7,6 +7,7 @@ import {
   apiGetOptional,
   createDecklist,
   type DecklistCreate,
+  type DecklistDetail,
   type PublicUser,
   type Today,
 } from "@/lib/api";
@@ -49,13 +50,18 @@ export default function NewDeckPage({
     if (v.archetype) body.archetype = v.archetype as Archetype;
     if (canAssign && v.userId) body.user_id = v.userId;
     if (v.featuredNames.length > 0) body.featured_card_names = v.featuredNames;
+    if (v.description.trim()) body.description = v.description;
+    if (v.primer.trim()) body.primer = v.primer;
     const w = parseInt(v.wins, 10) || 0;
     const l = parseInt(v.losses, 10) || 0;
     if (w || l) {
       body.wins = w;
       body.losses = l;
     }
-    const detail = await createDecklist(body);
+    return createDecklist(body);
+  }
+
+  function saved(detail: DecklistDetail) {
     router.push(`/decks/${detail.decklist.id}`);
   }
 
@@ -89,10 +95,13 @@ export default function NewDeckPage({
           wins: "",
           losses: "",
           featuredNames: [],
+          description: "",
+          primer: "",
         }}
         submitLabel="Create deck"
         busyLabel="Creating…"
         onSubmit={submit}
+        onSaved={saved}
       />
     </main>
   );

@@ -10,6 +10,7 @@ import {
   listUserCubes,
   type Collection,
   type Combo,
+  type DecklistDetail,
   type InferColorsResult,
   type NotMemberDetails,
   type PublicUser,
@@ -17,10 +18,13 @@ import {
 import { ARCHETYPES, STATUSES } from "@/lib/decklist";
 import { FORMATS, formatLabel, isKnownFormat } from "@/lib/formats";
 import { mainBoardNames } from "@/lib/decklistNames";
+import { DECK_DESCRIPTION_MAX_LEN, DECK_PRIMER_MAX_LEN, deckTextLength } from "@/lib/deckText";
+import { CharCount } from "@/components/CharCount";
 import { ColorPips } from "@/components/ColorPips";
 import { CollectionPicker, type CollectionOption } from "@/components/CollectionPicker";
 import { ConflictNotice } from "@/components/ConflictNotice";
 import { FeatureCardPicker } from "@/components/FeatureCardPicker";
+import { Markdown } from "@/components/Markdown";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 
 export interface DeckFormValues {
@@ -38,6 +42,9 @@ export interface DeckFormValues {
   losses: string;
   // 0–3 main-board names for the deck's tile art, in pick order.
   featuredNames: string[];
+  // Inline markdown shown under the deck's name, and the block-markdown primer.
+  description: string;
+  primer: string;
 }
 
 // What the page sends: the form's values, and whether the owner picker was offered.
@@ -60,7 +67,10 @@ type Props = {
   submitLabel: string;
   busyLabel: string;
   // Throws on failure; the form keeps every field as typed and renders the error.
-  onSubmit: (s: DeckFormSubmit) => Promise<void>;
+  onSubmit: (s: DeckFormSubmit) => Promise<DecklistDetail>;
+  // A clean save. A save whose card references didn't all resolve stays on the form
+  // to say so instead, with a link to the deck.
+  onSaved: (d: DecklistDetail) => void;
 } & ({ mode: "create" } | { mode: "edit"; deckId: string });
 
 // The deck fields shared by /decks/new and /decks/<id>/edit: the owner picker, the
@@ -87,6 +97,14 @@ export function DeckForm(props: Props) {
   const [combos, setCombos] = useState<Combo[]>([]);
   const [err, setErr] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const [primerPreview, setPrimerPreview] = useState(false);
+  // The saved deck and the reference names it couldn't match, after a save that had any.
+  const [saved, setSaved] = useState<{ id: string; refs: string[] } | null>(null);
+  const descLen = deckTextLength(v.description);
+  const primerLen = deckTextLength(v.primer);
+  const textTooLong = descLen > DECK_DESCRIPTION_MAX_LEN || primerLen > DECK_PRIMER_MAX_LEN;
+  // A created deck exists now: submitting the create form again would make a second one.
+  const created = mode === "create" && saved !== null;
   // The picker offers the list's main-board names as typed right now, so a card can
   // be featured before the deck is saved.
   const listNames = useMemo(() => mainBoardNames(v.raw), [v.raw]);
@@ -213,13 +231,18 @@ export function DeckForm(props: Props) {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (textTooLong || created) return;
     setBusy(true);
     setErr(null);
+    setSaved(null);
     try {
       // A record typed and then hidden (box unchecked, or every cube removed) must not
       // be sent.
       const values = showRecord && trackRecord ? v : { ...v, wins: "", losses: "" };
-      await props.onSubmit({ values, canAssign });
+      const d = await props.onSubmit({ values, canAssign });
+      const refs = d.unresolved_refs ?? [];
+      if (refs.length > 0) setSaved({ id: d.decklist.id, refs });
+      else props.onSaved(d);
     } catch (e) {
       setErr(e);
     } finally {
@@ -244,6 +267,18 @@ export function DeckForm(props: Props) {
 
       <label htmlFor="name">Deck name</label>
       <input id="name" value={v.name} onChange={(e) => set("name", e.target.value)} required />
+
+      <label htmlFor="description">Description</label>
+      <textarea
+        id="description"
+        value={v.description}
+        onChange={(e) => set("description", e.target.value)}
+        rows={1}
+        placeholder="What the deck is about. **Bold**, *italic*, links and [[Card Name]]."
+        aria-describedby="description-count"
+        style={{ resize: "vertical" }}
+      />
+      <CharCount id="description-count" length={descLen} max={DECK_DESCRIPTION_MAX_LEN} />
 
       <div className="form-row">
         <div>
@@ -381,6 +416,52 @@ export function DeckForm(props: Props) {
         </div>
       )}
 
+      <div className="deck-primer-head">
+        <label htmlFor="primer">Primer</label>
+        <div role="group" aria-label="Primer view" className="deck-primer-tabs">
+          <button
+            type="button"
+            className={`ghost-button${primerPreview ? "" : " active"}`}
+            aria-pressed={!primerPreview}
+            onClick={() => setPrimerPreview(false)}
+          >
+            Write
+          </button>
+          <button
+            type="button"
+            className={`ghost-button${primerPreview ? " active" : ""}`}
+            aria-pressed={primerPreview}
+            onClick={() => setPrimerPreview(true)}
+          >
+            Preview
+          </button>
+        </div>
+      </div>
+      {/* Preview has no card refs to hand Markdown — they resolve on save — so every
+          [[Card Name]] shows as an unresolved link until then. */}
+      {primerPreview ? (
+        <div className="card deck-primer-preview">
+          {v.primer.trim() ? (
+            <Markdown profile="block" source={v.primer} />
+          ) : (
+            <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
+              Nothing to preview yet.
+            </p>
+          )}
+        </div>
+      ) : (
+        <textarea
+          id="primer"
+          value={v.primer}
+          onChange={(e) => set("primer", e.target.value)}
+          rows={8}
+          placeholder="How the deck plays, in markdown. [[Card Name]] links a card."
+          aria-describedby="primer-count"
+          style={{ resize: "vertical" }}
+        />
+      )}
+      <CharCount id="primer-count" length={primerLen} max={DECK_PRIMER_MAX_LEN} />
+
       <div style={{ marginTop: "0.75rem" }}>
         <FeatureCardPicker
           label="Feature cards (up to 3)"
@@ -447,9 +528,29 @@ export function DeckForm(props: Props) {
         </div>
       )}
 
-      <button className="button" style={{ marginTop: "1rem" }} disabled={busy}>
-        {busy ? props.busyLabel : props.submitLabel}
-      </button>
+      {saved && (
+        <p
+          className="muted"
+          role="status"
+          style={{ margin: "0.75rem 0 0", fontSize: "0.85rem" }}
+        >
+          Saved · {saved.refs.length} unresolved card reference
+          {saved.refs.length > 1 ? "s" : ""}: {saved.refs.join(", ")} ·{" "}
+          <Link href={`/decks/${saved.id}`} className="tap-target">
+            View deck
+          </Link>
+        </p>
+      )}
+
+      {!created && (
+        <button
+          className="button"
+          style={{ marginTop: "1rem" }}
+          disabled={busy || textTooLong}
+        >
+          {busy ? props.busyLabel : props.submitLabel}
+        </button>
+      )}
     </form>
   );
 }

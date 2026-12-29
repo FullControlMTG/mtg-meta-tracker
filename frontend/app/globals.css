@@ -1675,11 +1675,34 @@ table.table-dense td.cell-fill {
 .announcement-move {
   padding-inline: 0.55rem;
 }
-.announcement-count {
+.char-count {
   margin: 0.25rem 0 0;
   font-size: 0.8rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+/* The deck form's primer label shares its line with the Write/Preview switch. */
+.deck-primer-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.deck-primer-head label {
+  margin: 0 0 0.25rem;
+}
+.deck-primer-tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.25rem;
+}
+/* Sized like the textarea it stands in for, so toggling doesn't jump the form. */
+.deck-primer-preview {
+  margin: 0;
+  min-height: 10rem;
+  max-height: 32rem;
+  overflow-y: auto;
 }
 .announcement-field-error {
   margin: 0.25rem 0 0;
