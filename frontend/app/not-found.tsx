@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { Stack } from "@/components/layout";
 
-// The root 404, for notFound() anywhere and for URLs no route matches. Without it
-// an unmatched URL got Next's built-in /_not-found, and SessionProvider's
-// mount-time router.refresh() on that page fell back to a full reload, which
-// mounted SessionProvider again: a reload loop.
+// The root 404, rendered for notFound() anywhere so it keeps Nav and Footer. It does
+// not stop the reload loop on its own: that needs [username]/[...rest]/page.tsx.
 export default function NotFound() {
   return (
     <Stack as="main" className="container">
