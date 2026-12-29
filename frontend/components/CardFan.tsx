@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { scryfallCardUrl } from "@/lib/scryfall";
+import styles from "./CardFan.module.css";
 
 const DEFAULT_MIN_CARD_W = 200; // minimum readable card width in px → drives column count
 const DEFAULT_MAX_COLS = 8; // a cube section holds far more cards than a deck; more columns → shorter
@@ -74,7 +75,10 @@ export function CardFan({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const update = () => setDims(computeDims(el.offsetWidth, maxCols, minCardW));
+    // The fractional width, not offsetWidth: a rounded-up width makes the columns add
+    // up to a fraction of a pixel more than the box, which on a phone is page scroll.
+    const update = () =>
+      setDims(computeDims(el.getBoundingClientRect().width, maxCols, minCardW));
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
@@ -93,10 +97,11 @@ export function CardFan({
   }
 
   return (
-    <div ref={containerRef} style={{ display: "flex", alignItems: "flex-start", width: "100%" }}>
+    <div ref={containerRef} className={styles.fan}>
       {dims &&
         columns.map((col, ci) => (
-          <div key={ci} style={{ width: dims.cardW, flexShrink: 0, position: "relative" }}>
+          // The measured column width is the one inline value: it comes from the container.
+          <div key={ci} className={styles.column} style={{ width: dims.cardW }}>
             {col.map((c, i) => {
               const key = `${ci}-${i}`;
               const href = scryfallCardUrl(c);
@@ -116,11 +121,12 @@ export function CardFan({
               return (
                 <div
                   key={key}
+                  className={styles.card}
                   onMouseEnter={() => setLifted(key)}
                   onMouseLeave={() => setLifted((k) => (k === key ? null : k))}
+                  // The overlap and the stacking order are computed per card.
                   style={{
                     marginTop: i === 0 ? 0 : -(dims.cardH - dims.strip),
-                    position: "relative",
                     zIndex: lifted === key ? withArt.length : i,
                   }}
                 >

@@ -1,0 +1,29 @@
+/* A form page: one column narrower than the 1040px .container, for line length. */
+.page {
+  max-width: 760px;
+}
+
+/* The back link names the deck, and a long unbroken name wraps rather than widening
+   the page. */
+.back {
+  overflow-wrap: anywhere;
+}
+
+/* A W/L count is a few digits; a full-width number field reads as a text box. */
+.count {
+  width: 90px;
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.error {
+  color: var(--bad);
+}
+
+/* button.danger outranks the global .button's accent background. */
+button.danger {
+  background: var(--bad, #b00);
+  color: #fff;
+}

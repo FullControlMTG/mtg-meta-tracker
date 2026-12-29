@@ -1,0 +1,124 @@
+/* Mobile-first: the base rules are the phone, the min-width block the desktop. The
+   picker sits in a Field, which spaces the picks from the label and the input. */
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: pick;
+}
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.15rem 0.2rem 0.15rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  counter-increment: pick;
+}
+/* The pick order is the render order on the tile, so it's shown, not just implied. */
+.pick::before {
+  content: counter(pick);
+  margin-right: 0.35rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.name {
+  min-width: 0;
+  margin-right: 0.2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The hit area spills into the chip's padding and the gap, so the chip doesn't grow:
+   32px on a phone. */
+.btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: -0.25rem;
+}
+.btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--grid);
+}
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.field {
+  position: relative;
+}
+.options {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.option {
+  padding: 0.55rem 0.6rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.option[aria-selected="true"] {
+  background: var(--accent-weak);
+  color: var(--text);
+}
+
+@media (min-width: 641px) {
+  .btn::after {
+    content: none;
+  }
+  .option {
+    padding-block: 0.4rem;
+  }
+}
+
+/* Touch, any width: 44px targets. The buttons widen (the name truncates to make
+   room) and the hit area grows past their box vertically, so the chip's height
+   stays put. */
+@media (pointer: coarse) {
+  .btn {
+    width: 2.75rem;
+  }
+  .btn::after {
+    content: "";
+    inset: -10px 0;
+  }
+  .option {
+    min-height: 44px;
+  }
+}

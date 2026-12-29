@@ -2,6 +2,8 @@ import { Fragment } from "react";
 import Image from "next/image";
 import type { Combo } from "@/lib/api";
 import { scryfallCardUrl } from "@/lib/scryfall";
+import { Cluster, Stack } from "@/components/layout";
+import styles from "./ComboList.module.css";
 
 // Two or three pieces at this width sit on one row inside the 1040px container,
 // and a phone drops to one per row rather than shrinking them past reading size.
@@ -29,11 +31,11 @@ export function ComboList({
   if (combos.length === 0) return null;
 
   return (
-    <section style={{ marginTop: "1.5rem" }}>
+    <Stack as="section" gap="sm">
       {title && (
-        <h2 style={{ marginBottom: "0.5rem" }}>
+        <h2 className={styles.title}>
           {title}{" "}
-          <span className="muted" style={{ fontWeight: 400 }}>
+          <span className={`muted ${styles.count}`}>
             ({combos.length})
           </span>
         </h2>
@@ -43,11 +45,8 @@ export function ComboList({
           the line goes under the whole combo, not between its name and its cards. */}
       <ul className="row-list">
         {combos.map((combo) => (
-          <li
-            key={combo.id}
-            style={{ borderBottom: "1px solid var(--border)", paddingBottom: "0.75rem" }}
-          >
-            <div className="row" style={{ borderBottom: "none" }}>
+          <Stack as="li" gap="xs" key={combo.id} className={styles.combo}>
+            <div className={`row ${styles.head}`}>
               <strong className="row-title" title={combo.name}>
                 {combo.name}
               </strong>
@@ -56,19 +55,11 @@ export function ComboList({
             {/* Prose, and shown nowhere else, so it wraps rather than truncating out of
                 reach of a touch screen. */}
             {combo.description && (
-              <p className="muted" style={{ margin: "0 0 0.25rem", fontSize: "0.9rem" }}>
+              <p className={`muted ${styles.description}`}>
                 {combo.description}
               </p>
             )}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "0.5rem",
-                marginTop: "0.25rem",
-              }}
-            >
+            <Cluster gap="sm">
               {combo.cards.map((c, i) => {
                 const missing = missingCardIds?.has(c.card_id) ?? false;
                 const href = scryfallCardUrl(c);
@@ -79,7 +70,7 @@ export function ComboList({
                       alt={c.card_name}
                       width={PIECE_W}
                       height={PIECE_H}
-                      style={{ width: "100%", height: "auto", display: "block", borderRadius: 10 }}
+                      className={styles.pieceImage}
                       unoptimized
                     />
                     {missing && <span className="combo-missing">Not active in cube</span>}
@@ -89,7 +80,7 @@ export function ComboList({
                   <Fragment key={c.card_id}>
                     {/* The pieces read as "A + B (+ C)"; the sign is decoration. */}
                     {i > 0 && (
-                      <span className="muted" aria-hidden style={{ fontSize: "1.4rem" }}>
+                      <span className={`muted ${styles.plus}`} aria-hidden>
                         +
                       </span>
                     )}
@@ -114,10 +105,10 @@ export function ComboList({
                   </Fragment>
                 );
               })}
-            </div>
-          </li>
+            </Cluster>
+          </Stack>
         ))}
       </ul>
-    </section>
+    </Stack>
   );
 }

@@ -1,0 +1,11 @@
+/* No outer margin: the field holding it spaces it from its control. */
+.count {
+  margin: 0;
+  font-size: 0.8rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* Outranks .muted's colour, which is set in globals.css. */
+.count.over {
+  color: var(--bad);
+}

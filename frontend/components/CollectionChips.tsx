@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Collection } from "@/lib/api";
 import { cubePath } from "@/lib/cube";
+import styles from "./CollectionChips.module.css";
 
 // Why a deck shows up in a list: the cubes it is filed under, each linking to its
 // cube, or a muted "Standalone" when it is filed under none. Tolerates a missing list
@@ -28,16 +29,16 @@ export function CollectionChips({
   const mobileHidden = collections.slice(mobileShown);
   const sameCount = hidden.length === mobileHidden.length;
   return (
-    <span className="chips">
+    <span className={`chips ${styles.chips}`}>
       {collections.slice(0, shown).map((c, i) => (
         <Link
           key={c.id}
           href={cubePath(c.id)}
-          className={i < mobileShown ? "chip" : "chip hide-mobile"}
+          className={`chip ${styles.chip}${i < mobileShown ? "" : " hide-mobile"}`}
           // The name can truncate on a phone, so the full one is always in the title.
           title={c.is_public ? c.name : `${c.name} (private cube)`}
         >
-          <span className="chip-name">{c.name}</span>
+          <span className={`chip-name ${styles.name}`}>{c.name}</span>
           {!c.is_public && (
             <span className="chip-private" aria-label="private">
               &nbsp;·&nbsp;private

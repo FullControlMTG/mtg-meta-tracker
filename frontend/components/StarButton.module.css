@@ -1,0 +1,7 @@
+/* Rule 6: a 44px target on touch. `button.star` outranks the 640px block's 2rem
+   `.star-button`; beside the action bar's 44px buttons the row is no taller. */
+@media (pointer: coarse) {
+  button.star {
+    min-height: 44px;
+  }
+}

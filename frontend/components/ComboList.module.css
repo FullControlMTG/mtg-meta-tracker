@@ -1,0 +1,29 @@
+/* Wraps: a combo title names its cube, and a long cube name must not widen the page. */
+.title {
+  overflow-wrap: anywhere;
+}
+.count {
+  font-weight: 400;
+}
+/* The divider is the li's (see ComboList.tsx); `.combo .head` outranks the global
+   `.row`'s own border. */
+.combo {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.75rem;
+}
+.combo .head {
+  border-bottom: none;
+}
+.description {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+.pieceImage {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 10px;
+}
+.plus {
+  font-size: 1.4rem;
+}

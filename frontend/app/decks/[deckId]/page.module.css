@@ -1,0 +1,14 @@
+/* The "by … · date · cards" line is one meta item; a long unbroken display name or
+   archetype wraps instead of widening the page. */
+.byline {
+  overflow-wrap: anywhere;
+}
+
+.description {
+  overflow-wrap: anywhere;
+}
+
+.note {
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}

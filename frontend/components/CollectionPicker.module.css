@@ -1,0 +1,50 @@
+/* Selectors pair the global .chips/.chip with these classes, so the overrides win
+   whatever order the stylesheets load in. */
+.chips.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+}
+.chip.chip {
+  gap: 0.35rem;
+  padding: 0 0 0 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+/* A long cube name truncates inside the chip rather than widening it; the chip
+   carries the full name in its title. */
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A 32px target that doesn't grow the chip: the negative block margin hands the extra
+   height back to the line. */
+.remove {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -7px 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+/* 44px on touch, still without growing the chip: an invisible hit area past the
+   button's box. */
+@media (pointer: coarse) {
+  .remove {
+    position: relative;
+  }
+  .remove::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
