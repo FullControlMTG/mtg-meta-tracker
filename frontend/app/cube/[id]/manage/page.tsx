@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { apiGetOptional, type CubeView } from "@/lib/api";
 import { cubePath } from "@/lib/cube";
 import { cx } from "@/lib/cx";
-import { canManageCube, isCubeOwnerLevel, viewerCubeRole } from "@/lib/cubeRole";
+import { canManageCube, isCubeOwnerLevel } from "@/lib/cubeRole";
 import { useSession } from "@/components/SessionProvider";
 import { CubeVisibilityPanel } from "@/components/CubeVisibilityPanel";
 import { Stack } from "@/components/layout";
@@ -65,7 +65,6 @@ export default function ManageCubePage({ params }: { params: { id: string } }) {
         cubeId={cubeId}
         ownerId={ownerId}
         meId={me?.id}
-        viewerRole={viewerCubeRole(me, ownerId, view.viewer_role)}
         ownerLevel={ownerLevel}
         onSteppedDown={onSteppedDown}
       />
