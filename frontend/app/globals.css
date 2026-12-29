@@ -11,6 +11,13 @@
   --good: #0ca30c;
   --bad: #d03b3b;
   --radius: 10px;
+  /* The spacing scale. Layout primitives (components/layout) take a Gap of the same
+     names; space between siblings comes from these, set by the parent. */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
   /* The global bar's height. Nav.tsx's NAV_H mirrors it, and a page under the overlay
      bar (nav--overlay) leaves this much room at the top if its content would be
      covered. */
@@ -958,6 +965,31 @@ select {
   border-radius: 8px;
   padding: 0.5rem 0.6rem;
   width: 100%;
+  /* A control's default minimum is its intrinsic size, so in a flex or grid track it
+     would push past the column into its neighbour rather than shrink. */
+  min-width: 0;
+  max-width: 100%;
+}
+/* Date and time inputs: iOS Safari sizes the native control to its content and ignores
+   width and min-width, so a date field in a two-column row spills into the next
+   column. Dropping its native appearance makes it size like a text input; the tap
+   still opens the native picker. An empty one then collapses to no height, hence the
+   min-height (one line plus the padding and border above), and its value would
+   centre, hence the text-align. -webkit-touch-callout scopes this to iOS, so desktop
+   browsers keep their calendar button. */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: calc(1.5em + 1rem + 2px);
+  }
+  input[type="date"]::-webkit-date-and-time-value,
+  input[type="time"]::-webkit-date-and-time-value,
+  input[type="datetime-local"]::-webkit-date-and-time-value {
+    text-align: start;
+  }
 }
 
 label {
@@ -1385,87 +1417,9 @@ body > * {
   text-align: center;
 }
 
-/* --- shared primitives (Modal, PrivacyBadge, RoleBadge, CollectionChips,
-   ConflictNotice). Each component styles itself entirely from these, so a page can
-   drop one in without CSS of its own. --- */
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  background: rgb(0 0 0 / 0.45);
-}
-.modal {
-  width: 100%;
-  max-width: 520px;
-  max-height: calc(100vh - 3rem);
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 12px 40px rgb(0 0 0 / 0.3);
-  outline: none;
-}
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.9rem 1.1rem;
-  border-bottom: 1px solid var(--border);
-}
-.modal-title {
-  margin: 0;
-  font-size: 1.1rem;
-}
-.modal-close {
-  background: none;
-  border: none;
-  font-size: 1.4rem;
-  line-height: 1;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 0 0.25rem;
-}
-.modal-close:hover {
-  color: var(--text);
-}
-.modal-body {
-  padding: 1rem 1.1rem;
-  overflow-y: auto;
-}
-.modal-footer {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.75rem 1.1rem;
-  border-top: 1px solid var(--border);
-}
-/* Modal variant="sheet": a reading panel (a deck primer) as tall as the viewport allows,
-   whose body scrolls under a fixed header. The blur keeps the page recognisable but
-   quiet behind it; where backdrop-filter is unsupported the property is dropped and the
-   plain dim above is the fallback. The blur makes the backdrop the containing block for
-   `position: fixed` descendants (lib/hover.ts) — harmless here, since the backdrop is
-   itself fixed at the full viewport, so a card preview inside lands where it would. */
-.modal-backdrop--sheet {
-  backdrop-filter: blur(6px);
-}
-.modal--sheet {
-  max-width: 820px;
-  height: calc(100vh - 3rem);
-}
-.modal--sheet .modal-body {
-  flex: 1;
-  min-height: 0;
-  padding: 1.1rem 1.4rem 1.5rem;
-}
+/* --- shared primitives (PrivacyBadge, RoleBadge, CollectionChips, ConflictNotice;
+   Modal has its own Modal.module.css). Each component styles itself entirely from
+   these, so a page can drop one in without CSS of its own. --- */
 
 .badge {
   display: inline-flex;
@@ -2257,19 +2211,6 @@ ul.announcement-warning {
     gap: 0.85rem;
     font-size: 0.92rem;
   }
-  .modal-backdrop {
-    padding: 0.75rem;
-    align-items: flex-end;
-  }
-  .modal {
-    max-height: calc(100vh - 1.5rem);
-  }
-  .modal--sheet {
-    height: calc(100vh - 1.5rem);
-  }
-  .modal--sheet .modal-body {
-    padding: 1rem 1.1rem 1.25rem;
-  }
 
   .search {
     max-width: none;
@@ -2397,7 +2338,6 @@ ul.announcement-warning {
   }
   .invite-banner-close,
   .announcement-banner-close,
-  .modal-close,
   .mark-read {
     min-width: 2rem;
     min-height: 2rem;
@@ -2469,5 +2409,33 @@ ul.announcement-warning {
   }
   .site-footer--overlay {
     padding-inline: 1rem;
+  }
+}
+
+/* --- touch targets ---
+   On a touch screen (any width) buttons, standalone links and form controls are at
+   least 44px tall. Last in the file so it wins over the 32px targets in the 640px
+   block above. A .tap-target grows by padding with a matching negative margin, so the
+   line it sits on keeps its height. A .button is centred as a flex box, or the extra
+   height would all land under its text. Checkboxes and radios are left alone: their
+   label is the target (label:has() in the 640px block). */
+@media (pointer: coarse) {
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* button.button matches the 640px block's selector, which outranks .button. */
+  .button,
+  button.button,
+  .ghost-button,
+  select,
+  textarea,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    min-height: 44px;
+  }
+  .tap-target {
+    padding-block: 0.75rem;
+    margin-block: -0.75rem;
   }
 }

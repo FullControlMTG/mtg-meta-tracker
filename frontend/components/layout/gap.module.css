@@ -1,0 +1,16 @@
+/* The gap scale shared by Stack, Cluster and AutoGrid, one class per --space-* token. */
+.xs {
+  gap: var(--space-xs);
+}
+.sm {
+  gap: var(--space-sm);
+}
+.md {
+  gap: var(--space-md);
+}
+.lg {
+  gap: var(--space-lg);
+}
+.xl {
+  gap: var(--space-xl);
+}

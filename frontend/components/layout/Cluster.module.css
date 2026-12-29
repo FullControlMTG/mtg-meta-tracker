@@ -1,0 +1,30 @@
+/* Always wraps: a row that can't wrap is the overflow this exists to prevent. */
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+}
+/* A flex item's default min-width is its content, so a long name or a date input
+   would push past the row instead of shrinking. */
+.cluster > * {
+  min-width: 0;
+}
+
+.justify-start {
+  justify-content: flex-start;
+}
+.justify-between {
+  justify-content: space-between;
+}
+.justify-end {
+  justify-content: flex-end;
+}
+
+.align-center {
+  align-items: center;
+}
+.align-baseline {
+  align-items: baseline;
+}
+.align-start {
+  align-items: flex-start;
+}
