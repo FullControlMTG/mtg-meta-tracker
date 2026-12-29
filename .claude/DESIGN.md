@@ -473,6 +473,14 @@ re-resolves the deck's card references. A save whose response carries
 `unresolved_refs` stays on the form and lists them, with a link to the deck (on create
 the submit button goes away, so a second click can't make a second deck).
 
+The deck page renders the description with `Markdown` `inline` and the deck's
+`card_refs`. A non-empty primer gets a Primer button (`DeckPrimer`) that opens it with
+`Markdown` `block` in a `Modal` with `variant="sheet"`: a wide panel as tall as the
+viewport, with a scrolling body, over a blurred deck page (`backdrop-filter`, falling
+back to the plain dim). `#primer` is a deep link. Loading it opens the overlay, and
+opening or closing rewrites the hash with `history.replaceState`, so it adds no history
+entry.
+
 Admin only (site administration; `requireAdmin` answers a signed-out caller 401, as
 `requireAuth` does, and a signed-in non-admin 403): `DELETE /api/users/{id}`,
 `POST /api/admin/users`, `POST /api/admin/analytics/recompute`, the

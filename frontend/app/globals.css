@@ -1448,6 +1448,24 @@ body > * {
   padding: 0.75rem 1.1rem;
   border-top: 1px solid var(--border);
 }
+/* Modal variant="sheet": a reading panel (a deck primer) as tall as the viewport allows,
+   whose body scrolls under a fixed header. The blur keeps the page recognisable but
+   quiet behind it; where backdrop-filter is unsupported the property is dropped and the
+   plain dim above is the fallback. The blur makes the backdrop the containing block for
+   `position: fixed` descendants (lib/hover.ts) — harmless here, since the backdrop is
+   itself fixed at the full viewport, so a card preview inside lands where it would. */
+.modal-backdrop--sheet {
+  backdrop-filter: blur(6px);
+}
+.modal--sheet {
+  max-width: 820px;
+  height: calc(100vh - 3rem);
+}
+.modal--sheet .modal-body {
+  flex: 1;
+  min-height: 0;
+  padding: 1.1rem 1.4rem 1.5rem;
+}
 
 .badge {
   display: inline-flex;
@@ -2245,6 +2263,12 @@ ul.announcement-warning {
   }
   .modal {
     max-height: calc(100vh - 1.5rem);
+  }
+  .modal--sheet {
+    height: calc(100vh - 1.5rem);
+  }
+  .modal--sheet .modal-body {
+    padding: 1rem 1.1rem 1.25rem;
   }
 
   .search {

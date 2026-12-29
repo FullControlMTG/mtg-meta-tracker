@@ -7,12 +7,17 @@ import type { ReactNode } from "react";
 // the same two exits the user menu has — a modal only its own button dismisses traps
 // the pointer. Rendered in place (no portal): the backdrop is `position: fixed` with a
 // z-index above the nav, so where it sits in the tree doesn't matter.
+//
+// `variant="sheet"` is for reading rather than answering: a wide, tall panel whose body
+// scrolls, over a blurred page (a deck primer over its decklist). The default dialog is
+// unchanged.
 export function Modal({
   open,
   onClose,
   title,
   children,
   footer,
+  variant = "dialog",
 }: {
   open: boolean;
   onClose: () => void;
@@ -20,6 +25,7 @@ export function Modal({
   children: ReactNode;
   // Action buttons, right-aligned under the body.
   footer?: ReactNode;
+  variant?: "dialog" | "sheet";
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -44,9 +50,10 @@ export function Modal({
   }, [open]);
 
   if (!open) return null;
+  const sheet = variant === "sheet";
   return (
     <div
-      className="modal-backdrop"
+      className={sheet ? "modal-backdrop modal-backdrop--sheet" : "modal-backdrop"}
       onMouseDown={(e) => {
         // Only a press that starts on the backdrop itself: a text selection dragged
         // out of the panel must not close it.
@@ -54,7 +61,7 @@ export function Modal({
       }}
     >
       <div
-        className="modal"
+        className={sheet ? "modal modal--sheet" : "modal"}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

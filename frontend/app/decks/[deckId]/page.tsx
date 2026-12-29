@@ -6,6 +6,8 @@ import { ColorPips } from "@/components/ColorPips";
 import { CardBrowser } from "@/components/CardBrowser";
 import { CollectionChips } from "@/components/CollectionChips";
 import { ComboList } from "@/components/ComboList";
+import { DeckPrimer } from "@/components/DeckPrimer";
+import { Markdown } from "@/components/Markdown";
 import { ObjectEngagement } from "@/components/ObjectEngagement";
 import { DeckPrivacyToggle } from "@/components/DeckPrivacyToggle";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
@@ -38,6 +40,7 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
 
   const { decklist: d, cards, user } = detail;
   const collections = detail.collections ?? [];
+  const cardRefs = detail.card_refs ?? [];
   const comboGroups = combosByCollection(collections, detail.combos ?? []);
   const unresolved = cards.filter((c) => !c.is_resolved);
   // A record belongs to a deck's collections: a standalone deck keeps any stored W-L
@@ -82,7 +85,18 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
         <p style={{ margin: "0.25rem 0" }}>
           <CollectionChips collections={collections} />
         </p>
-        {d.description && <p>{d.description}</p>}
+        {/* Divs, not <p>s: a card reference's hover preview and the primer overlay are
+            divs, and a div inside a <p> breaks hydration. */}
+        {d.description && (
+          <div style={{ margin: "1rem 0" }}>
+            <Markdown profile="inline" source={d.description} cardRefs={cardRefs} />
+          </div>
+        )}
+        {d.primer && (
+          <div style={{ margin: "0.5rem 0" }}>
+            <DeckPrimer deckName={d.name} primer={d.primer} cardRefs={cardRefs} />
+          </div>
+        )}
 
         <OwnerActions
           deckId={d.id}
