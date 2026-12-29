@@ -19,9 +19,7 @@ export function Field({
 }) {
   return (
     <Stack gap="xs">
-      <label htmlFor={htmlFor} className={styles.label}>
-        {label}
-      </label>
+      <label htmlFor={htmlFor}>{label}</label>
       {children}
       {hint && <p className={styles.hint}>{hint}</p>}
       {error && (

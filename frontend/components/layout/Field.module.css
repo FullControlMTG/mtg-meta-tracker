@@ -1,7 +1,3 @@
-/* Overrides the global label rule's margins: the Field's gap spaces it. */
-.label {
-  margin: 0;
-}
 .hint {
   font-size: 0.8rem;
   color: var(--muted);

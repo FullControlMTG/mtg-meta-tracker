@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
-import { cx } from "./layout/types";
+import { cx } from "@/lib/cx";
 import styles from "./Modal.module.css";
 
 // A centered dialog over a dimmed page. Escape and a click on the backdrop close it,

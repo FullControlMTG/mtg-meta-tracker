@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { cx, type Common, type Gap } from "./types";
+import { cx } from "@/lib/cx";
+import type { Common, Gap } from "./types";
 import gaps from "./gap.module.css";
 import styles from "./AutoGrid.module.css";
 
