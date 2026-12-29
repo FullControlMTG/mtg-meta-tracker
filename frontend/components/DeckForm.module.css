@@ -1,0 +1,50 @@
+/* The deck form's own pieces. Spacing between fields is the form's Stack gap. */
+
+/* A long unbroken word — an unresolved card name echoed back, a cube name in an error
+   — wraps instead of pushing the page sideways. */
+.form {
+  overflow-wrap: anywhere;
+}
+
+.resizable {
+  resize: vertical;
+}
+.mono {
+  font-family: ui-monospace, monospace;
+}
+
+/* The live colour/combo readout under the list: tighter than a .card's default. */
+.preview {
+  padding: 0.6rem 0.9rem;
+}
+
+/* A line of form text with a badge and a link: the edit form's privacy row. Spoken
+   like a checkbox label. */
+.note {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* The Record group's caption, styled like a label; it isn't one, since it names two
+   inputs. */
+.label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* Sized like the textarea it stands in for, so toggling doesn't jump the form. */
+.primerPreview {
+  min-height: 10rem;
+  max-height: 32rem;
+  overflow-y: auto;
+}

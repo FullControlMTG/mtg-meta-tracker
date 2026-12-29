@@ -1,6 +1,8 @@
 import type { Collection, CubeRole } from "@/lib/api";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { RoleBadge } from "@/components/RoleBadge";
+import { Stack } from "@/components/layout";
+import styles from "./CollectionPicker.module.css";
 
 // A cube the deck can be filed under. `role` is absent for a cube the deck is already
 // in that isn't one of the viewer's own — an admin editing someone else's deck — so it
@@ -40,7 +42,7 @@ export function CollectionPicker({
   const allAdded = available.length === 0;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", marginTop: "0.25rem" }}>
+    <Stack gap="sm">
       <select
         aria-label="Add collection"
         value=""
@@ -57,46 +59,17 @@ export function CollectionPicker({
       </select>
 
       {chosen.length > 0 && (
-        <ul
-          className="chips"
-          aria-label="Selected collections"
-          style={{ listStyle: "none", margin: 0, padding: 0, maxWidth: "100%" }}
-        >
+        <ul className={`chips ${styles.chips}`} aria-label="Selected collections">
           {chosen.map(({ cube, role }) => (
-            <li
-              key={cube.id}
-              className="chip"
-              style={{ gap: "0.35rem", padding: "0 0 0 8px", maxWidth: "100%", minWidth: 0 }}
-            >
-              <span
-                className="chip-name"
-                style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}
-              >
-                {cube.name}
-              </span>
+            <li key={cube.id} className={`chip ${styles.chip}`} title={cube.name}>
+              <span className={`chip-name ${styles.name}`}>{cube.name}</span>
               {role && <RoleBadge role={role} />}
               <PrivacyBadge isPublic={cube.is_public} />
               <button
                 type="button"
+                className={styles.remove}
                 aria-label={`Remove ${cube.name}`}
                 onClick={() => onChange(removeCollection(selected, cube.id))}
-                // A 32px touch target that doesn't grow the chip: the negative block
-                // margin hands the extra height back to the line.
-                style={{
-                  flex: "none",
-                  width: 32,
-                  height: 32,
-                  margin: "-7px 0",
-                  padding: 0,
-                  border: "none",
-                  borderRadius: 999,
-                  background: "transparent",
-                  color: "inherit",
-                  font: "inherit",
-                  fontSize: "1rem",
-                  lineHeight: 1,
-                  cursor: "pointer",
-                }}
               >
                 ×
               </button>
@@ -104,6 +77,6 @@ export function CollectionPicker({
           ))}
         </ul>
       )}
-    </div>
+    </Stack>
   );
 }

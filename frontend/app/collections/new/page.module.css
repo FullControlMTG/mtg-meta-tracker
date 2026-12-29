@@ -1,0 +1,4 @@
+/* A form page: one column narrower than the 1040px .container, for line length. */
+.page {
+  max-width: 760px;
+}

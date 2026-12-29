@@ -1,0 +1,9 @@
+/* The Members caption, styled like a label: it names a search box and a chip list,
+   so there's no one control for a <label> to point at. */
+.label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+.error {
+  color: var(--bad);
+}

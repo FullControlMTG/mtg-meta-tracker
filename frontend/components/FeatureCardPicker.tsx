@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useState, type KeyboardEvent } from "react";
+import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Field } from "@/components/layout";
+import styles from "./FeatureCardPicker.module.css";
 
 export interface FeatureCardOption {
   value: string;
@@ -14,18 +16,23 @@ const MAX_SUGGESTIONS = 8;
 // The ordered 0–`max` pick list for a tile's art: picks in order with move/remove
 // controls, and a type-ahead (an ARIA 1.2 combobox) over the options not yet picked.
 // Controlled: `value` is the picks in order, and every change goes through onChange.
+// `hint` and `error` render under the field, through Field's slots.
 export function FeatureCardPicker({
   options,
   value,
   onChange,
   max = 3,
   label = "Featured cards",
+  hint,
+  error,
 }: {
   options: FeatureCardOption[];
   value: string[];
   onChange: (next: string[]) => void;
   max?: number;
   label?: string;
+  hint?: ReactNode;
+  error?: ReactNode;
 }) {
   const baseId = useId();
   const inputId = `${baseId}-input`;
@@ -80,25 +87,31 @@ export function FeatureCardPicker({
   }
 
   return (
-    <div className="feature-picker">
-      <label htmlFor={inputId}>
-        {label}{" "}
-        <span className="muted">
-          {value.length}/{max}
-        </span>
-      </label>
+    <Field
+      htmlFor={inputId}
+      label={
+        <>
+          {label}{" "}
+          <span className="muted">
+            {value.length}/{max}
+          </span>
+        </>
+      }
+      hint={hint}
+      error={error}
+    >
       {value.length > 0 && (
-        <ol className="feature-picks" aria-label={`${label}, in order`}>
+        <ol className={styles.picks} aria-label={`${label}, in order`}>
           {value.map((v, i) => {
             const name = labelOf.get(v) ?? v;
             return (
-              <li key={v} className="feature-pick">
-                <span className="feature-pick-name" title={name}>
+              <li key={v} className={styles.pick}>
+                <span className={styles.name} title={name}>
                   {name}
                 </span>
                 <button
                   type="button"
-                  className="feature-pick-btn"
+                  className={styles.btn}
                   aria-label={`Move ${name} left`}
                   disabled={i === 0}
                   onClick={() => move(i, -1)}
@@ -107,7 +120,7 @@ export function FeatureCardPicker({
                 </button>
                 <button
                   type="button"
-                  className="feature-pick-btn"
+                  className={styles.btn}
                   aria-label={`Move ${name} right`}
                   disabled={i === value.length - 1}
                   onClick={() => move(i, 1)}
@@ -116,7 +129,7 @@ export function FeatureCardPicker({
                 </button>
                 <button
                   type="button"
-                  className="feature-pick-btn"
+                  className={styles.btn}
                   aria-label={`Remove ${name}`}
                   onClick={() => remove(i)}
                 >
@@ -127,7 +140,7 @@ export function FeatureCardPicker({
           })}
         </ol>
       )}
-      <div className="feature-picker-field">
+      <div className={styles.field}>
         <input
           id={inputId}
           type="text"
@@ -149,14 +162,14 @@ export function FeatureCardPicker({
           onBlur={() => setOpen(false)}
           onKeyDown={onKeyDown}
         />
-        <ul id={listId} role="listbox" className="feature-options" hidden={!expanded}>
+        <ul id={listId} role="listbox" className={styles.options} hidden={!expanded}>
           {matches.map((o, i) => (
             <li
               key={o.value}
               id={`${listId}-${i}`}
               role="option"
               aria-selected={i === activeIdx}
-              className="feature-option"
+              className={styles.option}
               // mousedown, not click: click lands after the input's blur has closed
               // the list.
               onMouseDown={(e) => {
@@ -170,6 +183,6 @@ export function FeatureCardPicker({
           ))}
         </ul>
       </div>
-    </div>
+    </Field>
   );
 }

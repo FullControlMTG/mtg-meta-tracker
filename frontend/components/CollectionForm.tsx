@@ -6,6 +6,8 @@ import { apiGetOptional, apiPost, createCube, type PublicUser } from "@/lib/api"
 import { cubePath } from "@/lib/cube";
 import { COLLECTION_TYPES, type CollectionType } from "@/lib/collections";
 import { InviteePicker } from "@/components/InviteePicker";
+import { Field, Stack } from "@/components/layout";
+import styles from "./CollectionForm.module.css";
 
 // The create-collection form behind /collections/new. Cube is the only type, so submit
 // always creates a cube; the Type select and the per-type invites switch are the seams
@@ -60,57 +62,58 @@ export function CollectionForm({
 
   return (
     <form onSubmit={submit} className="card">
-      <label htmlFor="collectiontype">Type</label>
-      <select
-        id="collectiontype"
-        value={type}
-        onChange={(e) => setType(e.target.value as CollectionType)}
-      >
-        {COLLECTION_TYPES.map((t) => (
-          <option key={t.key} value={t.key}>
-            {t.label}
-          </option>
-        ))}
-      </select>
-      <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.8rem" }}>
-        {info.description}
-      </p>
+      <Stack>
+        <Field label="Type" htmlFor="collectiontype" hint={info.description}>
+          <select
+            id="collectiontype"
+            value={type}
+            onChange={(e) => setType(e.target.value as CollectionType)}
+          >
+            {COLLECTION_TYPES.map((t) => (
+              <option key={t.key} value={t.key}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </Field>
 
-      <label htmlFor="collectionname">Name</label>
-      <input
-        id="collectionname"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        required
-      />
+        <Field label="Name" htmlFor="collectionname">
+          <input
+            id="collectionname"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
+        </Field>
 
-      <label
-        className="form-check"
-        title={`Anyone, signed out included, can view a public ${info.label.toLowerCase()}.`}
-      >
-        <input
-          type="checkbox"
-          checked={isPublic}
-          onChange={(e) => setIsPublic(e.target.checked)}
-        />
-        Public
-      </label>
+        <label
+          className="form-check"
+          title={`Anyone, signed out included, can view a public ${info.label.toLowerCase()}.`}
+        >
+          <input
+            type="checkbox"
+            checked={isPublic}
+            onChange={(e) => setIsPublic(e.target.checked)}
+          />
+          Public
+        </label>
 
-      {info.invites && others.length > 0 && (
-        <>
-          <label>Members</label>
-          <InviteePicker users={others} selected={invitees} onChange={setInvitees} />
-        </>
-      )}
+        {/* Not a Field: the picker is a search box and a chip list, with no single
+            control for a label to point at. */}
+        {info.invites && others.length > 0 && (
+          <Stack gap="xs">
+            <span className={styles.label}>Members</span>
+            <InviteePicker users={others} selected={invitees} onChange={setInvitees} />
+          </Stack>
+        )}
 
-      {err && <p style={{ color: "var(--bad)", marginTop: "0.5rem" }}>{err}</p>}
-      <button
-        className="button"
-        style={{ marginTop: "1rem" }}
-        disabled={creating || name.trim() === ""}
-      >
-        {creating ? "Creating…" : `Create ${info.label.toLowerCase()}`}
-      </button>
+        {err && <p className={styles.error}>{err}</p>}
+        <div>
+          <button className="button" disabled={creating || name.trim() === ""}>
+            {creating ? "Creating…" : `Create ${info.label.toLowerCase()}`}
+          </button>
+        </div>
+      </Stack>
     </form>
   );
 }

@@ -14,6 +14,9 @@ import {
 import type { Archetype } from "@/lib/decklist";
 import { DEFAULT_FORMAT } from "@/lib/formats";
 import { DeckForm, type DeckFormSubmit } from "@/components/DeckForm";
+import { PageHeader, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./page.module.css";
 
 // /decks/new — a deck is standalone unless the user files it under collections;
 // ?collection=<id> preselects one (the cube pages link here with it).
@@ -77,8 +80,8 @@ export default function NewDeckPage({
   }
 
   return (
-    <main className="container" style={{ maxWidth: 760 }}>
-      <h2 style={{ marginTop: 0 }}>New deck</h2>
+    <Stack as="main" className={cx("container", styles.page)}>
+      <PageHeader title="New deck" />
       <DeckForm
         mode="create"
         me={me}
@@ -103,6 +106,6 @@ export default function NewDeckPage({
         onSubmit={submit}
         onSaved={saved}
       />
-    </main>
+    </Stack>
   );
 }

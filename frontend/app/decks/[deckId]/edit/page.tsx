@@ -14,6 +14,9 @@ import {
 import { isoDay } from "@/lib/format";
 import { DEFAULT_FORMAT, isKnownFormat } from "@/lib/formats";
 import { DeckForm, type DeckFormSubmit } from "@/components/DeckForm";
+import { Cluster, Field, PageHeader, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./page.module.css";
 
 export default function EditDeckPage({ params }: { params: { deckId: string } }) {
   const router = useRouter();
@@ -143,11 +146,13 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
   // form's unsaved selection.
   const filed = (detail.collections ?? []).length > 0;
   return (
-    <main className="container" style={{ maxWidth: 760 }}>
-      <p className="muted" style={{ marginBottom: "0.25rem" }}>
-        <Link href={deckPath}>← {d.name}</Link>
-      </p>
-      <h2 style={{ marginTop: 0 }}>Edit deck</h2>
+    <Stack as="main" className={cx("container", styles.page)}>
+      <Stack gap="xs">
+        <p className={cx("muted", styles.back)}>
+          <Link href={deckPath}>← {d.name}</Link>
+        </p>
+        <PageHeader title="Edit deck" />
+      </Stack>
 
       <DeckForm
         mode="edit"
@@ -180,76 +185,79 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
 
       {filed && (
         <form onSubmit={saveRecord} className="card" id="record">
-          <h3 style={{ marginTop: 0 }}>Record</h3>
-          <label className="form-check">
-            <input
-              type="checkbox"
-              checked={trackRecord}
-              onChange={(e) => setTrackRecord(e.target.checked)}
-            />
-            Track record
-          </label>
+          <Stack>
+            <h3>Record</h3>
+            <label className="form-check">
+              <input
+                type="checkbox"
+                checked={trackRecord}
+                onChange={(e) => setTrackRecord(e.target.checked)}
+              />
+              Track record
+            </label>
 
-          {trackRecord && (
-            <>
-              <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "0.75rem" }}>
+            {trackRecord && (
+              <>
+                <Cluster gap="md" align="start">
+                  <Field label="Wins" htmlFor="record-wins">
+                    <input
+                      id="record-wins"
+                      className={styles.count}
+                      type="number"
+                      min={0}
+                      value={wins}
+                      onChange={(e) => setWins(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Losses" htmlFor="record-losses">
+                    <input
+                      id="record-losses"
+                      className={styles.count}
+                      type="number"
+                      min={0}
+                      value={losses}
+                      onChange={(e) => setLosses(e.target.value)}
+                    />
+                  </Field>
+                </Cluster>
+
+                {recErr && <p className={styles.error}>{recErr}</p>}
+                {recMsg && <p className="muted">{recMsg}</p>}
+
                 <div>
-                  <span className="muted" style={{ fontSize: "0.8rem" }}>
-                    Wins
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    value={wins}
-                    onChange={(e) => setWins(e.target.value)}
-                    style={{ width: 90 }}
-                  />
+                  <button className="button" disabled={recBusy}>
+                    {recBusy ? "Saving…" : "Save record"}
+                  </button>
                 </div>
-                <div>
-                  <span className="muted" style={{ fontSize: "0.8rem" }}>
-                    Losses
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    value={losses}
-                    onChange={(e) => setLosses(e.target.value)}
-                    style={{ width: 90 }}
-                  />
-                </div>
-              </div>
-
-              {recErr && <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{recErr}</p>}
-              {recMsg && <p className="muted" style={{ marginTop: "0.75rem" }}>{recMsg}</p>}
-
-              <button className="button" style={{ marginTop: "1rem" }} disabled={recBusy}>
-                {recBusy ? "Saving…" : "Save record"}
-              </button>
-            </>
-          )}
+              </>
+            )}
+          </Stack>
         </form>
       )}
 
-      <div className="card">
-        <h3 style={{ marginTop: 0 }}>Danger zone</h3>
-        <p className="muted" style={{ marginTop: 0, fontSize: "0.85rem" }}>
-          Deleting removes the deck, its card list, and its win/loss record for good. To take it out
-          of circulation without losing it, set its status to archived instead.
-        </p>
+      <Stack className="card">
+        <Stack gap="sm">
+          <h3>Danger zone</h3>
+          <p className={cx("muted", styles.small)}>
+            Deleting removes the deck, its card list, and its win/loss record for good. To take
+            it out of circulation without losing it, set its status to archived instead.
+          </p>
+        </Stack>
 
-        {delErr && <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{delErr}</p>}
+        {delErr && <p className={styles.error}>{delErr}</p>}
 
-        <button
-          type="button"
-          className="button"
-          onClick={deleteDeck}
-          disabled={delBusy}
-          style={{ marginTop: "1rem", background: "var(--bad, #b00)", color: "#fff" }}
-        >
-          {delBusy ? "Deleting…" : "Delete deck"}
-        </button>
-      </div>
-    </main>
+        <div>
+          <button
+            type="button"
+            className={cx("button", styles.danger)}
+            onClick={deleteDeck}
+            disabled={delBusy}
+          >
+            {delBusy ? "Deleting…" : "Delete deck"}
+          </button>
+        </div>
+      </Stack>
+    </Stack>
   );
 }
 
