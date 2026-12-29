@@ -37,7 +37,7 @@ export default async function CubeLayout({
               <Link href="/">← Dashboard</Link>
             </p>
             {/* The engagement row and Manage share the actions row, so it is never
-                empty: Manage renders nothing for a non-owner, and an empty row would
+                empty: Manage renders nothing for a non-manager, and an empty row would
                 still cost a gap. */}
             <PageHeader
               title={
@@ -57,7 +57,11 @@ export default async function CubeLayout({
                       starred: view.starred,
                     }}
                   />
-                  <CubeManageLink cubeId={params.id} ownerId={view.cube.owner_id} />
+                  <CubeManageLink
+                    cubeId={params.id}
+                    ownerId={view.cube.owner_id}
+                    viewerRole={view.viewer_role}
+                  />
                 </>
               }
             />

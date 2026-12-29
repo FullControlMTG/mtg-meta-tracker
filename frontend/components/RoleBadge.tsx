@@ -1,10 +1,11 @@
 import type { CubeRole } from "@/lib/api";
+import styles from "./RoleBadge.module.css";
 
-// The viewer's — or a profile owner's — role in a cube: "Owner" or "Member".
+const LABELS: Record<CubeRole, string> = { owner: "Owner", admin: "Admin", member: "Member" };
+
+// The viewer's — or a profile owner's — role in a cube: "Owner", "Admin" or "Member".
 export function RoleBadge({ role }: { role: CubeRole }) {
-  return (
-    <span className={`badge ${role === "owner" ? "badge-owner" : "badge-member"}`}>
-      {role === "owner" ? "Owner" : "Member"}
-    </span>
-  );
+  const cls =
+    role === "owner" ? "badge-owner" : role === "admin" ? styles.admin : "badge-member";
+  return <span className={`badge ${cls}`}>{LABELS[role]}</span>;
 }

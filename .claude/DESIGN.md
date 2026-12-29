@@ -649,8 +649,15 @@ and the picks after a sync finishes, and shows the featured-card 400 on the fiel
   opens grouped by color, a deck by board; only a deck offers the board grouping.
 - `/cube/[id]/decks` — the cube's filterable deck table (`?q=/?sort=/?dir=`).
   *(dynamic)*
-- `/cube/[id]/manage` — owner/admin only: cube settings + pool sync, visibility (with
-  the confirm-impact modal, `CubeVisibilityPanel`), members + invites, combos. *(client)*
+- `/cube/[id]/manage` — for whoever can manage the cube (owner, cube admin, site
+  admin): cube settings + pool sync, visibility (with the confirm-impact modal,
+  `CubeVisibilityPanel`), members + invites with each member's `RoleBadge`, combos.
+  Owner-level users (the owner or a site admin) also get Make admin / Remove admin on
+  member rows, transfer ownership (a two-step modal: pick an admin, then type the cube
+  name, `TransferOwnershipSection`) and the Danger zone; a cube admin may only remove
+  plain members and step themselves down. Who sees which control is
+  `lib/cubeRole.ts`, which falls back to `owner_id` when the backend omits
+  `viewer_role`/`cube_role`; the backend still enforces every rule. *(client)*
 - `/inbox` — the caller's pending cube invites (accept/decline), then system messages
   (newest first, mark read / mark all read). `/invites` redirects here. *(client)*
 - `/login`, `/settings` (avatar picker, change password), `/admin` (an index of admin pages), with
@@ -925,6 +932,14 @@ Migration `0003` renamed every existing holder of the original list to
 added to the Go list and a new migration that renames any holder the same way
 (`0005` did this for `collections`), recorded in `laterReserved` in
 `store/profiles_test.go`, which checks the lists agree.
+
+An unknown URL 404s inside the app's own route tree at any depth. One segment lands
+on `[username]`, which calls `notFound()`; two or more land on
+`app/[username]/[...rest]/page.tsx`, which only calls `notFound()` and never fetches.
+Both render the root `app/not-found.tsx` with Nav and Footer. Nothing may fall
+through to Next's built-in `/_not-found`: `SessionProvider`'s mount-time
+`router.refresh()` can't apply that page's tree, falls back to a full reload, and
+loops. Static segments and the `/api` rewrite still win over the catch-all.
 
 ### Inbox and notifications
 
