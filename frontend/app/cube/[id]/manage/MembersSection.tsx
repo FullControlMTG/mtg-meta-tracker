@@ -37,12 +37,15 @@ export function MembersSection({
   meId,
   ownerLevel,
   onSteppedDown,
+  onChanged,
 }: {
   cubeId: string;
   ownerId?: string;
   meId?: string;
   ownerLevel: boolean;
   onSteppedDown: () => void;
+  // After any successful member change, for sections that read the same list.
+  onChanged?: () => void;
 }) {
   const [members, setMembers] = useState<CubeMember[]>([]);
   const [invites, setInvites] = useState<CubeInvite[]>([]);
@@ -103,6 +106,7 @@ export function MembersSection({
           break;
       }
       refresh();
+      onChanged?.();
     } catch (e) {
       setRowErr(String(e instanceof Error ? e.message : e));
     }
