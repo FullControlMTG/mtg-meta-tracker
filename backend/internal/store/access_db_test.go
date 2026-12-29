@@ -51,8 +51,9 @@ func newAccessFixture(t *testing.T) *accessFixture {
 func (f *accessFixture) deck(t *testing.T, public bool, cubes ...*domain.Cube) *domain.Decklist {
 	t.Helper()
 	ctx := context.Background()
+	played := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	d := &domain.Decklist{UserID: f.deckUser.ID, Name: "deck", DecklistRaw: "1 Island",
-		Status: domain.StatusActive, PlayedAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)}
+		Status: domain.StatusActive, PlayedAt: &played}
 	for _, c := range cubes {
 		d.Tags = append(d.Tags, c.DeckTag)
 	}

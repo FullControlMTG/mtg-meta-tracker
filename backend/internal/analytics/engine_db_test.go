@@ -68,9 +68,10 @@ func TestDecklistToAnalyticsRun(t *testing.T) {
 	}
 
 	// Saved with no colors, as a deck from before color inference would be.
+	played := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	deck := &domain.Decklist{
 		CubeID: &cube.ID, UserID: user.ID, Name: "Burn", DecklistRaw: "4 Lightning Bolt\n16 Mountain",
-		CardCount: 20, Status: domain.StatusActive, PlayedAt: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC),
+		CardCount: 20, Status: domain.StatusActive, PlayedAt: &played,
 	}
 	cards := []domain.DecklistCard{
 		{CardID: &bolt, CardName: "Lightning Bolt", Quantity: 4, IsResolved: true, Board: domain.BoardMain},

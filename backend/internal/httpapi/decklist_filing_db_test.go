@@ -278,7 +278,7 @@ func TestPatchRefilesDeck(t *testing.T) {
 	// Bolts), as a deck saved before the check existed could.
 	d := &domain.Decklist{UserID: f.users["member"], Name: "old", DecklistRaw: "2 Lightning Bolt",
 		Status: domain.StatusActive, IsPublic: true, Tags: []string{"event:fnm", f.pubCube.DeckTag},
-		PlayedAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)}
+		PlayedAt: ptr(time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC))}
 	cards := []domain.DecklistCard{{CardID: &f.bolt, CardName: "Lightning Bolt", Quantity: 2, IsResolved: true, Board: domain.BoardMain}}
 	if err := f.st.CreateDecklist(ctx, d, cards, nil); err != nil {
 		t.Fatal(err)

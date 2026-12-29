@@ -49,7 +49,7 @@ type DecklistFilter struct {
 	ReadableBy *DeckViewer
 	// Limit caps the rows returned; 0 means all.
 	Limit int
-	// Sort is SortPlayed (the default) or SortUpdated.
+	// Sort is SortCreated (the default), SortUpdated or SortPlayed.
 	Sort string
 }
 
@@ -60,12 +60,14 @@ type DeckViewer struct {
 }
 
 const (
-	// SortPlayed lists the most recently played first. played_at is the deck's own
-	// date and the column the tables show, so ordering by it keeps the unsorted view
-	// and the Date column telling the same story; created_at breaks ties within a day.
-	SortPlayed = "played"
+	// SortCreated lists the most recently created first. It is the default: every
+	// deck has a created_at, while played_at is set only for limited or collection decks.
+	SortCreated = "created"
 	// SortUpdated lists the most recently edited first, for "latest decks".
 	SortUpdated = "updated"
+	// SortPlayed lists the most recently played first. played_at is optional, so
+	// undated decks come after every dated one; created_at breaks ties within a day.
+	SortPlayed = "played"
 )
 
 // ListCubeDecklistIDs returns the IDs of every decklist in a cube. Used to
@@ -96,8 +98,7 @@ func (s *Store) CreateDecklist(ctx context.Context, d *domain.Decklist, cards []
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	// played_at is NOT NULL DEFAULT CURRENT_DATE, but the caller always supplies it —
-	// the server's today is not the uploader's today once they are timezones apart.
+	// A nil d.PlayedAt stores NULL: the deck has no played date.
 	// d.CubeID files the deck under that cube: its deck_tag joins d.Tags. is_public is
 	// always written: the column's default is the API's, not every caller's. A nil
 	// d.Format is written as limited, the column's default since 0011: passed through,
@@ -228,10 +229,13 @@ func (s *Store) ListDecklists(ctx context.Context, f DecklistFilter) ([]domain.D
 	q := `SELECT ` + decklistCols + ` FROM decklists d WHERE ($1::uuid IS NULL OR ` + deckInCube + `)
 		AND ` + deckReadableBy + ` AND ($4::uuid IS NULL OR d.user_id=$4)`
 	args := []any{f.CubeID, viewer.ID, viewer.IsAdmin, f.UserID}
-	if f.Sort == SortUpdated {
+	switch f.Sort {
+	case SortUpdated:
 		q += ` ORDER BY d.updated_at DESC, d.created_at DESC, d.id`
-	} else {
-		q += ` ORDER BY d.played_at DESC, d.created_at DESC, d.id`
+	case SortPlayed:
+		q += ` ORDER BY d.played_at DESC NULLS LAST, d.created_at DESC, d.id`
+	default:
+		q += ` ORDER BY d.created_at DESC, d.id`
 	}
 	if f.Limit > 0 {
 		args = append(args, f.Limit)

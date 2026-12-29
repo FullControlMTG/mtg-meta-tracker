@@ -186,10 +186,10 @@ func (s *Server) handleListDecklists(w http.ResponseWriter, r *http.Request) {
 		f.CubeID = &cubeID
 	}
 	switch v := q.Get("sort"); v {
-	case "", store.SortPlayed, store.SortUpdated:
+	case "", store.SortCreated, store.SortUpdated, store.SortPlayed:
 		f.Sort = v
 	default:
-		writeErr(w, http.StatusBadRequest, "sort must be played or updated")
+		writeErr(w, http.StatusBadRequest, "sort must be created, updated or played")
 		return
 	}
 	if v := q.Get("limit"); v != "" {
@@ -257,7 +257,7 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		SourceURL   string `json:"source_url"`
 		DecklistRaw string `json:"decklist_raw"`
 		Status      string `json:"status"`
-		// The day the deck was played, "2006-01-02". Omitted means today.
+		// The day the deck was played, "2006-01-02". Omitted, "" or null means none.
 		PlayedAt string `json:"played_at"`
 		// Optional record, if the deck was already played before listing.
 		GamesPlayed *int    `json:"games_played"`
@@ -310,7 +310,7 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "invalid archetype")
 		return
 	}
-	playedAt, err := s.parsePlayedAt(req.PlayedAt)
+	playedAt, err := parsePlayedAt(req.PlayedAt)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err.Error())
 		return
@@ -536,11 +536,11 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		d.Format = &format
 	}
 	if req.PlayedAt != nil {
-		// Unlike create, an empty string here is not "today" — it is a form sending a
-		// cleared date input, and the deck's date is not nullable. Reject it.
-		played, err := s.parsePlayedAt(*req.PlayedAt)
-		if err != nil || *req.PlayedAt == "" {
-			writeErr(w, http.StatusBadRequest, "played_at must be a date (YYYY-MM-DD)")
+		// Absent or null leaves the date as it is; "" is a cleared date input and
+		// clears it.
+		played, err := parsePlayedAt(*req.PlayedAt)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
 		d.PlayedAt = played
@@ -835,26 +835,34 @@ func (s *Server) matchCombos(ctx context.Context, cubeID uuid.UUID, mainIDs []uu
 
 // today is the current calendar day in the playgroup's timezone (config.Timezone,
 // America/Los_Angeles). The server itself runs in UTC, where the day turns over
-// mid-afternoon locally — a deck uploaded after 5pm would be dated tomorrow.
+// mid-afternoon locally — a date picker opened after 5pm would show tomorrow.
 func (s *Server) today() time.Time {
 	now := time.Now().In(s.cfg.Timezone)
 	return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-// parsePlayedAt reads the date a deck was played. Empty means today, which the server
-// decides — a browser's idea of the day is its own timezone's, and the deck belongs to
-// a playgroup that sits in one.
+// parsePlayedAt reads the date a deck was played. Empty means no date (nil): played_at
+// is optional, set only for limited or collection decks.
 //
 // The wire format is a plain calendar day, "2006-01-02", which is what an <input
 // type="date"> submits and what a DATE column stores; RFC3339 is accepted too, since
 // that is how the field is *served* and a client may well hand back what it was given.
 // The result is midnight UTC, so the calendar day survives the round trip whatever
 // timezone anything downstream keeps.
-func (s *Server) parsePlayedAt(v string) (time.Time, error) {
+func parsePlayedAt(v string) (*time.Time, error) {
 	v = strings.TrimSpace(v)
 	if v == "" {
-		return s.today(), nil
+		return nil, nil
 	}
+	t, err := parseDay(v)
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
+// parseDay reads a non-empty calendar day, "2006-01-02" or RFC3339, as midnight UTC.
+func parseDay(v string) (time.Time, error) {
 	if t, err := time.Parse("2006-01-02", v); err == nil {
 		return t, nil
 	}
@@ -865,8 +873,8 @@ func (s *Server) parsePlayedAt(v string) (time.Time, error) {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC), nil
 }
 
-// handleToday serves the server's current date so a form's date picker can open on
-// the same day the server would have chosen. Public: it is a clock, not data.
+// handleToday serves the playgroup's current date so a form's date picker opens on
+// the playgroup's day rather than the browser's. Public: it is a clock, not data.
 func (s *Server) handleToday(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{
 		"date":     s.today().Format("2006-01-02"),

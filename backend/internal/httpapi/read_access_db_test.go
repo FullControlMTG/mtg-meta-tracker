@@ -118,7 +118,7 @@ func (f *readFixture) exec(sql string, args ...any) {
 func (f *readFixture) deck(owner uuid.UUID, public bool, cubes ...*domain.Cube) *domain.Decklist {
 	f.t.Helper()
 	d := &domain.Decklist{UserID: owner, Name: "deck", DecklistRaw: "1 Island", Status: domain.StatusActive,
-		PlayedAt: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)}
+		PlayedAt: ptr(time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC))}
 	for _, c := range cubes {
 		d.Tags = append(d.Tags, c.DeckTag)
 	}

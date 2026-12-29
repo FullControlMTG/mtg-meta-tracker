@@ -31,12 +31,14 @@ func (s *Store) SetAnalyticsRunFailed(ctx context.Context, runID uuid.UUID) erro
 // LoadDecksForAnalytics counts every deck filed under the cube (deckInCube, active or
 // archived) whatever its is_public. That is invariant I4 (PWS-140 §C2): a cube's
 // aggregates cover all of its decks, and privacy only hides a deck's own page and its
-// listing entries. Don't filter private decks out here.
+// listing entries. Don't filter private decks out here. A deck with no played_at is
+// dated by the day it was created, so an undated collection deck still has a trend day.
 func (s *Store) LoadDecksForAnalytics(ctx context.Context, cubeID uuid.UUID) ([]model.DeckRow, error) {
 	rows, err := s.pool.Query(ctx, `
-		SELECT d.id, d.color_identity, d.splash_colors, d.played_at, d.games_played, d.wins, d.losses
+		SELECT d.id, d.color_identity, d.splash_colors, COALESCE(d.played_at, d.created_at::date),
+			d.games_played, d.wins, d.losses
 		FROM decklists d WHERE `+deckInCube+` AND d.status IN ('active','archived')
-		ORDER BY d.played_at`, cubeID)
+		ORDER BY COALESCE(d.played_at, d.created_at::date)`, cubeID)
 	if err != nil {
 		return nil, err
 	}
