@@ -185,6 +185,26 @@ func TestTransferCube(t *testing.T) {
 	}
 }
 
+// Profiles badge each cube's role, so a role change or transfer must purge them.
+// A profile lives at /<username>; /users/<username> only redirects there.
+func TestRoleChangesRevalidateProfiles(t *testing.T) {
+	f := cubeAdminFixture(t)
+	wait := f.revalidations()
+	f.api = f.h
+	if r := f.setRole("cubeowner", "member", "admin"); r.code != http.StatusOK {
+		t.Fatalf("promote: %d %s", r.code, r.body)
+	}
+	if got := wait("/member"); !contains(got, "/member") {
+		t.Errorf("promote revalidated %v, want /member", got)
+	}
+	if r := f.transfer("cubeowner", f.users["cubeadmin"], "Private", nil); r.code != http.StatusOK {
+		t.Fatalf("transfer: %d %s", r.code, r.body)
+	}
+	if got := wait("/cubeowner", "/cubeadmin"); !contains(got, "/cubeowner") || !contains(got, "/cubeadmin") {
+		t.Errorf("transfer revalidated %v, want /cubeowner and /cubeadmin", got)
+	}
+}
+
 func TestTransferCubeRefusals(t *testing.T) {
 	cases := []struct {
 		name, viewer, target, confirm string

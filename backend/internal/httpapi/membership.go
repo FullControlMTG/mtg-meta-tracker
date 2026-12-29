@@ -231,13 +231,14 @@ func (s *Server) notifyAdminGranted(r *http.Request, cubeID, userID uuid.UUID) {
 	}
 }
 
-// revalidateProfiles refreshes the given users' profile pages, which list their
-// cubes with a role badge and are ISR (revalidate = 3600).
+// revalidateProfiles refreshes the given users' profile pages, which badge their
+// role on each cube. A profile lives at /<username>; /users/<username> only
+// redirects there, so revalidating it would purge nothing.
 func (s *Server) revalidateProfiles(r *http.Request, userIDs ...uuid.UUID) {
 	var paths []string
 	for _, id := range userIDs {
 		if u, err := s.store.GetUserByID(r.Context(), id); err == nil {
-			paths = append(paths, "/users/"+u.Username)
+			paths = append(paths, "/"+u.Username)
 		}
 	}
 	if len(paths) > 0 {
