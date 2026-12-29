@@ -642,8 +642,14 @@ and the picks after a sync finishes, and shows the featured-card 400 on the fiel
   opens grouped by color, a deck by board; only a deck offers the board grouping.
 - `/cube/[id]/decks` — the cube's filterable deck table (`?q=/?sort=/?dir=`).
   *(dynamic)*
-- `/cube/[id]/manage` — owner/admin only: cube settings + pool sync, visibility (with
-  the confirm-impact modal, `CubeVisibilityPanel`), members + invites, combos. *(client)*
+- `/cube/[id]/manage` — for whoever can manage the cube (owner, cube admin, site
+  admin): cube settings + pool sync, visibility (with the confirm-impact modal,
+  `CubeVisibilityPanel`), members + invites with each member's `RoleBadge`, combos.
+  Owner-level users (the owner or a site admin) also get Make admin / Remove admin on
+  member rows, transfer ownership and the Danger zone; a cube admin may only remove
+  plain members and step themselves down. Who sees which control is
+  `lib/cubeRole.ts`, which falls back to `owner_id` when the backend omits
+  `viewer_role`/`cube_role`; the backend still enforces every rule. *(client)*
 - `/inbox` — the caller's pending cube invites (accept/decline), then system messages
   (newest first, mark read / mark all read). `/invites` redirects here. *(client)*
 - `/login`, `/settings` (avatar picker, change password), `/admin` (an index of admin pages), with

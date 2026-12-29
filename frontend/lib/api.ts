@@ -260,6 +260,10 @@ export interface CubeView extends Engagement {
   card_count: number;
   unique_count: number;
   cover_card_ids: string[];
+  // The caller's role in this cube, on the single-cube view only. Absent when signed
+  // out, for a non-member (a site admin included), and from a backend that predates
+  // cube admins — lib/cubeRole.ts falls back to owner_id then.
+  viewer_role?: CubeRole;
 }
 // Live progress of the admin "Sync Scryfall images" action (mirrors the Go
 // store.CubeSyncProgress row). "none" is returned for a never-synced cube.
@@ -590,7 +594,7 @@ export interface SocialLink {
   label: string;
   url: string;
 }
-export type CubeRole = "owner" | "member";
+export type CubeRole = "owner" | "admin" | "member";
 // A cube as a user's cube list and profile pins carry it: the cube, the user's role
 // in it, and how many decks are filed under it.
 export interface UserCube {
@@ -612,7 +616,12 @@ export interface Profile {
   // True when the viewer is the profile's owner — the page shows its edit controls.
   is_self: boolean;
 }
-export type NotificationKind = "pin_removed" | "deck_made_private" | "system";
+export type NotificationKind =
+  | "pin_removed"
+  | "deck_made_private"
+  | "system"
+  | "cube_admin_granted"
+  | "cube_ownership_received";
 export interface Notification {
   id: string;
   kind: NotificationKind;
@@ -623,6 +632,19 @@ export interface Notification {
   payload: Record<string, unknown>;
   read_at: string | null;
   created_at: string;
+}
+// A row of GET /cubes/{id}/members. cube_role may be absent from a backend that
+// predates cube admins; lib/cubeRole.ts derives it from the cube's owner_id then.
+export type CubeMember = PublicUser & { cube_role?: CubeRole };
+export interface CubeMemberRole {
+  user_id: string;
+  role: "admin" | "member";
+}
+export interface CubeTransfer {
+  new_owner_id: string;
+  // The cube's name, typed by the owner; the backend compares it trimmed and
+  // case-sensitively.
+  confirm_name: string;
 }
 export interface UnreadCounts {
   invites: number;
@@ -743,6 +765,18 @@ export const setCubeVisibility = (id: string, isPublic: boolean, confirm = false
     is_public: isPublic,
     confirm,
   });
+
+// Owner (or site admin) promotes and demotes; a cube admin may only set their own
+// role to "member" (stepping down). Idempotent.
+export const setCubeMemberRole = (
+  cubeId: string,
+  userId: string,
+  role: "admin" | "member",
+) =>
+  apiPut<CubeMemberRole>(`/cubes/${seg(cubeId)}/members/${seg(userId)}/role`, { role });
+// Owner-only, immediate. The new owner must already be an admin of the cube.
+export const transferCube = (cubeId: string, body: CubeTransfer) =>
+  apiPost<CubeView>(`/cubes/${seg(cubeId)}/transfer`, body);
 
 // --- engagement: views, stars, explore ---
 

@@ -1,0 +1,7 @@
+/* A cube admin: between the owner's accent and a member's plain text, so the three
+   read as a ranking at a glance. Layered on the global .badge, which sets the shape. */
+.admin {
+  color: var(--text);
+  border-color: color-mix(in srgb, var(--accent) 25%, var(--border));
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
