@@ -570,11 +570,12 @@ two or three are split by "/" seams 20° off vertical (clip-path polygons in con
 units, faded with a mask across each seam), under a dark scrim in both schemes, so
 text on it uses `--on-marquee`. An image that fails drops out and the rest re-split.
 `FeatureCardPicker` is the ordered 0–3 pick list (type-ahead combobox, move, remove)
-for the deck form's and cube manage page's featured cards. The deck form offers the
+for the deck form's and cube manage page's featured cards. It renders as a `Field`,
+and its `hint` and `error` props fill that Field's slots. The deck form offers the
 textarea's main-board names as typed (`lib/decklistNames.ts` mirrors
 `decklist/parse.go`'s section and quantity rules), drops picks a list edit removes,
 sends `featured_card_names` on edit only when the picks changed, and shows the
-server's featured-card 400 on the field. The cube manage page's settings form offers
+server's featured-card 400 in the field's `error`. The cube manage page's settings form offers
 the active pool (`GET /cubes/{id}/cards`), not the textarea, since an edited list only
 reaches the pool on its sync. It pre-fills from `cube.featured_card_ids`, sends
 `featured_card_ids` in the same `PATCH` only when the picks changed, reloads the pool

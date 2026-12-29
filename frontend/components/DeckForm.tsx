@@ -26,6 +26,9 @@ import { ConflictNotice } from "@/components/ConflictNotice";
 import { FeatureCardPicker } from "@/components/FeatureCardPicker";
 import { Markdown } from "@/components/Markdown";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
+import { Cluster, Field, FieldRow, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./DeckForm.module.css";
 
 export interface DeckFormValues {
   name: string;
@@ -251,306 +254,325 @@ export function DeckForm(props: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="card">
-      {canAssign && (
-        <>
-          <label htmlFor="owner">Owner</label>
-          <select id="owner" value={v.userId} onChange={(e) => set("userId", e.target.value)} required>
-            {ownerChoices.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.display_name} (@{u.username})
-              </option>
-            ))}
-          </select>
-        </>
-      )}
-
-      <label htmlFor="name">Deck name</label>
-      <input id="name" value={v.name} onChange={(e) => set("name", e.target.value)} required />
-
-      <label htmlFor="description">Description</label>
-      <textarea
-        id="description"
-        value={v.description}
-        onChange={(e) => set("description", e.target.value)}
-        rows={1}
-        placeholder="What the deck is about. **Bold**, *italic*, links and [[Card Name]]."
-        aria-describedby="description-count"
-        style={{ resize: "vertical" }}
-      />
-      <CharCount id="description-count" length={descLen} max={DECK_DESCRIPTION_MAX_LEN} />
-
-      <div className="form-row">
-        <div>
-          <label htmlFor="format">Format</label>
-          <select
-            id="format"
-            value={v.format}
-            onChange={(e) => set("format", e.target.value)}
-            required
-          >
-            {/* A deck stored with a format we no longer list keeps it as an option, so
-                saving without touching the field doesn't silently change it. */}
-            {!isKnownFormat(initial.format) && (
-              <option value={initial.format}>{formatLabel(initial.format)}</option>
-            )}
-            {FORMATS.map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="archetype">Archetype</label>
-          <select
-            id="archetype"
-            value={v.archetype}
-            onChange={(e) => set("archetype", e.target.value)}
-          >
-            <option value="">None</option>
-            {ARCHETYPES.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="played">Date played</label>
-          <input
-            id="played"
-            type="date"
-            value={v.playedAt}
-            onChange={(e) => set("playedAt", e.target.value)}
-            required
-          />
-        </div>
-
-        {mode === "edit" && (
-          <div>
-            <label htmlFor="status">Status</label>
+    <form onSubmit={submit} className={cx("card", styles.form)}>
+      <Stack>
+        {canAssign && (
+          <Field label="Owner" htmlFor="owner">
             <select
-              id="status"
-              value={v.status}
-              onChange={(e) => set("status", e.target.value)}
+              id="owner"
+              value={v.userId}
+              onChange={(e) => set("userId", e.target.value)}
+              required
             >
-              {STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
+              {ownerChoices.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.display_name} (@{u.username})
                 </option>
               ))}
             </select>
-          </div>
+          </Field>
         )}
-      </div>
 
-      {mode === "create" ? (
-        <label className="form-check">
+        <Field label="Deck name" htmlFor="name">
           <input
-            type="checkbox"
-            checked={v.isPublic}
-            onChange={(e) => set("isPublic", e.target.checked)}
+            id="name"
+            value={v.name}
+            onChange={(e) => set("name", e.target.value)}
+            required
           />
-          Public
-        </label>
-      ) : (
-        <div className="form-check">
-          <span>Privacy</span>
-          <PrivacyBadge isPublic={v.isPublic} />
-          <Link href={`/decks/${props.deckId}`} className="tap-target">
-            Change it on the deck page
-          </Link>
-        </div>
-      )}
+        </Field>
 
-      <label className="form-check">
-        <input
-          type="checkbox"
-          checked={addToCollection}
-          onChange={(e) => toggleCollections(e.target.checked)}
-        />
-        Add to a collection
-      </label>
-      {addToCollection && (
-        <CollectionPicker
-          options={options}
-          selected={v.collectionIds}
-          onChange={(ids) => set("collectionIds", ids)}
-        />
-      )}
+        <Field label="Description" htmlFor="description">
+          <textarea
+            id="description"
+            className={styles.resizable}
+            value={v.description}
+            onChange={(e) => set("description", e.target.value)}
+            rows={1}
+            placeholder={
+              "What the deck is about. **Bold**, *italic*, links and [[Card Name]]."
+            }
+            aria-describedby="description-count"
+          />
+          <CharCount
+            id="description-count"
+            length={descLen}
+            max={DECK_DESCRIPTION_MAX_LEN}
+          />
+        </Field>
 
-      <label htmlFor="list">Decklist</label>
-      <textarea
-        id="list"
-        value={v.raw}
-        onChange={(e) => setRaw(e.target.value)}
-        rows={mode === "create" ? 8 : 12}
-        placeholder={"1 Lightning Bolt\n1 Sol Ring\n…"}
-        required
-        style={{ fontFamily: "ui-monospace, monospace", resize: "vertical" }}
-      />
-
-      {infer && (
-        <div className="card" style={{ marginTop: "0.5rem", padding: "0.6rem 0.9rem" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <ColorPips bits={infer.color_identity} splash={infer.splash_colors} showCode />
-            <span className="muted">
-              {infer.resolved?.length ?? 0} resolved
-              {infer.unresolved && infer.unresolved.length > 0 && (
-                <>
-                  {" "}
-                  · {infer.unresolved.length} unresolved: {infer.unresolved.slice(0, 5).join(", ")}
-                  {infer.unresolved.length > 5 ? "…" : ""}
-                </>
+        {/* Short fields share a row when there's room and stack on a phone. Each sits in
+            its own grid track, which it can't push past, so Date played and Status no
+            longer overlap at 360px. */}
+        <FieldRow>
+          <Field label="Format" htmlFor="format">
+            <select
+              id="format"
+              value={v.format}
+              onChange={(e) => set("format", e.target.value)}
+              required
+            >
+              {/* A deck stored with a format we no longer list keeps it as an option, so
+                  saving without touching the field doesn't silently change it. */}
+              {!isKnownFormat(initial.format) && (
+                <option value={initial.format}>{formatLabel(initial.format)}</option>
               )}
-            </span>
-          </div>
-          {combos.length > 0 && (
-            <p className="muted" style={{ margin: "0.5rem 0 0", fontSize: "0.85rem" }}>
-              Combos: {combos.map((c) => c.name).join(", ")}
-            </p>
-          )}
-        </div>
-      )}
+              {FORMATS.map((f) => (
+                <option key={f.value} value={f.value}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </Field>
 
-      <div className="deck-primer-head">
-        <label htmlFor="primer">Primer</label>
-        <div role="group" aria-label="Primer view" className="deck-primer-tabs">
-          <button
-            type="button"
-            className={`ghost-button${primerPreview ? "" : " active"}`}
-            aria-pressed={!primerPreview}
-            onClick={() => setPrimerPreview(false)}
-          >
-            Write
-          </button>
-          <button
-            type="button"
-            className={`ghost-button${primerPreview ? " active" : ""}`}
-            aria-pressed={primerPreview}
-            onClick={() => setPrimerPreview(true)}
-          >
-            Preview
-          </button>
-        </div>
-      </div>
-      {/* Preview has no card refs to hand Markdown — they resolve on save — so every
-          [[Card Name]] shows as an unresolved link until then. */}
-      {primerPreview ? (
-        <div className="card deck-primer-preview">
-          {v.primer.trim() ? (
-            <Markdown profile="block" source={v.primer} />
+          <Field label="Archetype" htmlFor="archetype">
+            <select
+              id="archetype"
+              value={v.archetype}
+              onChange={(e) => set("archetype", e.target.value)}
+            >
+              <option value="">None</option>
+              {ARCHETYPES.map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          <Field label="Date played" htmlFor="played">
+            <input
+              id="played"
+              type="date"
+              value={v.playedAt}
+              onChange={(e) => set("playedAt", e.target.value)}
+              required
+            />
+          </Field>
+
+          {mode === "edit" && (
+            <Field label="Status" htmlFor="status">
+              <select
+                id="status"
+                value={v.status}
+                onChange={(e) => set("status", e.target.value)}
+              >
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+        </FieldRow>
+
+        {mode === "create" ? (
+          <label className="form-check">
+            <input
+              type="checkbox"
+              checked={v.isPublic}
+              onChange={(e) => set("isPublic", e.target.checked)}
+            />
+            Public
+          </label>
+        ) : (
+          <Cluster className={styles.note}>
+            <span>Privacy</span>
+            <PrivacyBadge isPublic={v.isPublic} />
+            <Link href={`/decks/${props.deckId}`} className="tap-target">
+              Change it on the deck page
+            </Link>
+          </Cluster>
+        )}
+
+        <Stack gap="sm">
+          <label className="form-check">
+            <input
+              type="checkbox"
+              checked={addToCollection}
+              onChange={(e) => toggleCollections(e.target.checked)}
+            />
+            Add to a collection
+          </label>
+          {addToCollection && (
+            <CollectionPicker
+              options={options}
+              selected={v.collectionIds}
+              onChange={(ids) => set("collectionIds", ids)}
+            />
+          )}
+        </Stack>
+
+        <Stack gap="sm">
+          <Field label="Decklist" htmlFor="list">
+            <textarea
+              id="list"
+              className={cx(styles.resizable, styles.mono)}
+              value={v.raw}
+              onChange={(e) => setRaw(e.target.value)}
+              rows={mode === "create" ? 8 : 12}
+              placeholder={"1 Lightning Bolt\n1 Sol Ring\n…"}
+              required
+            />
+          </Field>
+
+          {infer && (
+            <Stack gap="sm" className={cx("card", styles.preview)}>
+              <Cluster>
+                <ColorPips
+                  bits={infer.color_identity}
+                  splash={infer.splash_colors}
+                  showCode
+                />
+                <span className="muted">
+                  {infer.resolved?.length ?? 0} resolved
+                  {infer.unresolved && infer.unresolved.length > 0 && (
+                    <>
+                      {" "}
+                      · {infer.unresolved.length} unresolved:{" "}
+                      {infer.unresolved.slice(0, 5).join(", ")}
+                      {infer.unresolved.length > 5 ? "…" : ""}
+                    </>
+                  )}
+                </span>
+              </Cluster>
+              {combos.length > 0 && (
+                <p className={cx("muted", styles.small)}>
+                  Combos: {combos.map((c) => c.name).join(", ")}
+                </p>
+              )}
+            </Stack>
+          )}
+        </Stack>
+
+        {/* Not a Field: the Write/Preview switch shares the label's line, and buttons
+            can't sit inside a <label>. Same label–control–count order and gap. */}
+        <Stack gap="xs">
+          <Cluster justify="between" align="baseline">
+            <label htmlFor="primer">Primer</label>
+            <div role="group" aria-label="Primer view" className={styles.tabs}>
+              <button
+                type="button"
+                className={`ghost-button${primerPreview ? "" : " active"}`}
+                aria-pressed={!primerPreview}
+                onClick={() => setPrimerPreview(false)}
+              >
+                Write
+              </button>
+              <button
+                type="button"
+                className={`ghost-button${primerPreview ? " active" : ""}`}
+                aria-pressed={primerPreview}
+                onClick={() => setPrimerPreview(true)}
+              >
+                Preview
+              </button>
+            </div>
+          </Cluster>
+          {/* Preview has no card refs to hand Markdown — they resolve on save — so every
+              [[Card Name]] shows as an unresolved link until then. */}
+          {primerPreview ? (
+            <div className={cx("card", styles.primerPreview)}>
+              {v.primer.trim() ? (
+                <Markdown profile="block" source={v.primer} />
+              ) : (
+                <p className={cx("muted", styles.small)}>Nothing to preview yet.</p>
+              )}
+            </div>
           ) : (
-            <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
-              Nothing to preview yet.
-            </p>
+            <textarea
+              id="primer"
+              className={styles.resizable}
+              value={v.primer}
+              onChange={(e) => set("primer", e.target.value)}
+              rows={8}
+              placeholder="How the deck plays, in markdown. [[Card Name]] links a card."
+              aria-describedby="primer-count"
+            />
           )}
-        </div>
-      ) : (
-        <textarea
-          id="primer"
-          value={v.primer}
-          onChange={(e) => set("primer", e.target.value)}
-          rows={8}
-          placeholder="How the deck plays, in markdown. [[Card Name]] links a card."
-          aria-describedby="primer-count"
-          style={{ resize: "vertical" }}
-        />
-      )}
-      <CharCount id="primer-count" length={primerLen} max={DECK_PRIMER_MAX_LEN} />
+          <CharCount id="primer-count" length={primerLen} max={DECK_PRIMER_MAX_LEN} />
+        </Stack>
 
-      <div style={{ marginTop: "0.75rem" }}>
         <FeatureCardPicker
           label="Feature cards (up to 3)"
           options={featuredOptions}
           value={v.featuredNames}
           onChange={setFeatured}
+          hint={
+            listNames.length === 0 &&
+            v.featuredNames.length === 0 &&
+            "Add main-board cards to the decklist to pick from them."
+          }
+          error={featuredErr}
         />
-        {listNames.length === 0 && v.featuredNames.length === 0 && (
-          <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.85rem" }}>
-            Add main-board cards to the decklist to pick from them.
-          </p>
-        )}
-        {featuredErr && (
-          <p
-            role="alert"
-            style={{ color: "var(--bad)", margin: "0.25rem 0 0", fontSize: "0.85rem" }}
-          >
-            {featuredErr}
-          </p>
-        )}
-      </div>
 
-      {showRecord && (
-        <label className="form-check">
-          <input
-            type="checkbox"
-            checked={trackRecord}
-            onChange={(e) => setTrackRecord(e.target.checked)}
-          />
-          Track record
-        </label>
-      )}
-      {showRecord && trackRecord && (
-        <>
-          <label>Record</label>
-          <div className="record-input" role="group" aria-label="Record">
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              placeholder="W"
-              aria-label="Wins"
-              value={v.wins}
-              onChange={(e) => set("wins", e.target.value)}
-            />
-            <span aria-hidden="true">–</span>
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              placeholder="L"
-              aria-label="Losses"
-              value={v.losses}
-              onChange={(e) => set("losses", e.target.value)}
-            />
+        {showRecord && (
+          <Stack gap="sm">
+            <label className="form-check">
+              <input
+                type="checkbox"
+                checked={trackRecord}
+                onChange={(e) => setTrackRecord(e.target.checked)}
+              />
+              Track record
+            </label>
+            {trackRecord && (
+              <Stack gap="xs">
+                <span className={styles.label} id="record-label">
+                  Record
+                </span>
+                <div className="record-input" role="group" aria-labelledby="record-label">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    placeholder="W"
+                    aria-label="Wins"
+                    value={v.wins}
+                    onChange={(e) => set("wins", e.target.value)}
+                  />
+                  <span aria-hidden="true">–</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    placeholder="L"
+                    aria-label="Losses"
+                    value={v.losses}
+                    onChange={(e) => set("losses", e.target.value)}
+                  />
+                </div>
+              </Stack>
+            )}
+          </Stack>
+        )}
+
+        {err !== null && !featuredErr && (
+          <Stack gap="sm">
+            <ConflictNotice error={err} />
+            <ErrorHint error={err} mode={mode} options={options} />
+          </Stack>
+        )}
+
+        {saved && (
+          <p className={cx("muted", styles.small)} role="status">
+            Saved · {saved.refs.length} unresolved card reference
+            {saved.refs.length > 1 ? "s" : ""}: {saved.refs.join(", ")} ·{" "}
+            <Link href={`/decks/${saved.id}`} className="tap-target">
+              View deck
+            </Link>
+          </p>
+        )}
+
+        {!created && (
+          <div>
+            <button className="button" disabled={busy || textTooLong}>
+              {busy ? props.busyLabel : props.submitLabel}
+            </button>
           </div>
-        </>
-      )}
-
-      {err !== null && !featuredErr && (
-        <div style={{ marginTop: "0.75rem" }}>
-          <ConflictNotice error={err} />
-          <ErrorHint error={err} mode={mode} options={options} />
-        </div>
-      )}
-
-      {saved && (
-        <p
-          className="muted"
-          role="status"
-          style={{ margin: "0.75rem 0 0", fontSize: "0.85rem" }}
-        >
-          Saved · {saved.refs.length} unresolved card reference
-          {saved.refs.length > 1 ? "s" : ""}: {saved.refs.join(", ")} ·{" "}
-          <Link href={`/decks/${saved.id}`} className="tap-target">
-            View deck
-          </Link>
-        </p>
-      )}
-
-      {!created && (
-        <button
-          className="button"
-          style={{ marginTop: "1rem" }}
-          disabled={busy || textTooLong}
-        >
-          {busy ? props.busyLabel : props.submitLabel}
-        </button>
-      )}
+        )}
+      </Stack>
     </form>
   );
 }
@@ -587,9 +609,5 @@ function ErrorHint({
     text = "Nothing was saved. Fix the list, or remove that cube from Collections.";
   }
   if (!text) return null;
-  return (
-    <p className="muted" style={{ margin: "0.5rem 0 0", fontSize: "0.85rem" }}>
-      {text}
-    </p>
-  );
+  return <p className={cx("muted", styles.small)}>{text}</p>;
 }

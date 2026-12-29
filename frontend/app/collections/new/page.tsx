@@ -4,6 +4,9 @@ import Link from "next/link";
 import { parseCollectionType } from "@/lib/collections";
 import { useSession } from "@/components/SessionProvider";
 import { CollectionForm } from "@/components/CollectionForm";
+import { PageHeader, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./page.module.css";
 
 // /collections/new — where a collection (today, a cube) is created; it mirrors
 // /decks/new. ?type=<key> preselects a type, falling back to the default.
@@ -27,9 +30,9 @@ export default function NewCollectionPage({
   }
 
   return (
-    <main className="container" style={{ maxWidth: 760 }}>
-      <h2 style={{ marginTop: 0 }}>New collection</h2>
+    <Stack as="main" className={cx("container", styles.page)}>
+      <PageHeader title="New collection" />
       <CollectionForm me={me} initialType={type} />
-    </main>
+    </Stack>
   );
 }
