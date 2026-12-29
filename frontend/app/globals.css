@@ -486,6 +486,73 @@ h3 {
   opacity: 1;
 }
 
+/* --- user markdown (Markdown profile="block") --- */
+
+/* A deck primer: body text with an even rhythm between blocks, headings that sit below
+   the page's own h1/h2 (Markdown shifts them down two levels), and the only images a
+   primer may embed (Scryfall's), never wider than their column. */
+.markdown {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+.markdown > * {
+  margin: 0;
+}
+.markdown > * + * {
+  margin-top: 0.75rem;
+}
+.markdown :is(h3, h4, h5, h6) {
+  line-height: 1.3;
+}
+.markdown > * + :is(h3, h4, h5, h6) {
+  margin-top: 1.25rem;
+}
+.markdown h3 {
+  font-size: 1.15rem;
+}
+.markdown h4 {
+  font-size: 1.05rem;
+}
+.markdown :is(h5, h6) {
+  font-size: 1rem;
+}
+.markdown :is(ul, ol) {
+  padding-left: 1.5rem;
+}
+.markdown li + li {
+  margin-top: 0.25rem;
+}
+.markdown blockquote {
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--grid);
+  color: var(--text-secondary);
+}
+.markdown code {
+  background: var(--border);
+  border-radius: 4px;
+  padding: 0 0.25rem;
+}
+.markdown pre {
+  background: var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  overflow-x: auto;
+}
+.markdown pre code {
+  background: none;
+  padding: 0;
+}
+.markdown hr {
+  border: 0;
+  border-top: 1px solid var(--grid);
+}
+/* Inline, not block: svgs.scryfall.io serves mana symbols that sit inside a sentence. */
+.markdown-img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: middle;
+}
+
 /* --- search --- */
 
 /* The bare `input` rule below is width: 100% — a filter box wants to be a box. */

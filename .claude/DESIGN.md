@@ -1153,12 +1153,32 @@ Frontend: `next`, `react`, `react-dom` and `react-markdown` at runtime;
 `typescript` and `@types/*` in dev. No UI, styling, charting, or data-fetching
 library.
 
-`react-markdown` (v9) renders the admin-authored announcement banners
-(`AnnouncementBanner`). It was added rather than hand-rolling a parser because the
-text is untrusted markup: it builds React elements, never `innerHTML`, and with no
-`rehype-raw` plugin raw HTML is skipped; its default URL sanitizer neutralises
-`javascript:` links, and `img` is disallowed to keep banners small. Don't add
-`rehype-raw` or swap in an HTML-string renderer. Dismissals live in the browser
+`react-markdown` (v9) renders all untrusted markdown, through one shared element,
+`components/Markdown.tsx` (`<Markdown source profile cardRefs?>`). It was added rather
+than hand-rolling a parser because the text is untrusted markup: it builds React
+elements, never `innerHTML`, and with `skipHtml` and no `rehype-raw` plugin raw HTML is
+skipped; its default URL sanitizer neutralises `javascript:` links and image sources.
+Don't add `rehype-raw`, pass a custom `urlTransform`, or swap in an HTML-string
+renderer. Profiles:
+
+- `banner` — the admin-authored announcement banners (`AnnouncementBanner`): `img`
+  is dropped to keep banners small and headings flatten to `.announcement-banner-heading`.
+- `inline` — deck descriptions: an allowlist of `strong`, `em`, `code`, `a`, with
+  `unwrapDisallowed` so paragraphs and every other block construct fall back to their
+  text. No wrapper or block element, so it can sit inside a `<p>`.
+- `block` — deck primers, in a `div.markdown`: adds paragraphs, lists, blockquote, code blocks,
+  `hr`, `br` and headings, shifted down two levels (`#` → `h3`, clamped at `h6`).
+
+In `inline` and `block`, links open in a new tab with `rel="noopener noreferrer
+nofollow ugc"` and a link the sanitizer emptied renders as text (banner links are
+unchanged). An image embeds only in `block` and only when `isAllowedImageUrl`
+(`lib/markdown/images.ts`) passes: `https:` and an exact host in
+`SCRYFALL_IMAGE_HOSTS` (`cards.scryfall.io`, `svgs.scryfall.io`). Any other image is
+rewritten, before the sanitizer runs, into a link to its URL labelled with its alt
+text (or the URL), or into that label alone inside a link. `cardRefs` is accepted but
+`[[…]]` card references still render as literal text.
+
+Dismissals live in the browser
 only: `localStorage` key `pws.announcement.dismissed.<id>` holds the dismissed
 `revision`, so an admin edit re-shows the banner (`lib/announcements.ts`).
 
