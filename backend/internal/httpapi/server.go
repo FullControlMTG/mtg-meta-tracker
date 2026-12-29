@@ -155,8 +155,9 @@ func (s *Server) Router() http.Handler {
 			// Cubes — any signed-in user may create one and becomes its owner.
 			// Cube administration (edit, sync, combos, invites, visibility,
 			// removing plain members) is gated owner, cube admin or site admin
-			// inside the handlers, not by tier; delete and removing an admin are
-			// owner or site admin only.
+			// inside the handlers, not by tier; delete, removing an admin,
+			// promoting/demoting admins and transfer are owner or site admin only
+			// (a cube admin may step themselves down).
 			r.Get("/cubes", s.handleListCubes)
 			r.Post("/cubes", s.handleCreateCube)
 			r.Patch("/cubes/{id}", s.handlePatchCube)
@@ -175,6 +176,8 @@ func (s *Server) Router() http.Handler {
 
 			// Membership + invites.
 			r.Delete("/cubes/{id}/members/{userId}", s.handleRemoveCubeMember)
+			r.Put("/cubes/{id}/members/{userId}/role", s.handleSetCubeMemberRole)
+			r.Post("/cubes/{id}/transfer", s.handleTransferCube)
 			r.Get("/cubes/{id}/invites", s.handleListCubeInvites)
 			r.Post("/cubes/{id}/invites", s.handleInviteToCube)
 			r.Get("/me/invites", s.handleMyInvites)

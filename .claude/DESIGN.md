@@ -118,11 +118,11 @@ colorless = 0.
 | `user_profiles` | profile fields not on `users` | `user_id (pk), pronouns (≤40), location (≤80), social_links jsonb array of {label, url}` |
 | `profile_pinned_decks` | a user's pinned decks, ordered | `user_id, decklist_id, position 0–14`, `UNIQUE (user_id, position)` deferred |
 | `profile_pinned_cubes` | a user's pinned cubes, ordered | `user_id, cube_id, position 0–2`, `UNIQUE (user_id, position)` deferred |
-| `notifications` | the inbox's system messages | `id, user_id, kind (pin_removed\|deck_made_private\|system), title, body, link, payload, read_at, created_at` |
+| `notifications` | the inbox's system messages | `id, user_id, kind (pin_removed\|deck_made_private\|system\|cube_admin_granted\|cube_ownership_received), title, body, link, payload, read_at, created_at` |
 | `oauth_accounts` | Google links (table only — OAuth is unimplemented) | `user_id, provider, provider_account_id` |
 | `sessions` | server-side sessions, revocable | `id (token), user_id, expires_at` |
 | `cubes` | a card pool = one pasted list; selects its decks by tag | `id, name, owner_id (fk users, SET NULL), card_list (raw paste, source of truth), deck_tag (generated `cube:<id>`, unique), content_hash, moxfield_public_id (display only), last_synced_at, is_public, featured_card_ids (`0010`, ≤3), updated_at (trigger-maintained)` |
-| `cube_members` | who may see a cube (the read boundary) | `cube_id, user_id, joined_at`, PK `(cube_id, user_id)`; owner is always a member |
+| `cube_members` | who may see a cube (the read boundary), and who administers it | `cube_id, user_id, joined_at, role (member\|admin, `0016`, default member)`, PK `(cube_id, user_id)`; owner is always a member, and their row's role is never read (`owner_id` decides) |
 | `cube_invites` | pending/answered cube-join invites | `id, cube_id, invitee_id, invited_by, status (pending\|accepted\|declined), UNIQUE (cube_id, invitee_id)` |
 | `cards` | Scryfall cache | `scryfall_id (pk), oracle_id, name, slug (generated), cmc, type_line, colors, color_identity, rarity, image_*, raw jsonb` |
 | `cube_cards` | pool membership + history | `cube_id, card_id, quantity, added_at, removed_at (nullable), is_active, position (`0010`)` |
@@ -389,8 +389,9 @@ can't read it (`httpapi/access.go`: `requireCubeAccess`, `requireDeckAccess`;
 `readableDecks` filters lists). Nothing here writes:
 
 ```
-GET  /api/cubes/{id}           GET /api/cubes/{id}/cards   GET /api/cubes/{id}/combos
-GET  /api/cubes/{id}/members   (anyone who can read the cube)
+GET  /api/cubes/{id}           (+ viewer_role: owner|admin|member; absent for anonymous and non-members)
+GET  /api/cubes/{id}/cards     GET /api/cubes/{id}/combos
+GET  /api/cubes/{id}/members   (anyone who can read the cube; each user carries cube_role)
 GET  /api/cards/{slug}[?cube=] (the card is public; ?cube= adds that cube's readable decks)
 GET  /api/decklists?cube=&user=&sort=played|updated&limit=1-200   (one of cube/user required)
 GET  /api/decklists/{id}
@@ -401,8 +402,11 @@ GET  /api/announcements?locations=a,b   (enabled banners for the caller's group 
 ```
 
 Authenticated — every write, and reads of the caller's own things. Cube
-administration is owner-or-admin inside the handlers (`requireCubeOwner`); filing a
-deck under a cube needs the deck owner's membership (`requireCubeMember`):
+administration is gated inside the handlers per the
+[permission table](#the-cube-is-the-write-boundary) (`requireCubeAdmin`,
+`requireCubeOwner`); filing a deck under a cube needs the deck owner's membership
+(`requireCubeMember`). "admin-level" below is owner, cube admin or site admin;
+"owner-level" is owner or site admin:
 
 ```
 GET    /api/users                  GET /api/users/{username}
@@ -410,11 +414,14 @@ PATCH  /api/users/{id}             POST /api/users/{id}/password
 PUT    /api/me/profile             PUT /api/me/pins
 GET    /api/cubes                  (only the caller's cubes; admin sees all)
 POST   /api/cubes                  (any user; creator becomes owner + member)
-PATCH  /api/cubes/{id}             DELETE /api/cubes/{id}   PUT /api/cubes/{id}/visibility   (owner/admin)
-POST   /api/cubes/{id}/sync        GET /api/cubes/{id}/sync-status                  (owner/admin)
-POST   /api/cubes/{id}/combos      PATCH /api/combos/{id}   DELETE /api/combos/{id} (owner/admin)
-DELETE /api/cubes/{id}/members/{userId}                                             (owner/admin)
-GET    /api/cubes/{id}/invites     POST /api/cubes/{id}/invites                     (owner/admin)
+PATCH  /api/cubes/{id}             PUT /api/cubes/{id}/visibility                   (admin-level)
+DELETE /api/cubes/{id}                                                              (owner-level)
+POST   /api/cubes/{id}/sync        GET /api/cubes/{id}/sync-status                  (admin-level)
+POST   /api/cubes/{id}/combos      PATCH /api/combos/{id}   DELETE /api/combos/{id} (admin-level)
+DELETE /api/cubes/{id}/members/{userId}       (admin-level; an admin target needs owner-level)
+PUT    /api/cubes/{id}/members/{userId}/role  {"role":"admin"|"member"} (owner-level, or an admin stepping down)
+POST   /api/cubes/{id}/transfer   {"new_owner_id","confirm_name"} -> cube view     (owner-level)
+GET    /api/cubes/{id}/invites     POST /api/cubes/{id}/invites                     (admin-level)
 POST   /api/cubes/{id}/view        (cube read rule; idempotent; owner -> 204, nothing recorded)
 PUT    /api/cubes/{id}/star        DELETE /api/cubes/{id}/star   (cube read rule; idempotent; owner PUT -> 403)
 GET    /api/me/invites             POST /api/invites/{id}/accept|decline           (invitee)
@@ -788,18 +795,46 @@ notification per affected user**: `pin_removed` if any of their pins went, else
 
 ### The cube is the write boundary
 
-`cubes.owner_id` is who administers a cube; `cube_members` is who may file decks
-under it and read it while it is private (owner included); site admins bypass both. A
-member-non-owner gets 403 on owner actions, a non-reader 404. Gating is per-handler
-via `requireCubeAccess` / `requireCubeOwner` / `requireCubeMember`
-(`httpapi/access.go`), not middleware, because the cube id arrives variously in the
-path (`/cubes/{id}/…`) or a `?cube=` query.
+`cube_members` is who may file decks under a cube and read it while it is private
+(owner included). Who administers it is the caller's **effective role**
+(`store.CubeRole`): `owner` when they are `cubes.owner_id`, else their member row's
+`role` (`admin` or `member`), else none. Site admins bypass every check. A member who
+lacks the role gets 403 (`"only the cube owner or an admin may do that"` for
+admin-level actions, `"only the cube owner may do that"` for owner-only ones); a
+non-member gets 404. Gating is per-handler via `requireCubeAccess` /
+`requireCubeAdmin` / `requireCubeOwner` / `requireCubeMember` (`httpapi/access.go`),
+not middleware, because the cube id arrives variously in the path (`/cubes/{id}/…`)
+or a `?cube=` query.
 
-Any signed-in user can create a cube (creator = owner + first member); owners manage
-their own cube's list/sync/combos/members/visibility. The `admin` role is now only
+| Action | Allowed |
+|---|---|
+| Edit details / featured cards, pool sync, visibility, combos, list/send invites | owner, cube admin |
+| Remove a plain member | owner, cube admin |
+| Remove an admin | owner only |
+| Remove the owner | nobody (409; transfer first) |
+| Assign a deck to another member (`resolveOwner`) | owner or cube admin of one of the deck's cubes |
+| Promote / demote (`PUT …/members/{userId}/role`) | owner, or a cube admin demoting themselves |
+| Transfer ownership (`POST …/transfer`) | owner only |
+| Delete cube | owner only |
+
+Only an existing member can be an admin, and removing an admin drops the role with
+the membership. The owner's role can't be set (409): ownership moves only by
+transfer, to an existing admin (409 otherwise), with `confirm_name` matching the
+cube name after trimming (400 otherwise; the UI asks for it too, since there is no
+undo). `store.TransferCubeOwnership` locks the cube row and, in one transaction,
+sets `owner_id`, drops the old owner (if any; a site admin may transfer an orphaned
+cube) to admin, and writes the new owner's `cube_ownership_received` notification.
+A real promotion to admin writes `cube_admin_granted`; demotion writes nothing.
+
+`viewer_role` on `GET /cubes/{id}` (and the transfer response) is the caller's
+effective role, so the frontend can gate Manage. Listings carry the profile or
+dashboard user's `role` instead, which avoids one more query per cube.
+
+Any signed-in user can create a cube (creator = owner + first member); owners and their
+cube admins manage its list/sync/combos/members/visibility. The `admin` role is now only
 site administration (users, manual recompute, restore). Invites are in-app (there is
-no email and no public signup, so the invitee already has an account): owner invites
-by username → `cube_invites` pending row → the invitee accepts in their inbox, which
+no email and no public signup, so the invitee already has an account): an owner or cube admin
+invites by username → `cube_invites` pending row → the invitee accepts in their inbox, which
 enrolls them. Being public opens a cube's pages, not its membership.
 
 Membership is opt-in: an invite is the only way in besides creating the cube.
@@ -910,8 +945,9 @@ loops. Static segments and the `/api` rewrite still win over the catch-all.
 
 `/inbox` holds two things: pending cube invites (`cube_invites`) and system messages
 (`notifications`). A notification has a `kind` (`pin_removed`, `deck_made_private`,
-`system`), a title, an optional body, an app-relative `link`, a `payload`, and
-`read_at`. Today only the private-cube cascade writes them. The user dropdown's
+`system`, `cube_admin_granted`, `cube_ownership_received`), a title, an optional
+body, an app-relative `link`, a `payload`, and `read_at`. The private-cube cascade,
+promotion to cube admin and receiving a cube's ownership write them. The user dropdown's
 badge is `GET /me/inbox/unread`, pending invites plus unread notifications, re-read on
 every navigation.
 
