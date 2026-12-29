@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   isApiError,
@@ -12,6 +11,8 @@ import {
 } from "@/lib/api";
 import { ConflictNotice } from "@/components/ConflictNotice";
 import { Modal } from "@/components/Modal";
+import { Field, FieldRow, Stack } from "@/components/layout";
+import styles from "./ProfileEditor.module.css";
 
 // Mirrors the backend's limit (D6), so the add button stops where the server would
 // reject the save instead of after.
@@ -48,7 +49,8 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
-  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
+    setDraft((d) => ({ ...d, [k]: v }));
   const setLink = (i: number, patch: Partial<SocialLink>) =>
     set(
       "social_links",
@@ -100,133 +102,126 @@ export function ProfileEditor({ profile }: { profile: Profile }) {
             <button type="button" className="ghost-button" onClick={() => setOpen(false)}>
               Cancel
             </button>
-            <button type="submit" form="profile-editor" className="button" disabled={busy}>
+            <button
+              type="submit"
+              form="profile-editor"
+              className="button"
+              disabled={busy}
+            >
               {busy ? "Saving…" : "Save"}
             </button>
           </>
         }
       >
         <form id="profile-editor" onSubmit={save}>
-          {error !== null && badField === null && <ConflictNotice error={error} />}
+          <Stack gap="md">
+            {error !== null && badField === null && <ConflictNotice error={error} />}
 
-          <Field id="pe-name" label="Display name" error={fieldError("display_name")}>
-            <input
-              id="pe-name"
-              value={draft.display_name}
-              onChange={(e) => set("display_name", e.target.value)}
-              maxLength={60}
-              required
-            />
-          </Field>
-          <Field id="pe-bio" label="Bio" error={fieldError("bio")}>
-            <textarea
-              id="pe-bio"
-              rows={4}
-              value={draft.bio}
-              onChange={(e) => set("bio", e.target.value)}
-              maxLength={1000}
-            />
-          </Field>
-          <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
-            <div style={{ flex: "1 1 160px" }}>
-              <Field id="pe-pronouns" label="Pronouns" error={fieldError("pronouns")}>
+            {/* A field's error is a ConflictNotice — its own role="alert" block — so it
+                goes in as a child under the control, not as Field's `error` text. */}
+            <Field htmlFor="pe-name" label="Display name">
+              <input
+                id="pe-name"
+                value={draft.display_name}
+                onChange={(e) => set("display_name", e.target.value)}
+                maxLength={60}
+                required
+              />
+              {fieldError("display_name")}
+            </Field>
+            <Field htmlFor="pe-bio" label="Bio">
+              <textarea
+                id="pe-bio"
+                rows={4}
+                value={draft.bio}
+                onChange={(e) => set("bio", e.target.value)}
+                maxLength={1000}
+              />
+              {fieldError("bio")}
+            </Field>
+            <FieldRow>
+              <Field htmlFor="pe-pronouns" label="Pronouns">
                 <input
                   id="pe-pronouns"
                   value={draft.pronouns}
                   onChange={(e) => set("pronouns", e.target.value)}
                   maxLength={40}
                 />
+                {fieldError("pronouns")}
               </Field>
-            </div>
-            <div style={{ flex: "1 1 160px" }}>
-              <Field id="pe-location" label="Location" error={fieldError("location")}>
+              <Field htmlFor="pe-location" label="Location">
                 <input
                   id="pe-location"
                   value={draft.location}
                   onChange={(e) => set("location", e.target.value)}
                   maxLength={80}
                 />
+                {fieldError("location")}
               </Field>
-            </div>
-          </div>
+            </FieldRow>
 
-          <label>Social links</label>
-          <p className="muted" style={{ margin: "0 0 0.4rem", fontSize: "0.8rem" }}>
-            Archidekt, Moxfield, YouTube, X/Twitter, Instagram or Facebook. Up to{" "}
-            {MAX_LINKS}.
-          </p>
-          {fieldError("social_links")}
-          {draft.social_links.map((l, i) => (
-            <div key={i} style={{ marginBottom: "0.5rem" }}>
-              <div style={{ display: "flex", gap: "0.4rem", alignItems: "center" }}>
-                <input
-                  aria-label={`Link ${i + 1} label`}
-                  value={l.label}
-                  onChange={(e) => setLink(i, { label: e.target.value })}
-                  placeholder="Label"
-                  maxLength={40}
-                  required
-                  style={{ flex: "0 1 35%" }}
-                />
-                <input
-                  aria-label={`Link ${i + 1} URL`}
-                  type="url"
-                  value={l.url}
-                  onChange={(e) => setLink(i, { url: e.target.value })}
-                  placeholder="https://moxfield.com/users/…"
-                  required
-                  style={{ flex: 1 }}
-                />
-                <button
-                  type="button"
-                  className="ghost-button"
-                  aria-label={`Remove link ${i + 1}`}
-                  onClick={() =>
-                    set(
-                      "social_links",
-                      draft.social_links.filter((_, j) => j !== i),
-                    )
-                  }
-                >
-                  Remove
-                </button>
-              </div>
-              {fieldError(`social_links[${i}].label`)}
-              {fieldError(`social_links[${i}].url`)}
-            </div>
-          ))}
-          <button
-            type="button"
-            className="ghost-button"
-            disabled={draft.social_links.length >= MAX_LINKS}
-            onClick={() =>
-              set("social_links", [...draft.social_links, { label: "", url: "" }])
-            }
-          >
-            Add link
-          </button>
+            <Stack gap="sm">
+              <Stack gap="xs">
+                <label>Social links</label>
+                <p className={styles.hint}>
+                  Archidekt, Moxfield, YouTube, X/Twitter, Instagram or Facebook. Up to{" "}
+                  {MAX_LINKS}.
+                </p>
+                {fieldError("social_links")}
+              </Stack>
+              {draft.social_links.map((l, i) => (
+                <Stack key={i} gap="xs">
+                  <div className={styles.linkRow}>
+                    <input
+                      aria-label={`Link ${i + 1} label`}
+                      value={l.label}
+                      onChange={(e) => setLink(i, { label: e.target.value })}
+                      placeholder="Label"
+                      maxLength={40}
+                      required
+                      className={styles.linkLabel}
+                    />
+                    <input
+                      aria-label={`Link ${i + 1} URL`}
+                      type="url"
+                      value={l.url}
+                      onChange={(e) => setLink(i, { url: e.target.value })}
+                      placeholder="https://moxfield.com/users/…"
+                      required
+                      className={styles.linkUrl}
+                    />
+                    <button
+                      type="button"
+                      className="ghost-button"
+                      aria-label={`Remove link ${i + 1}`}
+                      onClick={() =>
+                        set(
+                          "social_links",
+                          draft.social_links.filter((_, j) => j !== i),
+                        )
+                      }
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  {fieldError(`social_links[${i}].label`)}
+                  {fieldError(`social_links[${i}].url`)}
+                </Stack>
+              ))}
+              <button
+                type="button"
+                className={`ghost-button ${styles.add}`}
+                disabled={draft.social_links.length >= MAX_LINKS}
+                onClick={() =>
+                  set("social_links", [...draft.social_links, { label: "", url: "" }])
+                }
+              >
+                Add link
+              </button>
+            </Stack>
+          </Stack>
         </form>
       </Modal>
     </>
-  );
-}
-
-function Field({
-  id,
-  label,
-  error,
-  children,
-}: {
-  id: string;
-  label: string;
-  error: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div>
-      <label htmlFor={id}>{label}</label>
-      {children}
-      {error}
-    </div>
   );
 }

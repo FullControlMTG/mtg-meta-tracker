@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Cluster, Stack } from "@/components/layout";
+import styles from "./DashboardSection.module.css";
 
 // The frame shared by the dashboard's "Latest …" lists, so both sections keep the same
 // layout through loading and empty states: a header with a "See all" link, then a
@@ -19,13 +21,13 @@ export function DashboardSection({
   children: ReactNode;
 }) {
   return (
-    <section style={{ marginTop: "1.5rem" }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "1rem" }}>
-        <h2 style={{ margin: "0 0 0.5rem" }}>{title}</h2>
-        <Link href={seeAll} className="tap-target" style={{ fontSize: "0.88rem" }}>
+    <Stack as="section" gap="sm">
+      <Cluster justify="between" align="baseline" gap="md">
+        <h2 className={styles.title}>{title}</h2>
+        <Link href={seeAll} className={`tap-target ${styles.seeAll}`}>
           See all
         </Link>
-      </div>
+      </Cluster>
       {loading ? (
         <p className="muted">Loading…</p>
       ) : empty ? (
@@ -33,6 +35,6 @@ export function DashboardSection({
       ) : (
         <ul className="row-list">{children}</ul>
       )}
-    </section>
+    </Stack>
   );
 }

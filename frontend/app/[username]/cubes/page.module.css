@@ -1,0 +1,8 @@
+/* The table may be wider than a phone; it scrolls inside its card, not the page. */
+/* The owner's display name may be one long word. */
+.heading {
+  overflow-wrap: anywhere;
+}
+.tableWrap {
+  overflow-x: auto;
+}

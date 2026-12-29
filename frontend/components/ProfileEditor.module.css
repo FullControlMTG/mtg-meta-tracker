@@ -1,0 +1,25 @@
+.hint {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+/* A link's label and URL share a line when the dialog is wide enough, the URL getting
+   the larger share; on a phone the URL drops under the label, and Remove follows. */
+.linkRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.linkRow > * {
+  min-width: 0;
+}
+.linkLabel {
+  flex: 1 1 8rem;
+}
+.linkUrl {
+  flex: 3 1 12rem;
+}
+/* A Stack stretches its children; the button keeps its own width. */
+.add {
+  align-self: flex-start;
+}

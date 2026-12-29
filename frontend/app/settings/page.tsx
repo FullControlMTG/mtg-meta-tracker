@@ -6,6 +6,8 @@ import { apiPost } from "@/lib/api";
 import { useSession } from "@/components/SessionProvider";
 import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 import { AvatarPicker } from "@/components/AvatarPicker";
+import { Field, Stack } from "@/components/layout";
+import styles from "./page.module.css";
 
 export default function SettingsPage() {
   const { me } = useSession();
@@ -47,12 +49,12 @@ export default function SettingsPage() {
     return (
       <>
         <SessionAnnouncementBanners locations={["settings"]} />
-        <main className="container">
+        <Stack as="main" gap="sm" className="container">
           <h1>Settings</h1>
           <p>
             You need to <Link href="/login">sign in</Link> to change your settings.
           </p>
-        </main>
+        </Stack>
       </>
     );
   }
@@ -60,60 +62,69 @@ export default function SettingsPage() {
   return (
     <>
       <SessionAnnouncementBanners locations={["settings"]} />
-      <main className="container" style={{ maxWidth: 420 }}>
-        <h1>Settings</h1>
-        <p className="muted">
-          Signed in as <Link href={`/${me.username}`}>@{me.username}</Link>.
-        </p>
+      <Stack as="main" gap="md" className={`container ${styles.page}`}>
+        <Stack gap="sm">
+          <h1>Settings</h1>
+          <p className={`muted ${styles.signedIn}`}>
+            Signed in as <Link href={`/${me.username}`}>@{me.username}</Link>.
+          </p>
+        </Stack>
 
         <AvatarPicker me={me} />
 
-        <form onSubmit={submit} className="card" style={{ marginTop: "1rem" }}>
-          <h2 style={{ marginTop: 0 }}>Change password</h2>
+        {/* The Stack is inside the form: it passes no props, and the form needs onSubmit. */}
+        <form onSubmit={submit} className="card">
+          <Stack gap="md">
+            <h2>Change password</h2>
 
-          <label htmlFor="current">Current password</label>
-          <input
-            id="current"
-            type="password"
-            value={current}
-            onChange={(e) => setCurrent(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
+            <Field label="Current password" htmlFor="current">
+              <input
+                id="current"
+                type="password"
+                value={current}
+                onChange={(e) => setCurrent(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </Field>
 
-          <label htmlFor="next">New password</label>
-          <input
-            id="next"
-            type="password"
-            value={next}
-            onChange={(e) => setNext(e.target.value)}
-            autoComplete="new-password"
-            minLength={8}
-            required
-          />
+            <Field label="New password" htmlFor="next">
+              <input
+                id="next"
+                type="password"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
+            </Field>
 
-          <label htmlFor="confirm">Confirm new password</label>
-          <input
-            id="confirm"
-            type="password"
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            autoComplete="new-password"
-            minLength={8}
-            required
-          />
-          <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.8rem" }}>
-            At least 8 characters. Changing it signs out your other devices.
-          </p>
+            <Field
+              label="Confirm new password"
+              htmlFor="confirm"
+              hint="At least 8 characters. Changing it signs out your other devices."
+            >
+              <input
+                id="confirm"
+                type="password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
+            </Field>
 
-          {err && <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{err}</p>}
-          {msg && <p className="muted" style={{ marginTop: "0.75rem" }}>{msg}</p>}
+            {err && <p className={styles.error}>{err}</p>}
+            {msg && <p className="muted">{msg}</p>}
 
-          <button className="button" style={{ marginTop: "1rem" }} disabled={busy}>
-            {busy ? "Saving…" : "Change password"}
-          </button>
+            <button className={`button ${styles.submit}`} disabled={busy}>
+              {busy ? "Saving…" : "Change password"}
+            </button>
+          </Stack>
         </form>
-      </main>
+      </Stack>
     </>
   );
 }

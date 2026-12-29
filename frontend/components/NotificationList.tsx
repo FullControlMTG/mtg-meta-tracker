@@ -8,6 +8,7 @@ import {
   markNotificationRead,
   type Notification,
 } from "@/lib/api";
+import styles from "./NotificationList.module.css";
 
 // relativeTime renders an ISO timestamp as "5 minutes ago", "3 days ago". Client-only
 // (this list never server-renders), so the viewer's clock and locale are fine to use.
@@ -58,8 +59,11 @@ export function NotificationList({ heading }: { heading: ReactNode }) {
 
   function setRead(ids: Set<string> | "all") {
     const at = new Date().toISOString();
-    setItems((cur) =>
-      cur?.map((n) => (!n.read_at && (ids === "all" || ids.has(n.id)) ? { ...n, read_at: at } : n)) ?? cur,
+    setItems(
+      (cur) =>
+        cur?.map((n) =>
+          !n.read_at && (ids === "all" || ids.has(n.id)) ? { ...n, read_at: at } : n,
+        ) ?? cur,
     );
   }
 
@@ -97,7 +101,7 @@ export function NotificationList({ heading }: { heading: ReactNode }) {
         )}
       </div>
       <div className="card">
-        {err && <p style={{ color: "var(--bad)" }}>{err}</p>}
+        {err && <p className={styles.error}>{err}</p>}
         {items === null ? (
           <p className="muted">Loading…</p>
         ) : items.length === 0 ? (
@@ -127,20 +131,10 @@ function NotificationRows({
             key={n.id}
             data-unread={isUnread || undefined}
             onClick={() => void onRead(n)}
-            style={{
-              padding: "0 0.6rem",
-              borderLeft: `3px solid ${isUnread ? "var(--accent)" : "transparent"}`,
-              borderBottom: "1px solid var(--border)",
-              background: isUnread ? "var(--accent-weak)" : undefined,
-              cursor: isUnread ? "pointer" : undefined,
-            }}
+            className={styles.item}
           >
-            <div className="row" style={{ borderBottom: "none" }}>
-              <div
-                className="row-title"
-                title={n.title}
-                style={{ fontWeight: isUnread ? 600 : 400 }}
-              >
+            <div className={`row ${styles.line}`}>
+              <div className={`row-title ${styles.title}`} title={n.title}>
                 {href ? <Link href={href}>{n.title}</Link> : n.title}
               </div>
               {isUnread && (
@@ -174,18 +168,7 @@ function NotificationRows({
             {/* The body is the message itself, and a notification may have no page
                 to read it on, so it gets a full-width second line that wraps rather
                 than an ellipsis. Only the line above is held to one line. */}
-            {n.body && (
-              <div
-                className="muted"
-                style={{
-                  fontSize: "0.85rem",
-                  marginTop: "-0.15rem",
-                  paddingBottom: "0.35rem",
-                }}
-              >
-                {n.body}
-              </div>
-            )}
+            {n.body && <div className={`muted ${styles.body}`}>{n.body}</div>}
           </li>
         );
       })}

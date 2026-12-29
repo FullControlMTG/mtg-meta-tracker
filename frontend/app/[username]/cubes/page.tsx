@@ -6,13 +6,19 @@ import { fmtDate } from "@/lib/format";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { RoleBadge } from "@/components/RoleBadge";
 import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
+import { Stack } from "@/components/layout";
+import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 
 // The cubes this user owns or belongs to that the viewer can read, most recently
 // updated first (the server's order). Like the decks page, the profile fetch is the
 // username lookup and the owner check, and both reads work signed out.
-export default async function UserCubesPage({ params }: { params: { username: string } }) {
+export default async function UserCubesPage({
+  params,
+}: {
+  params: { username: string };
+}) {
   const profile = await getProfile(params.username);
   if (!profile) notFound();
   const { user, is_self } = profile;
@@ -24,13 +30,13 @@ export default async function UserCubesPage({ params }: { params: { username: st
       <SessionAnnouncementBanners
         locations={is_self ? ["own_profile", "all_profiles"] : ["all_profiles"]}
       />
-      <main className="container">
-        <div>
-          <p className="muted" style={{ margin: "0 0 0.15rem" }}>
+      <Stack as="main" gap="md" className="container">
+        <Stack as="header" gap="xs" className={styles.heading}>
+          <p className="muted">
             <Link href={`/${user.username}`}>{user.display_name}</Link>
           </p>
-          <h1 style={{ margin: 0 }}>Cubes</h1>
-        </div>
+          <h1>Cubes</h1>
+        </Stack>
 
         {cubes.length === 0 ? (
           <p className="empty-prompt">
@@ -43,7 +49,7 @@ export default async function UserCubesPage({ params }: { params: { username: st
             )}
           </p>
         ) : (
-          <div className="card" style={{ marginTop: "1rem", overflowX: "auto" }}>
+          <div className={`card ${styles.tableWrap}`}>
             <table className="table-dense">
               <thead>
                 <tr>
@@ -75,7 +81,7 @@ export default async function UserCubesPage({ params }: { params: { username: st
             </table>
           </div>
         )}
-      </main>
+      </Stack>
     </>
   );
 }

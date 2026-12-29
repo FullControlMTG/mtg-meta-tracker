@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import type { Profile } from "@/lib/api";
 import { Avatar } from "@/components/Avatar";
+import { Cluster, PageHeader, Stack } from "@/components/layout";
+import styles from "./ProfileHeader.module.css";
 
 // The top of a public profile: avatar, names, the free-text fields and social links.
 // Pure markup, so the page renders it on the server for signed-out visitors; the
@@ -17,54 +19,33 @@ export function ProfileHeader({
   const facts = [pronouns, location].filter((v): v is string => !!v);
 
   return (
-    <header style={{ display: "flex", gap: "1.1rem", alignItems: "flex-start" }}>
+    <Cluster gap="md" align="start">
       <Avatar avatar={user.avatar} size={72} />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "0.5rem",
-          }}
-        >
-          <h1 style={{ margin: 0 }}>{user.display_name || user.username}</h1>
-          {actions && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>{actions}</div>
-          )}
-        </div>
-        <p className="muted" style={{ margin: "0.2rem 0 0" }}>
-          @{user.username}
-          {facts.map((f) => (
-            <span key={f}> · {f}</span>
-          ))}
-          {user.role === "admin" && (
-            <span className="pill" style={{ marginLeft: 8 }}>
-              admin
-            </span>
-          )}
-        </p>
-        {user.bio && (
-          <p style={{ margin: "0.6rem 0 0", whiteSpace: "pre-line" }}>{user.bio}</p>
-        )}
+      <Stack gap="sm" className={styles.body}>
+        <PageHeader
+          title={user.display_name || user.username}
+          meta={
+            <>
+              <span className={`muted ${styles.fact}`}>@{user.username}</span>
+              {facts.map((f) => (
+                <span key={f} className={`muted ${styles.fact}`}>
+                  · {f}
+                </span>
+              ))}
+              {user.role === "admin" && <span className="pill">admin</span>}
+            </>
+          }
+          actions={actions || undefined}
+        />
+        {user.bio && <p className={styles.bio}>{user.bio}</p>}
         {links.length > 0 && (
-          <ul
-            style={{
-              listStyle: "none",
-              padding: 0,
-              margin: "0.6rem 0 0",
-              display: "flex",
-              flexWrap: "wrap",
-              gap: "0.4rem",
-            }}
-          >
+          <Cluster as="ul" gap="xs" className={styles.links}>
             {links.map((l, i) => (
               <li key={i}>
                 {/* Off-site, user-supplied links: a new tab, and no window.opener or
                     referrer handed to a page we don't control. */}
                 <a
-                  className="chip"
+                  className={`chip ${styles.link}`}
                   href={l.url}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -73,10 +54,9 @@ export function ProfileHeader({
                 </a>
               </li>
             ))}
-          </ul>
+          </Cluster>
         )}
-      </div>
-    </header>
+      </Stack>
+    </Cluster>
   );
 }
-

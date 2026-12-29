@@ -6,6 +6,7 @@ import { AVATARS, type AvatarGroup } from "@/lib/avatars";
 import { useSession } from "@/components/SessionProvider";
 import { Avatar } from "@/components/Avatar";
 import { ConflictNotice } from "@/components/ConflictNotice";
+import { Cluster, Stack } from "@/components/layout";
 
 // "" is the default avatar: not a key, but what the backend stores as NULL, and what
 // avatarSrc() renders as the silhouette.
@@ -67,19 +68,28 @@ export function AvatarPicker({ me }: { me: PublicUser }) {
   );
 
   return (
+    // The section carries aria-busy, which a Stack doesn't pass through, so the Stack
+    // sits inside it.
     <section className="card" aria-busy={busy}>
-      <h2 style={{ marginTop: 0 }}>Avatar</h2>
-      <h3 className="avatar-group-title">Default</h3>
-      <div className="avatar-grid">{tile(DEFAULT_KEY, "Default")}</div>
-      {GROUPS.map(({ group, title }) => (
-        <div key={group}>
-          <h3 className="avatar-group-title">{title}</h3>
-          <div className="avatar-grid">
+      <Stack gap="md">
+        <h2>Avatar</h2>
+        <AvatarGroup title="Default">{tile(DEFAULT_KEY, "Default")}</AvatarGroup>
+        {GROUPS.map(({ group, title }) => (
+          <AvatarGroup key={group} title={title}>
             {AVATARS.filter((a) => a.group === group).map((a) => tile(a.key, a.label))}
-          </div>
-        </div>
-      ))}
-      <ConflictNotice error={error} />
+          </AvatarGroup>
+        ))}
+        <ConflictNotice error={error} />
+      </Stack>
     </section>
+  );
+}
+
+function AvatarGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Stack gap="sm">
+      <h3 className="avatar-group-title">{title}</h3>
+      <Cluster gap="sm">{children}</Cluster>
+    </Stack>
   );
 }
