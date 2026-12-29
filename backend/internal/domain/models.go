@@ -122,11 +122,14 @@ type Decklist struct {
 	// list is checked on write only, so a value stored before it existed reads back.
 	Format *string `json:"format,omitempty"`
 	// Every collection the deck is filed under; a cube's tag is its deck_tag.
-	Tags          []string  `json:"tags"`
-	UserID        uuid.UUID `json:"user_id"`
-	Name          string    `json:"name"`
-	Description   *string   `json:"description,omitempty"`
-	ColorIdentity int       `json:"color_identity"`
+	Tags        []string  `json:"tags"`
+	UserID      uuid.UUID `json:"user_id"`
+	Name        string    `json:"name"`
+	Description *string   `json:"description,omitempty"`
+	// Markdown about the deck, up to DeckPrimerMaxLen. Only the deck detail reads it
+	// (store.GetDecklist); listings leave it nil, so it never rides along on a tile.
+	Primer        *string `json:"primer,omitempty"`
+	ColorIdentity int     `json:"color_identity"`
 	// The colors the deck merely splashes (see domain.InferDeckColors); disjoint
 	// from ColorIdentity, and excluded from the meta's color analytics.
 	SplashColors int     `json:"splash_colors"`

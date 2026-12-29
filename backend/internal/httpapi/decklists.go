@@ -223,6 +223,8 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		UserID      string `json:"user_id"`
 		Name        string `json:"name"`
 		Description string `json:"description"`
+		// Markdown, up to domain.DeckPrimerMaxLen; blank means none.
+		Primer      string `json:"primer"`
 		Archetype   string `json:"archetype"`
 		SourceURL   string `json:"source_url"`
 		DecklistRaw string `json:"decklist_raw"`
@@ -256,6 +258,16 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 	}
 	if strings.TrimSpace(req.DecklistRaw) == "" {
 		writeErr(w, http.StatusBadRequest, "decklist_raw required")
+		return
+	}
+	description, err := deckText("description", req.Description, domain.DeckDescriptionMaxLen)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	primer, err := deckText("primer", req.Primer, domain.DeckPrimerMaxLen)
+	if err != nil {
+		writeErr(w, http.StatusBadRequest, err.Error())
 		return
 	}
 	status := domain.StatusActive
@@ -337,9 +349,8 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		IsPublic:        isPublic,
 		PlayedAt:        playedAt,
 		FeaturedCardIDs: featured,
-	}
-	if req.Description != "" {
-		d.Description = &req.Description
+		Description:     description,
+		Primer:          primer,
 	}
 	if req.Archetype != "" {
 		d.Archetype = &req.Archetype
@@ -386,9 +397,12 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		// cube tags. Absent leaves them alone; [] makes the deck standalone.
 		CollectionIDs *[]string `json:"collection_ids"`
 		// Reassigns the deck; see resolveOwner.
-		UserID      *string `json:"user_id"`
-		Name        *string `json:"name"`
+		UserID *string `json:"user_id"`
+		Name   *string `json:"name"`
+		// Absent leaves the text alone, even a description stored over today's limit;
+		// "" (or blank) clears it.
 		Description *string `json:"description"`
+		Primer      *string `json:"primer"`
 		Archetype   *string `json:"archetype"`
 		SourceURL   *string `json:"source_url"`
 		DecklistRaw *string `json:"decklist_raw"`
@@ -450,7 +464,16 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 		d.Name = strings.TrimSpace(*req.Name)
 	}
 	if req.Description != nil {
-		d.Description = req.Description
+		if d.Description, err = deckText("description", *req.Description, domain.DeckDescriptionMaxLen); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	if req.Primer != nil {
+		if d.Primer, err = deckText("primer", *req.Primer, domain.DeckPrimerMaxLen); err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
 	}
 	if req.Archetype != nil {
 		switch {
@@ -861,4 +884,14 @@ func countMain(cards []domain.DecklistCard) int {
 		}
 	}
 	return n
+}
+
+// deckText normalises a deck's free-text field (domain.NormalizeDeckText) and
+// rejects it when the trimmed value is over maxLen code points.
+func deckText(field, raw string, maxLen int) (*string, error) {
+	t := domain.NormalizeDeckText(raw)
+	if t != nil && domain.DeckTextLen(*t) > maxLen {
+		return nil, fmt.Errorf("%s must be at most %d characters", field, maxLen)
+	}
+	return t, nil
 }
