@@ -205,7 +205,7 @@ export function ColorWheelGrid({
         {/* Column headers, offset by the empty corner above the row headers. */}
         <span />
         {FAMILIES.map((f) => (
-          <span key={f.key} className={`muted ${styles.family}`}>
+          <span key={f.key} className={cx("muted", styles.family)}>
             {f.label}
           </span>
         ))}
@@ -232,7 +232,7 @@ export function ColorWheelGrid({
         </span>
       </Cluster>
 
-      <p className={`muted ${styles.note}`}>
+      <p className={cx("muted", styles.note)}>
         Each shape is the slice of the color pie a deck is built on. Grey shapes are
         combinations they have never played.
       </p>

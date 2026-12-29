@@ -12,6 +12,7 @@ import { compareIdentity } from "@/lib/colors";
 import { compileQuery, filterDecks } from "@/lib/deckQuery";
 import { fmtDate, isoDay, pct } from "@/lib/format";
 import { useTableSort, type Sort, type SortColumn } from "@/lib/tableSort";
+import { cx } from "@/lib/cx";
 import { Cluster, Stack } from "@/components/layout";
 import styles from "./DeckTable.module.css";
 
@@ -243,7 +244,7 @@ export function DeckTable({
       ) : (
         // Scrolls inside its card and never widens the page, in whatever container
         // holds it (a cube tab, a profile column).
-        <div className={`card ${styles.scroll}`}>
+        <div className={cx("card", styles.scroll)}>
           <table className="table-dense">
             <thead>
               <tr>
@@ -277,7 +278,7 @@ export function DeckTable({
                         </span>
                       )}
                       {showOwner && item.user && (
-                        <span className={`muted hide-mobile ${styles.truncate} ${styles.owner}`}>
+                        <span className={cx("muted", "hide-mobile", styles.truncate, styles.owner)}>
                           {item.user.display_name}
                         </span>
                       )}

@@ -13,6 +13,7 @@ import { UNDEFEATED_TERMS, deckListHref } from "@/lib/deckQuery";
 import { RadarChart, type RadarAxis } from "@/components/RadarChart";
 import { StatTile } from "@/components/StatTile";
 import { num, pct } from "@/lib/format";
+import { cx } from "@/lib/cx";
 import { AutoGrid, Stack } from "@/components/layout";
 import styles from "./page.module.css";
 
@@ -127,7 +128,7 @@ export default async function CubeOverviewPage({ params }: { params: { id: strin
 
       <Stack as="section" className="card" gap="sm">
         <h2>Cards</h2>
-        <p className={`muted ${styles.note}`}>
+        <p className={cx("muted", styles.note)}>
           Most played first. Basic lands excluded — every deck plays them.
         </p>
         <CardStatsTable cards={cardStats} cubeId={cubeId} />

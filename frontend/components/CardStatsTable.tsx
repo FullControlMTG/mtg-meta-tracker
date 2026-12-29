@@ -10,6 +10,7 @@ import { pct } from "@/lib/format";
 import { canHover, placeFloating, type Placed } from "@/lib/hover";
 import { matchesQuery } from "@/lib/search";
 import { useTableSort, type SortColumn } from "@/lib/tableSort";
+import { cx } from "@/lib/cx";
 import { Cluster, Stack } from "@/components/layout";
 import styles from "./CardStatsTable.module.css";
 
@@ -98,7 +99,7 @@ export function CardStatsTable({ cards, cubeId }: { cards: CardStat[]; cubeId: s
           aria-label="Search cards by name"
         />
         {filtering && (
-          <span className={`muted ${styles.count}`}>
+          <span className={cx("muted", styles.count)}>
             {matches.length} of {cards.length}
           </span>
         )}

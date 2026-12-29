@@ -1,6 +1,7 @@
 "use client";
 
 import { FIELDS, type CompiledQuery } from "@/lib/deckQuery";
+import { cx } from "@/lib/cx";
 import { Cluster, Stack } from "@/components/layout";
 import styles from "./DeckFilterBar.module.css";
 
@@ -53,7 +54,7 @@ export function DeckFilterBar({
           >
             Clear
           </button>
-          <span className={`muted ${styles.count}`}>
+          <span className={cx("muted", styles.count)}>
             {compiled.active ? `${matched} of ${total} decks` : `${total} decks`}
           </span>
         </Cluster>

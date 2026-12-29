@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { Combo } from "@/lib/api";
 import { ComboList } from "@/components/ComboList";
+import { cx } from "@/lib/cx";
 import { Cluster, Stack } from "@/components/layout";
 import styles from "./CombosBrowser.module.css";
 
@@ -40,7 +41,7 @@ export function CombosBrowser({ combos, poolCardIds }: { combos: Combo[]; poolCa
         />
       </Cluster>
       {missing.size > 0 && (
-        <p className={`muted ${styles.note}`}>
+        <p className={cx("muted", styles.note)}>
           Cards outlined in red are not active in the cube.
         </p>
       )}

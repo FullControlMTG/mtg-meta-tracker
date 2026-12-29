@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { pct } from "@/lib/format";
 import { placeFloating, type Placed } from "@/lib/hover";
+import { cx } from "@/lib/cx";
 import styles from "./RadarChart.module.css";
 
 // Star/radar plot for a single series over a handful of named axes (the WUBRG
@@ -195,7 +196,7 @@ export function RadarChart({
       </svg>
 
       {empty && (
-        <p className={`muted ${styles.empty}`}>
+        <p className={cx("muted", styles.empty)}>
           No decks yet.
         </p>
       )}

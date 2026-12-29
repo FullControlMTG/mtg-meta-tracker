@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import { type ColorStat } from "@/lib/api";
 import { colorByBit } from "@/lib/colors";
 import { pct } from "@/lib/format";
+import { cx } from "@/lib/cx";
 import { Stack } from "@/components/layout";
 import styles from "./ColorWinrateChart.module.css";
 
@@ -26,12 +27,12 @@ export function ColorWinrateChart({ stats }: { stats: ColorStat[] }) {
         const bar = { "--pct": `${Math.max(wr * 100, 1)}%`, background: c.hex } as CSSProperties;
         return (
           <div key={s.facet_key} className={styles.row}>
-            <span className={`muted ${styles.label}`}>{c.name}</span>
+            <span className={cx("muted", styles.label)}>{c.name}</span>
             <div className={styles.track}>
               <div className={styles.bar} style={bar} />
             </div>
             <span className={styles.value}>
-              {pct(s.winrate)} <span className={`muted ${styles.count}`}>({s.deck_count})</span>
+              {pct(s.winrate)} <span className={cx("muted", styles.count)}>({s.deck_count})</span>
             </span>
           </div>
         );
