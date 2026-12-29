@@ -144,11 +144,12 @@ type Decklist struct {
 	// Up to 3 main-board cards whose art covers the deck's tile, in render order.
 	FeaturedCardIDs []uuid.UUID `json:"featured_card_ids"`
 
-	// The date the deck was played. A deck property, not part of its record — it is set
-	// when the deck is created (today, unless the uploader picks another day) and stays
-	// editable, whether or not a win/loss record was ever entered. A DATE column, so the
-	// time of day is always midnight UTC and only the calendar day is meaningful.
-	PlayedAt time.Time `json:"played_at"`
+	// The date the deck was played, or nil (JSON null) when it has none. Optional: only
+	// limited and collection decks use it; every deck is dated by CreatedAt and
+	// UpdatedAt. A deck property, not part of its record, editable whether or not a
+	// win/loss record was ever entered. A DATE column, so when set the time of day is
+	// always midnight UTC and only the calendar day is meaningful.
+	PlayedAt *time.Time `json:"played_at"`
 
 	// Record (nullable / added after the fact).
 	GamesPlayed     int        `json:"games_played"`

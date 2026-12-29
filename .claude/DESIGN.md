@@ -202,7 +202,7 @@ source_url        text null
 decklist_raw      text          -- the raw pasted list
 card_count        int
 status            text          -- draft | active | archived
-played_at         date          -- the day it was played; defaults to today
+played_at         date null     -- the day it was played; set only for limited or collection decks (0017)
 -- record (nullable, added later; updating these triggers a recompute)
 games_played, wins, losses      -- int, default 0
 event_name        text null
@@ -275,7 +275,8 @@ color_trend_stats(run_id, as_of, color, deck_count, total_decks, share)
 ```
 
 The one time series, and the only consumer of `decklists.played_at`. One row per
-(day a deck was played, color), with all five colors present on every day —
+(day a deck was played, color); a deck with no `played_at` is dated by
+`created_at::date` instead (`COALESCE` in `store.LoadDecksForAnalytics`), with all five colors present on every day —
 including those at zero, so an area band has a point at every x.
 
 Cumulative: a row counts every deck dated on or before `as_of`, making the series
@@ -393,7 +394,7 @@ GET  /api/cubes/{id}           (+ viewer_role: owner|admin|member; absent for an
 GET  /api/cubes/{id}/cards     GET /api/cubes/{id}/combos
 GET  /api/cubes/{id}/members   (anyone who can read the cube; each user carries cube_role)
 GET  /api/cards/{slug}[?cube=] (the card is public; ?cube= adds that cube's readable decks)
-GET  /api/decklists?cube=&user=&sort=played|updated&limit=1-200   (one of cube/user required)
+GET  /api/decklists?cube=&user=&sort=created|updated|played&limit=1-200   (one of cube/user required; default created; played puts undated decks last)
 GET  /api/decklists/{id}
 GET  /api/analytics/overview|colors|color-trend|cards|pairs   (?cube= required)
 GET  /api/profiles/{username}  GET /api/users/{username}/cubes?limit=
@@ -1112,12 +1113,14 @@ lands root-owned and unwritable (`226efd3`, and the earlier fixes `2f1770f`,
 
 ### Dates are the server's, in the playgroup's timezone
 
-`decklists.played_at` is a deck field, not part of the win/loss record; the record
-PATCH deliberately does not touch it, so entering a record later cannot re-date a
-deck. "Today" means today in `config.Timezone` (`APP_TIMEZONE`, default
+`decklists.played_at` is an optional deck field, not part of the win/loss record;
+the record PATCH deliberately does not touch it, so entering a record later cannot
+re-date a deck. Create stores NULL when `played_at` is omitted or `""`; deck PATCH
+clears it with `""` and leaves it alone when absent or null. Every deck is still
+dated by `created_at` and `updated_at`. "Today" means today in `config.Timezone` (`APP_TIMEZONE`, default
 `America/Los_Angeles`), because the container runs in UTC where the day rolls over
 mid-afternoon locally. `GET /api/today` exposes it so a date picker opens on the
-same day the backend would choose. `time/tzdata` is compiled into the binary
+playgroup's day. `time/tzdata` is compiled into the binary
 because the deploy image has no `/usr/share/zoneinfo`.
 
 Dates cross the wire as `"2006-01-02"` inbound and midnight-UTC RFC3339 outbound.

@@ -12,7 +12,8 @@ import (
 // DeckRow is a decklist loaded for analytics (record fields + colors). ColorIdent
 // is the deck's real colors and SplashIdent the ones it only splashes; they are
 // disjoint, and only the former feeds the color facets. PlayedAt is the day the
-// deck was played, and the only time axis the analytics have.
+// deck was played, or the day it was created when it has no played date; it is the
+// only time axis the analytics have.
 type DeckRow struct {
 	ID          uuid.UUID
 	ColorIdent  int

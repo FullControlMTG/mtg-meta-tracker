@@ -9,7 +9,7 @@ import (
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 )
 
-// A server with only the field parsePlayedAt reads: the playgroup's timezone.
+// A server with only the field today reads: the playgroup's timezone.
 func tzServer(t *testing.T, zone string) *Server {
 	t.Helper()
 	loc, err := time.LoadLocation(zone)
@@ -20,30 +20,29 @@ func tzServer(t *testing.T, zone string) *Server {
 }
 
 func TestParsePlayedAt(t *testing.T) {
-	s := tzServer(t, "America/Los_Angeles")
-	now := time.Now().In(s.cfg.Timezone)
-	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
-
+	day := time.Date(2026, 7, 24, 0, 0, 0, 0, time.UTC)
 	cases := []struct {
 		in      string
-		want    time.Time
+		want    *time.Time
 		wantErr bool
 	}{
-		{in: "", want: today},
-		{in: "   ", want: today},
-		{in: "2026-07-24", want: time.Date(2026, 7, 24, 0, 0, 0, 0, time.UTC)},
+		// Empty is no date: played_at is optional.
+		{in: "", want: nil},
+		{in: "   ", want: nil},
+		{in: "2026-07-24", want: &day},
 		// Served as RFC3339, so a client handing back what it was given still works —
 		// and the zone is dropped rather than allowed to shift the calendar day.
-		{in: "2026-07-24T00:00:00Z", want: time.Date(2026, 7, 24, 0, 0, 0, 0, time.UTC)},
-		{in: "2026-07-24T23:30:00-07:00", want: time.Date(2026, 7, 24, 0, 0, 0, 0, time.UTC)},
+		{in: "2026-07-24T00:00:00Z", want: &day},
+		{in: "2026-07-24T23:30:00-07:00", want: &day},
 		{in: "24/07/2026", wantErr: true},
 		{in: "yesterday", wantErr: true},
+		{in: "bad", wantErr: true},
 	}
 	for _, tc := range cases {
-		got, err := s.parsePlayedAt(tc.in)
+		got, err := parsePlayedAt(tc.in)
 		if tc.wantErr {
-			if err == nil {
-				t.Errorf("parsePlayedAt(%q) = %v, want error", tc.in, got)
+			if err == nil || err.Error() != "played_at must be a date (YYYY-MM-DD)" {
+				t.Errorf("parsePlayedAt(%q) = %v, %v; want the date error", tc.in, got, err)
 			}
 			continue
 		}
@@ -51,7 +50,7 @@ func TestParsePlayedAt(t *testing.T) {
 			t.Errorf("parsePlayedAt(%q): %v", tc.in, err)
 			continue
 		}
-		if !got.Equal(tc.want) {
+		if (got == nil) != (tc.want == nil) || (got != nil && !got.Equal(*tc.want)) {
 			t.Errorf("parsePlayedAt(%q) = %v, want %v", tc.in, got, tc.want)
 		}
 	}
