@@ -428,9 +428,6 @@ export interface DecklistDetail extends Engagement {
   // Names the save could not match to a card. Present on the create/update
   // responses; absent on plain reads.
   unresolved?: string[];
-  // The `[[Card Name]]` ref keys in the description and primer that matched no card,
-  // in first-seen order. On the create/update responses only; omitted when none.
-  unresolved_refs?: string[];
   // The owner's featured picks in pick order, for the edit form. Empty when none.
   featured_cards: { card_id: string; name: string }[];
   // One entry per resolved `[[Card Name]]` reference in the description or primer.
