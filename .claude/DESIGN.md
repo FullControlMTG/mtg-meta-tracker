@@ -500,6 +500,17 @@ scroll up; an open account menu keeps it in place. It clamps `scrollY` to the
 page's real scroll range, so an iOS overscroll bounce on a page that fits the screen
 (the landing, `/login`) never hides it.
 
+`Footer`, from the root layout, ends every page. On `/` signed out and on `/login`, the
+marquee pages, it's `site-footer--overlay`: the © line alone on a fixed, blurred strip
+along the bottom edge, so those pages still fit one screen without scrolling. Everywhere
+else it's the full `site-footer`: the © line and links to FullControlMTG, Explore and
+the GitHub repo, in normal flow, never fixed. The `body` is a flex column at least
+`100svh` tall and the footer's `margin-top: auto` takes the slack, so on a short page it
+sits on the bottom edge and on a long one at the end of the scroll. `body > *` gets
+`width: 100%`, because a flex item with `margin: 0 auto` (`.container`) would otherwise
+shrink to its content. On `/` it renders nothing until the session resolves, like
+`Home`.
+
 Deck and cube tiles are `DeckTile` and `CubeTile`, the only tile markup: Explore and
 profile pins both use them, in a `.tile-grid` (one column at ≤640px). A tile with
 `cover_card_ids` gets `.item-tile--art` (text in `--on-marquee` over the art); an

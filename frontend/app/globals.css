@@ -1318,6 +1318,73 @@ label {
   }
 }
 
+/* --- footer ---
+   Footer.tsx, rendered once after every page. Two variants:
+     - full (.site-footer): in the flow, after the page. The body is a column at least
+       one screen tall and the footer's auto top margin takes the slack, so a short page
+       has it on the bottom edge and a long one at the end of the scroll. It's never
+       fixed.
+     - overlay (.site-footer--overlay): the signed-out landing and /login, which fit
+       one screen over the marquee. It's fixed to the bottom edge, so it adds no height
+       and the pages still don't scroll.
+   The body's children are block boxes, and in a block flow they fill the width. A flex
+   item with `margin: 0 auto` (.container) shrinks to its content instead, so the
+   width: 100% keeps every page as wide as it was. */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+body > * {
+  width: 100%;
+}
+.site-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+/* Aligned with .nav-row and .container: the same 1040px column and side padding. */
+.site-footer-row {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 1rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+}
+.site-footer-copy {
+  margin: 0;
+}
+.site-footer-links {
+  display: flex;
+  gap: 1.25rem;
+}
+.site-footer-links a {
+  color: var(--text-secondary);
+}
+/* The strip sits on the marquee, which is dark in both schemes, so the text is
+   --on-marquee-secondary and the page tint stays faint. A full --page tint, like the
+   nav's glass, would turn the strip near-white in light mode and the light text would
+   disappear into it. Above the marquee (0) and the hero (1), level with the banners
+   (2), under the nav (3). */
+.site-footer--overlay {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0.4rem 1.5rem calc(0.4rem + env(safe-area-inset-bottom));
+  border-top: 1px solid color-mix(in srgb, var(--on-marquee) 12%, transparent);
+  background: color-mix(in srgb, var(--page) 14%, transparent);
+  backdrop-filter: blur(8px);
+  color: var(--on-marquee-secondary);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
 /* --- shared primitives (Modal, PrivacyBadge, RoleBadge, CollectionChips,
    ConflictNotice). Each component styles itself entirely from these, so a page can
    drop one in without CSS of its own. --- */
@@ -2340,5 +2407,20 @@ ul.announcement-warning {
   .announcement-swatch {
     width: 2rem;
     height: 2rem;
+  }
+
+  /* The © line and the links stack. The links keep their own line height, and the
+     padding/negative-margin pair grows them to 32px targets. */
+  .site-footer-row {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1rem;
+  }
+  .site-footer-links a {
+    padding-block: 0.45rem;
+    margin-block: -0.45rem;
+  }
+  .site-footer--overlay {
+    padding-inline: 1rem;
   }
 }
