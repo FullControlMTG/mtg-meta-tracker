@@ -2,6 +2,8 @@
 
 import { useDeferredValue, useMemo, useState } from "react";
 import { CardFan, type FanCard } from "@/components/CardFan";
+import { Cluster, Stack } from "@/components/layout";
+import styles from "./CardBrowser.module.css";
 import {
   CARD_GROUPS,
   CARD_SORTS,
@@ -86,8 +88,8 @@ export function CardBrowser({
   const groupOptions = CARD_GROUPS.filter((o) => groupings.includes(o.key));
 
   return (
-    <>
-      <div className="search-bar">
+    <Stack gap="lg">
+      <Cluster gap="sm" align="baseline" className={styles.toolbar}>
         {searchable && (
           <>
             <input
@@ -98,14 +100,15 @@ export function CardBrowser({
               placeholder={placeholder}
               aria-label="Search cards by name"
             />
-            <span className="muted" style={{ fontSize: "0.85rem" }}>
+            <span className={`muted ${styles.count}`}>
               {filtering ? `${matched} of ${total}` : `${total} cards`}
             </span>
           </>
         )}
-        <div className="card-sort">
+        <Cluster gap="sm" className={styles.sort}>
           {groupOptions.length > 1 && (
             <select
+              className={styles.select}
               value={groupKey}
               onChange={(e) => setGroupKey(e.target.value as CardGroupKey)}
               aria-label="Group cards by"
@@ -118,6 +121,7 @@ export function CardBrowser({
             </select>
           )}
           <select
+            className={styles.select}
             value={sortKey}
             onChange={(e) => setSortKey(e.target.value as CardSortKey)}
             aria-label="Sort cards by"
@@ -137,8 +141,8 @@ export function CardBrowser({
             <span aria-hidden="true">{sortDir === "asc" ? "▲" : "▼"}</span>
             {sortDir === "asc" ? "Ascending" : "Descending"}
           </button>
-        </div>
-      </div>
+        </Cluster>
+      </Cluster>
 
       {shown.length === 0 ? (
         // Empty with the search off is not a failed search — say the true thing.
@@ -146,20 +150,20 @@ export function CardBrowser({
           {filtering ? `No cards match “${deferred.trim()}”.` : "No cards."}
         </p>
       ) : (
-        <div className="card-sections">
+        <Stack gap="xl">
           {shown.map((s) => (
-            <section key={s.key}>
+            <Stack as="section" gap="sm" key={s.key}>
               <h2 className="card-section-title">
                 {s.label}{" "}
-                <span className="muted" style={{ fontWeight: 400 }}>
+                <span className={`muted ${styles.sectionCount}`}>
                   · {count(s.cards, countQuantity)}
                 </span>
               </h2>
               <CardFan cards={s.cards} maxCols={maxCols} />
-            </section>
+            </Stack>
           ))}
-        </div>
+        </Stack>
       )}
-    </>
+    </Stack>
   );
 }

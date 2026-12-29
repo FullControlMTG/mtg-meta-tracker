@@ -1,0 +1,34 @@
+.pips {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+/* A one-line table row never wraps (the code is hidden on a phone instead). */
+.dense {
+  flex-wrap: nowrap;
+}
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+/* flex: none, or a squeezed row would shrink an empty span to nothing. */
+.pip {
+  flex: none;
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1px solid var(--pip-ring);
+}
+/* A splash is not one of the deck's colours: smaller and faded, after the real ones. */
+.splash {
+  width: 9px;
+  height: 9px;
+  opacity: 0.55;
+}
+.code {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}

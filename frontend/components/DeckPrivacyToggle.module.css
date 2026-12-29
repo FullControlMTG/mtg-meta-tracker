@@ -1,0 +1,18 @@
+/* Wraps, so on a phone the hint drops under "Public" instead of pushing the bar wider. */
+.toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+}
+.toggle > * {
+  min-width: 0;
+}
+/* The bare `input` rule is width: 100%, which a checkbox must not take. */
+.checkbox {
+  width: auto;
+}
+.hint {
+  font-size: 0.85rem;
+}

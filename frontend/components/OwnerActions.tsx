@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useSession } from "@/components/SessionProvider";
 
 // Renders edit affordances on the (server-rendered) deck detail page for whoever
-// may mutate the deck. Gates client-side on owner-or-admin, mirroring the
+// may mutate the deck. A fragment, not a row: each link is an item in the page's
+// action bar, which owns the spacing and the wrapping. Gates client-side on owner-or-admin, mirroring the
 // backend's CanMutateOwned.
 export function OwnerActions({
   deckId,
@@ -24,7 +25,7 @@ export function OwnerActions({
 
   const edit = `/decks/${deckId}/edit`;
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: "1rem", margin: "0.5rem 0 0.25rem" }}>
+    <>
       <Link href={edit} className="button">
         Edit deck
       </Link>
@@ -33,6 +34,6 @@ export function OwnerActions({
           + Add a win/loss record
         </Link>
       )}
-    </div>
+    </>
   );
 }

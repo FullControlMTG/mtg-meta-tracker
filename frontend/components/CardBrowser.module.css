@@ -1,0 +1,26 @@
+/* The bar's column gap is wider than its row gap: the search, its count and the sort
+   controls are separate things on one line, but wrapped lines belong together. */
+.toolbar {
+  column-gap: 0.75rem;
+}
+.count {
+  font-size: 0.85rem;
+}
+/* On a phone Group, Sort and the direction toggle wrap under the search; from the
+   breakpoint they sit at the bar's far end, so the search and its count keep the left
+   where the eye starts. On a deck, where there is no search, they are the bar's only
+   content. */
+@media (min-width: 641px) {
+  .sort {
+    margin-left: auto;
+  }
+}
+/* The bare `select` rule is width: 100%; these size to their option text. */
+.select {
+  width: auto;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+}
+.sectionCount {
+  font-weight: 400;
+}
