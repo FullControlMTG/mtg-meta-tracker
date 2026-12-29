@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { updateProfile, type PublicUser } from "@/lib/api";
 import { AVATARS, type AvatarGroup } from "@/lib/avatars";
 import { useSession } from "@/components/SessionProvider";
@@ -73,11 +73,11 @@ export function AvatarPicker({ me }: { me: PublicUser }) {
     <section className="card" aria-busy={busy}>
       <Stack gap="md">
         <h2>Avatar</h2>
-        <AvatarGroup title="Default">{tile(DEFAULT_KEY, "Default")}</AvatarGroup>
+        <AvatarTiles title="Default">{tile(DEFAULT_KEY, "Default")}</AvatarTiles>
         {GROUPS.map(({ group, title }) => (
-          <AvatarGroup key={group} title={title}>
+          <AvatarTiles key={group} title={title}>
             {AVATARS.filter((a) => a.group === group).map((a) => tile(a.key, a.label))}
-          </AvatarGroup>
+          </AvatarTiles>
         ))}
         <ConflictNotice error={error} />
       </Stack>
@@ -85,7 +85,9 @@ export function AvatarPicker({ me }: { me: PublicUser }) {
   );
 }
 
-function AvatarGroup({ title, children }: { title: string; children: React.ReactNode }) {
+// One titled group of avatar tiles. Not "AvatarGroup": that name is the group-key type
+// from lib/avatars.
+function AvatarTiles({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Stack gap="sm">
       <h3 className="avatar-group-title">{title}</h3>
