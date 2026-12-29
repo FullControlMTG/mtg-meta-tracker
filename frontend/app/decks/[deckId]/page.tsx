@@ -40,7 +40,6 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
 
   const { decklist: d, cards, user } = detail;
   const collections = detail.collections ?? [];
-  // Absent until the backend sends it; every reference then renders unresolved.
   const cardRefs = detail.card_refs ?? [];
   const comboGroups = combosByCollection(collections, detail.combos ?? []);
   const unresolved = cards.filter((c) => !c.is_resolved);

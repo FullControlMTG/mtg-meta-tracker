@@ -50,9 +50,10 @@ export function Modal({
   }, [open]);
 
   if (!open) return null;
+  const sheet = variant === "sheet";
   return (
     <div
-      className={variant === "sheet" ? "modal-backdrop modal-backdrop--sheet" : "modal-backdrop"}
+      className={sheet ? "modal-backdrop modal-backdrop--sheet" : "modal-backdrop"}
       onMouseDown={(e) => {
         // Only a press that starts on the backdrop itself: a text selection dragged
         // out of the panel must not close it.
@@ -60,7 +61,7 @@ export function Modal({
       }}
     >
       <div
-        className={variant === "sheet" ? "modal modal--sheet" : "modal"}
+        className={sheet ? "modal modal--sheet" : "modal"}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
