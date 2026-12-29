@@ -6,25 +6,59 @@ import {
   apiGetOptional,
   apiPost,
   apiDelete,
+  setCubeMemberRole,
   type CubeInvite,
+  type CubeMember,
+  type CubeRole,
   type PublicUser,
 } from "@/lib/api";
 import { cx } from "@/lib/cx";
+import { memberActions, memberCubeRole, type MemberAction } from "@/lib/cubeRole";
+import { RoleBadge } from "@/components/RoleBadge";
 import { UserSearch } from "@/components/UserSearch";
-import { Field, Stack } from "@/components/layout";
+import { Cluster, Field, Stack } from "@/components/layout";
 import { Section } from "./Section";
 import styles from "./manage.module.css";
 
-// The cube's members, an invite search, and the invites still awaiting an answer.
-export function MembersSection({ cubeId }: { cubeId: string }) {
-  const [members, setMembers] = useState<PublicUser[]>([]);
+const ACTION_LABELS: Record<MemberAction, string> = {
+  promote: "Make admin",
+  demote: "Remove admin",
+  "step-down": "Step down",
+  remove: "Remove",
+};
+
+const STEP_DOWN_CONFIRM = "Step down to member? You'll lose manage access to this cube.";
+
+// The cube's members with their roles, an invite search, and the invites still
+// awaiting an answer. Which role controls a row shows is lib/cubeRole's memberActions.
+export function MembersSection({
+  cubeId,
+  ownerId,
+  meId,
+  viewerRole,
+  ownerLevel,
+  onSteppedDown,
+}: {
+  cubeId: string;
+  ownerId?: string;
+  meId?: string;
+  viewerRole?: CubeRole;
+  ownerLevel: boolean;
+  onSteppedDown: () => void;
+}) {
+  const [members, setMembers] = useState<CubeMember[]>([]);
   const [invites, setInvites] = useState<CubeInvite[]>([]);
   const [allUsers, setAllUsers] = useState<PublicUser[]>([]);
   const [err, setErr] = useState<string | null>(null);
+  const [rowErr, setRowErr] = useState<string | null>(null);
 
   function refresh() {
-    apiGetOptional<PublicUser[]>(`/cubes/${cubeId}/members`).then((m) => setMembers(m ?? []));
-    apiGetOptional<CubeInvite[]>(`/cubes/${cubeId}/invites`).then((i) => setInvites(i ?? []));
+    apiGetOptional<CubeMember[]>(`/cubes/${cubeId}/members`, 0).then((m) =>
+      setMembers(m ?? []),
+    );
+    apiGetOptional<CubeInvite[]>(`/cubes/${cubeId}/invites`, 0).then((i) =>
+      setInvites(i ?? []),
+    );
   }
   useEffect(() => {
     refresh();
@@ -35,6 +69,7 @@ export function MembersSection({ cubeId }: { cubeId: string }) {
   const memberIds = new Set(members.map((m) => m.id));
   const pendingIds = new Set(invites.map((i) => i.invitee_id));
   const candidates = allUsers.filter((u) => !memberIds.has(u.id) && !pendingIds.has(u.id));
+  const canManage = ownerLevel || viewerRole === "owner" || viewerRole === "admin";
 
   async function invite(u: PublicUser) {
     setErr(null);
@@ -46,13 +81,33 @@ export function MembersSection({ cubeId }: { cubeId: string }) {
     }
   }
 
-  async function removeMember(u: PublicUser) {
-    if (!window.confirm(`Remove ${u.display_name} from this cube?`)) return;
+  // One row action. A failure shows inline under the list and leaves it as it was; only
+  // a success refetches it.
+  async function act(u: CubeMember, action: MemberAction) {
+    setRowErr(null);
+    const name = u.display_name;
     try {
-      await apiDelete(`/cubes/${cubeId}/members/${u.id}`);
+      switch (action) {
+        case "promote":
+          await setCubeMemberRole(cubeId, u.id, "admin");
+          break;
+        case "demote":
+          if (!window.confirm(`Remove ${name} as an admin? They stay a member.`)) return;
+          await setCubeMemberRole(cubeId, u.id, "member");
+          break;
+        case "step-down":
+          if (!window.confirm(STEP_DOWN_CONFIRM)) return;
+          await setCubeMemberRole(cubeId, u.id, "member");
+          onSteppedDown();
+          return;
+        case "remove":
+          if (!window.confirm(`Remove ${name} from this cube?`)) return;
+          await apiDelete(`/cubes/${cubeId}/members/${u.id}`);
+          break;
+      }
       refresh();
     } catch (e) {
-      setErr(String(e instanceof Error ? e.message : e));
+      setRowErr(String(e instanceof Error ? e.message : e));
     }
   }
 
@@ -69,26 +124,50 @@ export function MembersSection({ cubeId }: { cubeId: string }) {
         </Field>
 
         {members.length > 0 && (
-          <ul className="row-list">
-            {members.map((u) => (
-              <li key={u.id} className="row">
-                <span className="row-title" title={`${u.display_name} @${u.username}`}>
-                  <Link href={`/${u.username}`}>{u.display_name}</Link>{" "}
-                  <span className={cx("muted", styles.sub)}>@{u.username}</span>
-                </span>
-                <span className="row-aside">
-                  <button
-                    type="button"
-                    className="ghost-button"
-                    onClick={() => removeMember(u)}
-                    aria-label={`Remove ${u.display_name}`}
-                  >
-                    Remove
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <Stack gap="xs">
+            <ul className="row-list">
+              {members.map((u) => {
+                const role = memberCubeRole(u, ownerId);
+                const actions = memberActions(role, u.id === meId, ownerLevel, canManage);
+                return (
+                  <li key={u.id} className="row">
+                    <span className="row-title" title={`${u.display_name} @${u.username}`}>
+                      <Link href={`/${u.username}`}>{u.display_name}</Link>{" "}
+                      <span className={cx("muted", styles.sub)}>@{u.username}</span>
+                      {/* Plain members carry no badge: on a list of members, "Member"
+                          on every row is noise, and the two ranks above stand out. */}
+                      {role !== "member" && (
+                        <>
+                          {" "}
+                          <RoleBadge role={role} />
+                        </>
+                      )}
+                    </span>
+                    {actions.length > 0 && (
+                      <Cluster as="span" gap="xs" className="row-aside">
+                        {actions.map((a) => (
+                          <button
+                            key={a}
+                            type="button"
+                            className="ghost-button"
+                            onClick={() => act(u, a)}
+                            aria-label={`${ACTION_LABELS[a]}: ${u.display_name}`}
+                          >
+                            {ACTION_LABELS[a]}
+                          </button>
+                        ))}
+                      </Cluster>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            {rowErr && (
+              <p className={styles.error} role="alert">
+                {rowErr}
+              </p>
+            )}
+          </Stack>
         )}
 
         {invites.length > 0 && (

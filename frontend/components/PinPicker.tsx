@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { listDecklists, listUserCubes, updatePins, type Profile } from "@/lib/api";
+import {
+  listDecklists,
+  listUserCubes,
+  updatePins,
+  type CubeRole,
+  type Profile,
+} from "@/lib/api";
 import { ConflictNotice } from "@/components/ConflictNotice";
 import { Modal } from "@/components/Modal";
 import { RoleBadge } from "@/components/RoleBadge";
@@ -19,7 +25,7 @@ interface Option {
   id: string;
   name: string;
   isPublic: boolean;
-  role?: "owner" | "member";
+  role?: CubeRole;
 }
 
 // The owner's "Edit pins" button and its modal. The candidates — their own decks and
