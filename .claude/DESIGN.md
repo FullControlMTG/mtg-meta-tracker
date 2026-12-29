@@ -660,7 +660,6 @@ and the picks after a sync finishes, and shows the featured-card 400 on the fiel
 
 Every page is built from a few layout primitives with a fixed spacing scale, so
 siblings never collide: space between things belongs to the parent that holds them.
-Pages still on inline styles move over ticket by ticket.
 
 **Rules.**
 
@@ -675,8 +674,12 @@ Pages still on inline styles move over ticket by ticket.
    only tokens, element base rules and the existing shared classes; add no new global
    classes.
 4. **Mobile-first.** Base styles are the phone layout. The one breakpoint is 640px,
-   written `@media (min-width: 641px)` for the wider screen. The older
-   `max-width: 640px` blocks stay until their page is migrated.
+   written `@media (min-width: 641px)` for the wider screen. The phone extras of the
+   shared classes (sticky nav, 32px hit areas, chip truncation) sit in the
+   "phone first" section near the end of `globals.css`, undone by its one 641px block.
+   The single `max-width: 640px` rule is `.hide-mobile`: it hides elements whose own
+   display differs (a `th`, a chip, a row's aside), so a min-width rule couldn't
+   restore each one.
 5. **`min-width: 0`** on every flex or grid child that holds text or inputs, or wide
    content (a date input on iOS, a table, a long name) pushes into its neighbour. The
    primitives do this for their children.

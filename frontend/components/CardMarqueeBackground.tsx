@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { apiGet } from "@/lib/api";
+import { cx } from "@/lib/cx";
 
 // Five vertical lanes drift the pool of card images behind the page's content.
 // Each lane gets an independent shuffle of the sampled pool, so the columns
@@ -76,7 +77,7 @@ export function CardMarqueeBackground() {
       {lanes.map((laneCards, i) => (
         <div
           key={i}
-          className={`marquee-lane marquee-lane-${i % 2 === 0 ? "up" : "down"}`}
+          className={cx("marquee-lane", i % 2 === 0 ? "marquee-lane-up" : "marquee-lane-down")}
         >
           <div className="marquee-track" style={{ animationDuration: `${durations[i]}s` }}>
             {[0, 1].map((copy) => (

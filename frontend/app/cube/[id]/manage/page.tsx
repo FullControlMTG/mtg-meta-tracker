@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiGetOptional, type CubeView } from "@/lib/api";
 import { cubePath } from "@/lib/cube";
-import { cx } from "@/lib/cx";
 import { canManageCube, isCubeOwnerLevel } from "@/lib/cubeRole";
 import { useSession } from "@/components/SessionProvider";
 import { CubeVisibilityPanel } from "@/components/CubeVisibilityPanel";
@@ -38,10 +37,10 @@ export default function ManageCubePage({ params }: { params: { id: string } }) {
     router.refresh();
   }
 
-  if (me === undefined || view === undefined) return <p className={styles.root}>Loading…</p>;
+  if (me === undefined || view === undefined) return <p>Loading…</p>;
   if (!view) {
     return (
-      <p className={styles.root}>
+      <p>
         Cube not found. <Link href="/">Back to the dashboard</Link>.
       </p>
     );
@@ -49,7 +48,7 @@ export default function ManageCubePage({ params }: { params: { id: string } }) {
   const ownerId = view.cube.owner_id;
   if (!canManageCube(me, ownerId, view.viewer_role)) {
     return (
-      <p className={styles.root}>
+      <p>
         Only the cube owner or an admin can manage it.{" "}
         <Link href={cubePath(cubeId)}>Back to the cube</Link>.
       </p>
@@ -58,7 +57,7 @@ export default function ManageCubePage({ params }: { params: { id: string } }) {
   const ownerLevel = isCubeOwnerLevel(me, ownerId);
 
   return (
-    <Stack gap="lg" className={cx(styles.root, styles.page)}>
+    <Stack gap="lg" className={styles.page}>
       <SettingsSection cubeId={cubeId} onSaved={refreshSession} />
       <CubeVisibilityPanel cubeId={cubeId} initialPublic={view.cube.is_public} />
       <MembersSection

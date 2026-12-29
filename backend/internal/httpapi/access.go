@@ -12,8 +12,8 @@ import (
 
 // Read access follows PWS-140 §C2: a public cube or deck is readable by anyone, signed
 // out included; a private one by its members (and, for a deck, its owner). Cube
-// ownership stays the write boundary. A site admin bypasses all of it. These helpers
-// write the denial response and return false, so a handler reads
+// ownership and the cube admin role stay the write boundary. A site admin bypasses all
+// of it. These helpers write the denial response and return false, so a handler reads
 // `if !s.requireCubeAccess(...) { return }`.
 
 // memberStore is the store, narrowed to what the access helpers read, so they can be
@@ -21,6 +21,7 @@ import (
 type memberStore interface {
 	IsCubeMember(ctx context.Context, cubeID, userID uuid.UUID) (bool, error)
 	IsCubeOwner(ctx context.Context, cubeID, userID uuid.UUID) (bool, error)
+	IsCubeAdmin(ctx context.Context, cubeID, userID uuid.UUID) (bool, error)
 	IsCubePublic(ctx context.Context, cubeID uuid.UUID) (bool, error)
 	CubeExists(ctx context.Context, cubeID uuid.UUID) (bool, error)
 	DeckReadable(ctx context.Context, d *domain.Decklist, callerID *uuid.UUID, isAdmin bool) (bool, error)
@@ -113,19 +114,34 @@ func (s *Server) requireDeckAccess(w http.ResponseWriter, r *http.Request, d *do
 	return true
 }
 
-// requireCubeOwner gates cube administration to the owner or an admin. A member who
-// isn't the owner gets 403; a non-member 404, as with reads.
+// requireCubeOwner gates the owner-only actions (deleting the cube, removing an
+// admin) to the owner or a site admin. A member who isn't the owner gets 403; a
+// non-member 404, as with reads.
 func (s *Server) requireCubeOwner(w http.ResponseWriter, r *http.Request, cubeID uuid.UUID) bool {
+	return s.requireCubeRole(w, r, cubeID, s.members.IsCubeOwner, "only the cube owner may do that")
+}
+
+// requireCubeAdmin gates cube administration — details, sync, combos, invites,
+// removing plain members — to the owner, a cube admin, or a site admin. A plain
+// member gets 403; a non-member 404, as with reads.
+func (s *Server) requireCubeAdmin(w http.ResponseWriter, r *http.Request, cubeID uuid.UUID) bool {
+	return s.requireCubeRole(w, r, cubeID, s.members.IsCubeAdmin, "only the cube owner or an admin may do that")
+}
+
+// requireCubeRole lets a site admin through, then whoever `allowed` admits. Anyone
+// else gets 403 with `denied` if they are a member, else 404.
+func (s *Server) requireCubeRole(w http.ResponseWriter, r *http.Request, cubeID uuid.UUID,
+	allowed func(ctx context.Context, cubeID, userID uuid.UUID) (bool, error), denied string) bool {
 	caller := appctx.From(r.Context())
 	if caller.IsAdmin() {
 		return true
 	}
-	owner, err := s.members.IsCubeOwner(r.Context(), cubeID, caller.UserID)
+	ok, err := allowed(r.Context(), cubeID, caller.UserID)
 	if err != nil {
-		writeErr(w, http.StatusInternalServerError, "could not check cube ownership")
+		writeErr(w, http.StatusInternalServerError, "could not check cube role")
 		return false
 	}
-	if owner {
+	if ok {
 		return true
 	}
 	member, err := s.members.IsCubeMember(r.Context(), cubeID, caller.UserID)
@@ -134,7 +150,7 @@ func (s *Server) requireCubeOwner(w http.ResponseWriter, r *http.Request, cubeID
 		return false
 	}
 	if member {
-		writeErr(w, http.StatusForbidden, "only the cube owner may do that")
+		writeErr(w, http.StatusForbidden, denied)
 	} else {
 		writeErr(w, http.StatusNotFound, "cube not found")
 	}
