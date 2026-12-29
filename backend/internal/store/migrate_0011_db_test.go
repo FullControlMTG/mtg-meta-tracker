@@ -63,7 +63,7 @@ func TestCreateDecklistDefaultsFormat(t *testing.T) {
 	st := testStore(t)
 	owner := mustUser(t, st, "owner", domain.RoleUser)
 	d := &domain.Decklist{UserID: owner.ID, Name: "Burn", DecklistRaw: "Bolt", Status: domain.StatusActive}
-	if err := st.CreateDecklist(context.Background(), d, nil); err != nil {
+	if err := st.CreateDecklist(context.Background(), d, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	got, err := st.GetDecklist(context.Background(), d.ID)

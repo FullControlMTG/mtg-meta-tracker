@@ -39,12 +39,17 @@ func (s *Server) decklistView(r *http.Request, d *domain.Decklist) map[string]an
 	// Main board only, like colors and card stats: a piece sitting in the
 	// sideboard is not a combo the deck can assemble.
 	combos, _ := s.store.MatchCombos(r.Context(), deckCube(d), ids)
+	refs, err := s.store.GetDecklistCardRefs(r.Context(), d.ID)
+	if err != nil {
+		refs = []store.CardRef{} // best-effort, like the combos: the refs render unresolved
+	}
 	view := map[string]any{
 		"decklist":      d,
 		"color_string":  domain.ColorIdentity(d.ColorIdentity).String(),
 		"splash_string": domain.ColorIdentity(d.SplashColors).String(),
 		"cards":         cards,
 		"combos":        combos,
+		"card_refs":     refs,
 		"collections":   s.deckCollections(r, []uuid.UUID{d.ID})[d.ID],
 		// The picks by name, so the edit form can show them without a card lookup.
 		"featured_cards": featuredCards(d.FeaturedCardIDs, cards),
@@ -133,6 +138,28 @@ func withUnresolved(view map[string]any, unresolved []string) map[string]any {
 	}
 	view["unresolved"] = unresolved
 	return view
+}
+
+// withUnresolvedRefs reports the [[Card Name]] references a save could not match, so
+// the form can say which names will render unresolved. Unlike withUnresolved it is
+// omitted when empty: most decks have no references at all.
+func withUnresolvedRefs(view map[string]any, unresolved []string) map[string]any {
+	if len(unresolved) > 0 {
+		view["unresolved_refs"] = unresolved
+	}
+	return view
+}
+
+// deckCardRefs parses the references in a deck's description and primer as it is
+// about to be saved, and resolves them against poolCube's pool, then Scryfall.
+func (s *Server) deckCardRefs(ctx context.Context, poolCube uuid.UUID, d *domain.Decklist) ([]store.CardRef, []string) {
+	var texts []string
+	for _, t := range []*string{d.Description, d.Primer} {
+		if t != nil {
+			texts = append(texts, *t)
+		}
+	}
+	return s.resolver.ResolveCardRefs(ctx, poolCube, decklist.ParseCardRefs(texts...))
 }
 
 // handleListDecklists lists the decks the caller may read in a cube, by a user, or
@@ -358,7 +385,9 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 	if req.SourceURL != "" {
 		d.SourceURL = &req.SourceURL
 	}
-	if err := s.store.CreateDecklist(r.Context(), d, resolved.Cards); err != nil {
+	// Last, once nothing else can reject the save: it may go out to Scryfall.
+	refs, unresolvedRefs := s.deckCardRefs(r.Context(), poolCube(cubes), d)
+	if err := s.store.CreateDecklist(r.Context(), d, resolved.Cards, refs); err != nil {
 		writeErr(w, http.StatusInternalServerError, "could not create decklist")
 		return
 	}
@@ -373,7 +402,8 @@ func (s *Server) handleCreateDecklist(w http.ResponseWriter, r *http.Request) {
 		d = fresh
 	}
 	s.enqueueRecomputes(r, cubes, "deck_created")
-	writeJSON(w, http.StatusCreated, withUnresolved(s.decklistView(r, d), resolved.Unresolved))
+	writeJSON(w, http.StatusCreated,
+		withUnresolvedRefs(withUnresolved(s.decklistView(r, d), resolved.Unresolved), unresolvedRefs))
 }
 
 func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
@@ -588,7 +618,15 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 	}
 
 	d.Tags = withCubeTags(d.Tags, next)
-	if err := s.store.UpdateDecklist(ctx, d, cards); err != nil {
+	// Setting either text re-resolves the references in both, as they now stand, and
+	// replaces the stored ones; an edit that touches neither leaves them alone. A nil
+	// refs is what tells UpdateDecklist the difference.
+	var refs []store.CardRef
+	var unresolvedRefs []string
+	if req.Description != nil || req.Primer != nil {
+		refs, unresolvedRefs = s.deckCardRefs(ctx, poolCube(next), d)
+	}
+	if err := s.store.UpdateDecklist(ctx, d, cards, refs); err != nil {
 		writeErr(w, statusForStoreErr(err), "could not update decklist")
 		return
 	}
@@ -599,7 +637,8 @@ func (s *Server) handlePatchDecklist(w http.ResponseWriter, r *http.Request) {
 	if fresh, err := s.store.GetDecklist(ctx, d.ID); err == nil {
 		d = fresh
 	}
-	writeJSON(w, http.StatusOK, withUnresolved(s.decklistView(r, d), unresolved))
+	writeJSON(w, http.StatusOK,
+		withUnresolvedRefs(withUnresolved(s.decklistView(r, d), unresolved), unresolvedRefs))
 }
 
 // parseFormat normalises a submitted format and reports whether it is on the list.

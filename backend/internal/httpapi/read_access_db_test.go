@@ -123,7 +123,7 @@ func (f *readFixture) deck(owner uuid.UUID, public bool, cubes ...*domain.Cube) 
 		d.Tags = append(d.Tags, c.DeckTag)
 	}
 	cards := []domain.DecklistCard{{CardID: &f.cardID, CardName: "Island", Quantity: 1, IsResolved: true, Board: domain.BoardMain}}
-	if err := f.st.CreateDecklist(context.Background(), d, cards); err != nil {
+	if err := f.st.CreateDecklist(context.Background(), d, cards, nil); err != nil {
 		f.t.Fatal(err)
 	}
 	f.exec(`UPDATE decklists SET is_public=$2 WHERE id=$1`, d.ID, public)

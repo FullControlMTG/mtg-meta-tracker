@@ -170,6 +170,11 @@ a change to how lists resolve.
 recorded in `cube_sync_progress.unresolved` and shown on the admin page, so a typo
 cannot silently shrink a cube.
 
+**Card reference** — a `[[Card Name]]` in a deck's description or primer. Keyed by
+its `ref_key` (the name trimmed, lower-cased, inner whitespace collapsed), resolved
+on save like a list entry, and stored in `decklist_card_refs` only when it matched a
+card; the frontend links it to Scryfall. Literal inside code; at most 100 per deck.
+
 **Caller** — `appctx.Caller`, carried on every request `context.Context`: whether
 the caller is public or authenticated, their user id, and their role. Authorization
 predicates like `CanMutateOwned` read it.

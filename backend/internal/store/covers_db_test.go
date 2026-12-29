@@ -42,7 +42,7 @@ func TestDeckCovers(t *testing.T) {
 	deck := func(name string, cards ...domain.DecklistCard) *domain.Decklist {
 		t.Helper()
 		d := &domain.Decklist{UserID: owner.ID, Name: name, Status: "active", DecklistRaw: "x"}
-		if err := st.CreateDecklist(ctx, d, cards); err != nil {
+		if err := st.CreateDecklist(ctx, d, cards, nil); err != nil {
 			t.Fatal(err)
 		}
 		return d
@@ -62,7 +62,7 @@ func TestDeckCovers(t *testing.T) {
 	untyped := deck("Untyped", dc("Island", &island, domain.BoardMain), dc("Mystery Vault", &vault, domain.BoardMain))
 	featured := deck("Featured", dc("Zap", &zap, domain.BoardMain), dc("Lightning Bolt", &bolt, domain.BoardMain))
 	featured.FeaturedCardIDs = []uuid.UUID{bolt, zap}
-	if err := st.UpdateDecklist(ctx, featured, nil); err != nil {
+	if err := st.UpdateDecklist(ctx, featured, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	// Rows the backfill couldn't place sort after placed ones, then by name.
@@ -110,7 +110,7 @@ func TestDecklistFeaturedCardWrites(t *testing.T) {
 	a, b := uuid.New(), uuid.New()
 	d := &domain.Decklist{UserID: owner.ID, Name: "Burn", Status: "active", DecklistRaw: "x",
 		FeaturedCardIDs: []uuid.UUID{b, a}}
-	if err := st.CreateDecklist(ctx, d, nil); err != nil {
+	if err := st.CreateDecklist(ctx, d, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	got, err := st.GetDecklist(ctx, d.ID)
@@ -121,7 +121,7 @@ func TestDecklistFeaturedCardWrites(t *testing.T) {
 		t.Errorf("created picks %v, want %v", got.FeaturedCardIDs, want)
 	}
 	got.FeaturedCardIDs = nil
-	if err := st.UpdateDecklist(ctx, got, nil); err != nil {
+	if err := st.UpdateDecklist(ctx, got, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got, err = st.GetDecklist(ctx, d.ID); err != nil {

@@ -56,7 +56,7 @@ func (f *accessFixture) deck(t *testing.T, public bool, cubes ...*domain.Cube) *
 	for _, c := range cubes {
 		d.Tags = append(d.Tags, c.DeckTag)
 	}
-	if err := f.st.CreateDecklist(ctx, d, nil); err != nil {
+	if err := f.st.CreateDecklist(ctx, d, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.st.pool.Exec(ctx, `UPDATE decklists SET is_public=$2 WHERE id=$1`, d.ID, public); err != nil {
