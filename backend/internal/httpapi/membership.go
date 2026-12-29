@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/appctx"
+	"github.com/runyanjake/mtg-meta-tracker/backend/internal/domain"
 	"github.com/runyanjake/mtg-meta-tracker/backend/internal/store"
 )
 
@@ -35,15 +36,16 @@ func (s *Server) handleListCubeMembers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// handleInviteToCube invites an existing user (by username) to a cube. Owner/admin
-// only. There is no public signup, so the invitee already has an account.
+// handleInviteToCube invites an existing user (by username) to a cube: the owner, a
+// cube admin or a site admin only. There is no public signup, so the invitee already
+// has an account.
 func (s *Server) handleInviteToCube(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if !s.requireCubeOwner(w, r, id) {
+	if !s.requireCubeAdmin(w, r, id) {
 		return
 	}
 	var req struct {
@@ -69,14 +71,14 @@ func (s *Server) handleInviteToCube(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, map[string]string{"status": "invited"})
 }
 
-// handleListCubeInvites returns a cube's outstanding invites, for the owner's panel.
+// handleListCubeInvites returns a cube's outstanding invites, for the manage panel.
 func (s *Server) handleListCubeInvites(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if !s.requireCubeOwner(w, r, id) {
+	if !s.requireCubeAdmin(w, r, id) {
 		return
 	}
 	invites, err := s.store.ListCubeInvites(r.Context(), id)
@@ -87,19 +89,24 @@ func (s *Server) handleListCubeInvites(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, invites)
 }
 
-// handleRemoveCubeMember drops a member (owner/admin). The owner cannot be removed.
+// handleRemoveCubeMember drops a member. A cube admin may remove plain members; only
+// the owner (or a site admin) may remove an admin, and the role goes with the
+// membership. The owner cannot be removed.
 func (s *Server) handleRemoveCubeMember(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid id")
 		return
 	}
-	if !s.requireCubeOwner(w, r, id) {
+	if !s.requireCubeAdmin(w, r, id) {
 		return
 	}
 	userID, err := uuid.Parse(chi.URLParam(r, "userId"))
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, "invalid user id")
+		return
+	}
+	if !s.mayRemoveMember(w, r, id, userID) {
 		return
 	}
 	if err := s.store.RemoveCubeMember(r.Context(), id, userID); err != nil {
@@ -111,6 +118,33 @@ func (s *Server) handleRemoveCubeMember(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// mayRemoveMember refuses a cube admin removing another admin: that needs the owner
+// or a site admin. Any other target — a plain member, the owner (the store's 409),
+// a non-member (its 404) — is left to RemoveCubeMember.
+func (s *Server) mayRemoveMember(w http.ResponseWriter, r *http.Request, cubeID, userID uuid.UUID) bool {
+	role, err := s.store.CubeRole(r.Context(), cubeID, userID)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not check cube role")
+		return false
+	}
+	if role != domain.CubeRoleAdmin {
+		return true
+	}
+	caller := appctx.From(r.Context())
+	if caller.IsAdmin() {
+		return true
+	}
+	owner, err := s.store.IsCubeOwner(r.Context(), cubeID, caller.UserID)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, "could not check cube ownership")
+		return false
+	}
+	if !owner {
+		writeErr(w, http.StatusForbidden, "only the cube owner may remove an admin")
+	}
+	return owner
 }
 
 // handleMyInvites returns the caller's pending invites, for their dashboard.
