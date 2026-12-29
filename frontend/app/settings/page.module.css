@@ -1,0 +1,16 @@
+/* A one-column form page: narrower than the site's .container. main.page outranks
+   .container, whichever stylesheet loads last. */
+main.page {
+  max-width: 420px;
+}
+/* The username may be one long word. */
+.signedIn {
+  overflow-wrap: anywhere;
+}
+.error {
+  color: var(--bad);
+}
+/* A Stack stretches its children; the button keeps its own width. */
+.submit {
+  align-self: flex-start;
+}

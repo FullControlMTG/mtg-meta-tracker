@@ -1,0 +1,32 @@
+.error {
+  color: var(--bad);
+}
+/* An unread message is marked by its accent edge and tint; read ones keep a
+   transparent edge so the text doesn't shift when one is read. */
+.item {
+  padding: 0 0.6rem;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--border);
+}
+.item[data-unread] {
+  border-left-color: var(--accent);
+  background: var(--accent-weak);
+  cursor: pointer;
+}
+/* The li carries the divider, so the .row inside drops its own. */
+.item .line {
+  border-bottom: none;
+}
+.item .title {
+  font-weight: 400;
+}
+.item[data-unread] .title {
+  font-weight: 600;
+}
+/* Wraps anywhere: a long unbroken word would otherwise widen the page. */
+.body {
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+  margin-top: -0.15rem;
+  padding-bottom: 0.35rem;
+}

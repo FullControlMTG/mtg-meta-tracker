@@ -1,10 +1,5 @@
 import { notFound } from "next/navigation";
-import {
-  getProfile,
-  listDecklists,
-  type Decklist,
-  type Profile,
-} from "@/lib/api";
+import { getProfile, listDecklists, type Decklist, type Profile } from "@/lib/api";
 import { COLORS, colorCount, identityString } from "@/lib/colors";
 import { UNDEFEATED_TERMS, deckListHref, quoteTerm } from "@/lib/deckQuery";
 import { num, pct } from "@/lib/format";
@@ -19,6 +14,8 @@ import { ProfileHeader } from "@/components/ProfileHeader";
 import { RadarChart, type RadarAxis } from "@/components/RadarChart";
 import { StatTile } from "@/components/StatTile";
 import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
+import { AutoGrid, Stack } from "@/components/layout";
+import type { ReactNode } from "react";
 
 // No ISR: the profile is per-viewer (is_self, and which pinned items they can read),
 // and an owner's edit has to show on the refresh right after it.
@@ -98,7 +95,9 @@ export default async function UserPage({
   const { user } = profile;
 
   const cubeId = searchParams.cube;
-  const items = cubeId ? ((await listDecklists({ cube: cubeId, user: user.id })) ?? []) : [];
+  const items = cubeId
+    ? ((await listDecklists({ cube: cubeId, user: user.id })) ?? [])
+    : [];
   const decks = items.map((i) => i.decklist);
 
   const games = decks.reduce((n, d) => n + d.games_played, 0);
@@ -117,7 +116,7 @@ export default async function UserPage({
       <SessionAnnouncementBanners
         locations={profile.is_self ? ["own_profile", "all_profiles"] : ["all_profiles"]}
       />
-      <main className="container">
+      <Stack as="main" gap="lg" className="container">
         <ProfileHeader
           profile={profile}
           actions={
@@ -133,23 +132,14 @@ export default async function UserPage({
         <PinnedCubes profile={profile} />
 
         {!cubeId ? (
-          <p className="muted" style={{ marginTop: "1.5rem" }}>
+          <p className="muted">
             Open a player from inside a cube to see the decks they play there.
           </p>
         ) : decks.length === 0 ? (
-          <p className="muted" style={{ marginTop: "1.5rem" }}>
-            No decklists in this cube yet.
-          </p>
+          <p className="muted">No decklists in this cube yet.</p>
         ) : (
           <>
-            <div
-              className="grid"
-              style={{
-                marginTop: "1.5rem",
-                gap: "0.6rem",
-                gridTemplateColumns: "repeat(auto-fit, minmax(125px, 1fr))",
-              }}
-            >
+            <AutoGrid min="125px" gap="sm">
               <StatTile value={String(decks.length)} label="Decks built" />
               <StatTile value={String(games)} label="Matches played" />
               <StatTile value={`${wins}-${losses}`} label="Record (W-L)" />
@@ -176,50 +166,37 @@ export default async function UserPage({
                 value={pct(share(splashing, decks.length), 0)}
                 label="Decks with a splash"
               />
-            </div>
+            </AutoGrid>
 
-            <div
-              className="grid"
-              style={{
-                marginTop: "1.5rem",
-                gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-              }}
-            >
-              <section className="card">
-                <h2>Colors Played</h2>
-                <p className="muted" style={{ marginTop: "-0.25rem" }}>
-                  How often they build on each color.
-                </p>
+            <AutoGrid min="320px">
+              <StatsCard
+                title="Colors Played"
+                blurb="How often they build on each color."
+              >
                 <RadarChart
                   axes={colorAxes(decks, (d) => d.color_identity, "play")}
                   caption={`Decks ${user.display_name} has built in each color of the WUBRG pie`}
                 />
-              </section>
+              </StatsCard>
 
-              <section className="card">
-                <h2>Colors Splashed</h2>
-                <p className="muted" style={{ marginTop: "-0.25rem" }}>
-                  Which colors they reach for rather than build on.
-                </p>
+              <StatsCard
+                title="Colors Splashed"
+                blurb="Which colors they reach for rather than build on."
+              >
                 <RadarChart
                   axes={colorAxes(decks, (d) => d.splash_colors, "splash")}
                   caption={`Decks ${user.display_name} has splashed each color in`}
                 />
-              </section>
+              </StatsCard>
 
-              <section className="card">
-                <h2>Color Combinations</h2>
-                <p className="muted" style={{ marginTop: "-0.25rem" }}>
-                  Every combination they could build.
-                </p>
+              <StatsCard
+                title="Color Combinations"
+                blurb="Every combination they could build."
+              >
                 <ColorWheelGrid bitsets={decks.map((d) => d.color_identity)} />
-              </section>
+              </StatsCard>
 
-              <section className="card">
-                <h2>Combinations</h2>
-                <p className="muted" style={{ marginTop: "-0.25rem" }}>
-                  Top 5 played color combinations
-                </p>
+              <StatsCard title="Combinations" blurb="Top 5 played color combinations">
                 {/* .table-compact spends the outer cells' padding and the number columns'
                     slack on the colors column, which is what gets the four columns of
                     pips, codes and percentages inside the 320px a card gets at the grid's
@@ -246,18 +223,40 @@ export default async function UserPage({
                     ))}
                   </tbody>
                 </table>
-              </section>
-            </div>
+              </StatsCard>
+            </AutoGrid>
 
-            {/* No syncUrl: this page's address is the player, not a deck query. */}
-            <DeckTable
-              decks={items}
-              heading={<h2 style={{ marginTop: "1.5rem" }}>Decklists</h2>}
-            />
+            {/* No syncUrl: this page's address is the player, not a deck query. The div
+                keeps DeckTable's toolbar, filter and table one block of this Stack: they
+                space themselves. */}
+            <div>
+              <DeckTable decks={items} heading={<h2>Decklists</h2>} />
+            </div>
           </>
         )}
-      </main>
+      </Stack>
     </>
+  );
+}
+
+// One card of the stats grid: its title and one-line explanation, then the chart.
+function StatsCard({
+  title,
+  blurb,
+  children,
+}: {
+  title: string;
+  blurb: string;
+  children: ReactNode;
+}) {
+  return (
+    <Stack as="section" gap="sm" className="card">
+      <Stack gap="xs">
+        <h2>{title}</h2>
+        <p className="muted">{blurb}</p>
+      </Stack>
+      {children}
+    </Stack>
   );
 }
 
@@ -267,7 +266,7 @@ function PinnedDecks({ profile }: { profile: Profile }) {
   const pins = profile.pinned_decks;
   if (pins.length === 0 && !profile.is_self) return null;
   return (
-    <section style={{ marginTop: "1.5rem" }}>
+    <Stack as="section" gap="sm">
       <h2>Pinned decks</h2>
       {pins.length === 0 ? (
         <p className="empty-prompt">
@@ -280,7 +279,7 @@ function PinnedDecks({ profile }: { profile: Profile }) {
           ))}
         </div>
       )}
-    </section>
+    </Stack>
   );
 }
 
@@ -288,7 +287,7 @@ function PinnedCubes({ profile }: { profile: Profile }) {
   const pins = profile.pinned_cubes;
   if (pins.length === 0 && !profile.is_self) return null;
   return (
-    <section style={{ marginTop: "1.5rem" }}>
+    <Stack as="section" gap="sm">
       <h2>Pinned cubes</h2>
       {pins.length === 0 ? (
         <p className="empty-prompt">
@@ -307,6 +306,6 @@ function PinnedCubes({ profile }: { profile: Profile }) {
           ))}
         </div>
       )}
-    </section>
+    </Stack>
   );
 }

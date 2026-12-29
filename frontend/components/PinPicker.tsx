@@ -2,15 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  listDecklists,
-  listUserCubes,
-  updatePins,
-  type Profile,
-} from "@/lib/api";
+import { listDecklists, listUserCubes, updatePins, type Profile } from "@/lib/api";
 import { ConflictNotice } from "@/components/ConflictNotice";
 import { Modal } from "@/components/Modal";
 import { RoleBadge } from "@/components/RoleBadge";
+import { Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./PinPicker.module.css";
 
 // The D7 limits, mirrored so the picker stops where the server would reject.
 const MAX_DECKS = 15;
@@ -106,27 +104,29 @@ export function PinPicker({ profile }: { profile: Profile }) {
           </>
         }
       >
-        <ConflictNotice error={error} />
-        {loading ? (
-          <p className="muted">Loading…</p>
-        ) : (
-          <>
-            <PinSection
-              title="Decks"
-              max={MAX_DECKS}
-              options={decks}
-              selected={deckIds}
-              onChange={setDeckIds}
-            />
-            <PinSection
-              title="Cubes"
-              max={MAX_CUBES}
-              options={cubes}
-              selected={cubeIds}
-              onChange={setCubeIds}
-            />
-          </>
-        )}
+        <Stack gap="md">
+          <ConflictNotice error={error} />
+          {loading ? (
+            <p className="muted">Loading…</p>
+          ) : (
+            <>
+              <PinSection
+                title="Decks"
+                max={MAX_DECKS}
+                options={decks}
+                selected={deckIds}
+                onChange={setDeckIds}
+              />
+              <PinSection
+                title="Cubes"
+                max={MAX_CUBES}
+                options={cubes}
+                selected={cubeIds}
+                onChange={setCubeIds}
+              />
+            </>
+          )}
+        </Stack>
       </Modal>
     </>
   );
@@ -150,10 +150,10 @@ function PinSection({
 }) {
   if (options === null) {
     return (
-      <section style={{ marginBottom: "1rem" }}>
-        <h3 style={{ margin: "0 0 0.4rem" }}>{title}</h3>
+      <Stack as="section" gap="sm">
+        <h3>{title}</h3>
         <p className="muted">Couldn&apos;t load your {title.toLowerCase()}.</p>
-      </section>
+      </Stack>
     );
   }
   const byId = new Map(options.map((o) => [o.id, o]));
@@ -171,10 +171,10 @@ function PinSection({
   };
 
   return (
-    <section style={{ marginBottom: "1rem" }}>
-      <h3 style={{ margin: "0 0 0.4rem" }}>
+    <Stack as="section" gap="sm">
+      <h3>
         {title}{" "}
-        <span className="muted" style={{ fontSize: "0.85rem", fontWeight: 400 }}>
+        <span className={`muted ${styles.count}`}>
           {selected.length}/{max}
         </span>
       </h3>
@@ -219,7 +219,7 @@ function PinSection({
           />
         ))}
       </ul>
-    </section>
+    </Stack>
   );
 }
 
@@ -240,25 +240,12 @@ function Row({
     <li className="row">
       {/* The badge and the private note stay inside the label so they toggle too; the
           up/down buttons stay outside it so pressing one never flips the checkbox. */}
-      <label
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "0.5rem",
-          flex: 1,
-          minWidth: 0,
-          margin: 0,
-          fontSize: "0.9rem",
-          color: disabled ? "var(--muted)" : "var(--text)",
-          cursor: disabled ? "default" : "pointer",
-        }}
-      >
+      <label className={cx(styles.option, disabled && styles.disabled)}>
         <input
           type="checkbox"
           checked={checked}
           disabled={disabled}
           onChange={onToggle}
-          style={{ width: "auto" }}
         />
         <span className="row-title" title={option.name}>
           {option.name}
@@ -270,8 +257,7 @@ function Row({
               // A phone keeps just "Private": the full note would squeeze the name to
               // nothing, and the deck's own page is where it gets made public.
               <span
-                className="muted"
-                style={{ fontSize: "0.78rem" }}
+                className={`muted ${styles.privateNote}`}
                 title="Private — make it public to pin"
               >
                 Private<span className="hide-mobile"> — make it public to pin</span>

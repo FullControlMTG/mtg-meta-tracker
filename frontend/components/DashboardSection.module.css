@@ -1,0 +1,7 @@
+/* The header row is a Cluster, which leaves its children's margins alone. */
+.title {
+  margin: 0;
+}
+.seeAll {
+  font-size: 0.88rem;
+}

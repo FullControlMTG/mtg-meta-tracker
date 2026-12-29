@@ -1,0 +1,4 @@
+/* main.page outranks .container, whichever stylesheet loads last. */
+main.page {
+  max-width: 640px;
+}

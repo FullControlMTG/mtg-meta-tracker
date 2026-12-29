@@ -1,0 +1,25 @@
+/* Wide enough that the avatar and the names share a line at 360px, so they only stack
+   on something narrower. */
+.body {
+  flex: 1 1 14rem;
+}
+/* A long unbroken username or location wraps like the display name above it. */
+.fact {
+  overflow-wrap: anywhere;
+}
+.bio {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+/* A .chip never wraps its text; a long label wraps here rather than widening the
+   page. */
+.link {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

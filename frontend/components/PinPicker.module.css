@@ -1,0 +1,26 @@
+.count {
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+/* The whole row's text is the checkbox's label, so a tap anywhere on it toggles. */
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text);
+  cursor: pointer;
+}
+.option.disabled {
+  color: var(--muted);
+  cursor: default;
+}
+.option input {
+  width: auto;
+}
+.privateNote {
+  font-size: 0.78rem;
+}

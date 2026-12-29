@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import styles from "./PasswordInput.module.css";
 
 // A masked password field with a deliberate reveal. Used where an admin types a password
 // *for someone else* and needs to read it back to hand it over — masked by default so it
@@ -33,7 +34,7 @@ export function PasswordInput({
   }, [value]);
 
   return (
-    <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+    <div className={styles.wrap}>
       <input
         id={id}
         type={shown ? "text" : "password"}
@@ -48,14 +49,9 @@ export function PasswordInput({
       <button
         // Without this it defaults to submit and revealing would send the form.
         type="button"
-        className="button"
+        className={`button ${styles.toggle}`}
         onClick={() => setShown((s) => !s)}
         aria-label={shown ? "Hide password" : "Show password"}
-        style={{
-          background: "var(--surface)",
-          color: "var(--text)",
-          border: "1px solid var(--border)",
-        }}
       >
         {shown ? "Hide" : "Show"}
       </button>

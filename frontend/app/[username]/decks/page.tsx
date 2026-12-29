@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getProfile, listDecklists } from "@/lib/api";
 import { DeckTable } from "@/components/DeckTable";
 import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
+import { Cluster, Stack } from "@/components/layout";
+import styles from "./page.module.css";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +27,12 @@ export default async function UserDecksPage({
   const decks = (await listDecklists({ user: user.id, sort: "updated" })) ?? [];
 
   const heading = (
-    <div>
-      <p className="muted" style={{ margin: "0 0 0.15rem" }}>
+    <Stack as="header" gap="xs" className={styles.heading}>
+      <p className="muted">
         <Link href={`/${user.username}`}>{user.display_name}</Link>
       </p>
-      <h1 style={{ margin: 0 }}>Decks</h1>
-    </div>
+      <h1>Decks</h1>
+    </Stack>
   );
   const newDeck = is_self && (
     <Link href="/decks/new" className="button">
@@ -45,11 +47,11 @@ export default async function UserDecksPage({
       />
       <main className="container">
         {decks.length === 0 ? (
-          <>
-            <div className="table-toolbar">
+          <Stack gap="sm">
+            <Cluster justify="between" align="baseline" gap="md">
               {heading}
-              <div className="toolbar-actions">{newDeck}</div>
-            </div>
+              {newDeck}
+            </Cluster>
             <p className="empty-prompt">
               {is_self ? (
                 <>
@@ -59,7 +61,7 @@ export default async function UserDecksPage({
                 "No decks to show."
               )}
             </p>
-          </>
+          </Stack>
         ) : (
           <DeckTable
             decks={decks}

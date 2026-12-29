@@ -1,0 +1,4 @@
+/* The owner's display name may be one long word. */
+.heading {
+  overflow-wrap: anywhere;
+}
