@@ -62,8 +62,8 @@ func (s *Server) decklistView(r *http.Request, d *domain.Decklist) map[string]an
 }
 
 // resolveOwner interprets the owner sent with a deck save. Empty keeps `current`.
-// Assigning the deck to someone else is an admin's, or the owner of one of the cubes
-// the deck is being filed under assigning to a member of that cube — the picker only
+// Assigning the deck to someone else is a site admin's, or the owner or a cube admin
+// of one of the cubes the deck is being filed under assigning to a member of that cube — the picker only
 // ever offers members, and this is the server-side guarantee behind it. That the new
 // owner is a member of every cube is requireOwnerMembership's to check.
 func (s *Server) resolveOwner(r *http.Request, cubes []*domain.Cube, requested string, current uuid.UUID) (uuid.UUID, error) {
@@ -86,16 +86,16 @@ func (s *Server) resolveOwner(r *http.Request, cubes []*domain.Cube, requested s
 		}
 		return id, nil
 	}
-	ownsOne := false
+	administersOne := false
 	for _, c := range cubes {
-		owner, err := s.store.IsCubeOwner(ctx, c.ID, caller.UserID)
+		admin, err := s.store.IsCubeAdmin(ctx, c.ID, caller.UserID)
 		if err != nil {
-			return uuid.Nil, apiError{http.StatusInternalServerError, "could not check cube ownership"}
+			return uuid.Nil, apiError{http.StatusInternalServerError, "could not check cube role"}
 		}
-		if !owner {
+		if !admin {
 			continue
 		}
-		ownsOne = true
+		administersOne = true
 		member, err := s.store.IsCubeMember(ctx, c.ID, id)
 		if err != nil {
 			return uuid.Nil, apiError{http.StatusInternalServerError, "could not check membership"}
@@ -104,8 +104,8 @@ func (s *Server) resolveOwner(r *http.Request, cubes []*domain.Cube, requested s
 			return id, nil
 		}
 	}
-	if !ownsOne {
-		return uuid.Nil, apiError{http.StatusForbidden, "only an admin or the owner of one of the deck's cubes may set the deck owner"}
+	if !administersOne {
+		return uuid.Nil, apiError{http.StatusForbidden, "only an admin or an owner or admin of one of the deck's cubes may set the deck owner"}
 	}
 	return uuid.Nil, apiError{http.StatusBadRequest, "user is not a member of a cube you own that the deck is filed under"}
 }

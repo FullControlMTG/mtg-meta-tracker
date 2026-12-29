@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -14,10 +15,10 @@ import (
 )
 
 type fakeMembers struct {
-	members, owners map[uuid.UUID]bool
-	public          bool
-	missing         bool // the cube doesn't exist
-	err             error
+	members, owners, admins map[uuid.UUID]bool
+	public                  bool
+	missing                 bool // the cube doesn't exist
+	err                     error
 	// deckReadable answers DeckReadable; the rule itself is store.DeckReadable's and
 	// is tested against a database in store/access_db_test.go. gotCaller records
 	// what the helper passed, so the anonymous case can be checked.
@@ -31,6 +32,11 @@ func (f fakeMembers) IsCubeMember(_ context.Context, _, userID uuid.UUID) (bool,
 
 func (f fakeMembers) IsCubeOwner(_ context.Context, _, userID uuid.UUID) (bool, error) {
 	return f.owners[userID], f.err
+}
+
+// IsCubeAdmin is true for the owner or an admin member, as in the store.
+func (f fakeMembers) IsCubeAdmin(_ context.Context, _, userID uuid.UUID) (bool, error) {
+	return f.owners[userID] || f.admins[userID], f.err
 }
 
 func (f fakeMembers) IsCubePublic(context.Context, uuid.UUID) (bool, error) {
@@ -49,10 +55,11 @@ func (f fakeMembers) DeckReadable(_ context.Context, _ *domain.Decklist, callerI
 }
 
 var (
-	ownerID    = uuid.New()
-	memberID   = uuid.New()
-	outsiderID = uuid.New()
-	adminID    = uuid.New()
+	ownerID     = uuid.New()
+	cubeAdminID = uuid.New()
+	memberID    = uuid.New()
+	outsiderID  = uuid.New()
+	adminID     = uuid.New()
 )
 
 func accessServer(err error) *Server {
@@ -61,8 +68,9 @@ func accessServer(err error) *Server {
 
 func testMembers(err error) fakeMembers {
 	return fakeMembers{
-		members: map[uuid.UUID]bool{ownerID: true, memberID: true},
+		members: map[uuid.UUID]bool{ownerID: true, cubeAdminID: true, memberID: true},
 		owners:  map[uuid.UUID]bool{ownerID: true},
+		admins:  map[uuid.UUID]bool{cubeAdminID: true},
 		err:     err,
 	}
 }
@@ -161,24 +169,45 @@ func TestRequireCubeMember(t *testing.T) {
 	}
 }
 
-func TestRequireCubeOwner(t *testing.T) {
+// The owner-only and admin-level gates, for every kind of caller. Denials are 403
+// for a member and 404 for a non-member, each with its gate's message.
+func TestRequireCubeRoleGates(t *testing.T) {
+	const (
+		ownerOnly = "only the cube owner may do that"
+		adminOnly = "only the cube owner or an admin may do that"
+	)
 	cases := []struct {
 		name   string
 		caller uuid.UUID
 		role   appctx.Role
-		ok     bool
-		status int
+		owner  int // status from requireCubeOwner
+		admin  int // status from requireCubeAdmin
 	}{
-		{"owner", ownerID, appctx.RoleUser, true, http.StatusOK},
-		{"member", memberID, appctx.RoleUser, false, http.StatusForbidden},
-		{"outsider", outsiderID, appctx.RoleUser, false, http.StatusNotFound},
-		{"admin non-member", adminID, appctx.RoleAdmin, true, http.StatusOK},
+		{"owner", ownerID, appctx.RoleUser, http.StatusOK, http.StatusOK},
+		{"cube admin", cubeAdminID, appctx.RoleUser, http.StatusForbidden, http.StatusOK},
+		{"member", memberID, appctx.RoleUser, http.StatusForbidden, http.StatusForbidden},
+		{"outsider", outsiderID, appctx.RoleUser, http.StatusNotFound, http.StatusNotFound},
+		{"site admin non-member", adminID, appctx.RoleAdmin, http.StatusOK, http.StatusOK},
 	}
 	for _, tc := range cases {
-		w := httptest.NewRecorder()
-		ok := accessServer(nil).requireCubeOwner(w, asCaller(tc.caller, tc.role, "/"), uuid.New())
-		if ok != tc.ok || w.Code != tc.status {
-			t.Errorf("%s: ok=%v status=%d, want ok=%v status=%d", tc.name, ok, w.Code, tc.ok, tc.status)
+		s := accessServer(nil)
+		for _, g := range []struct {
+			gate string
+			fn   func(http.ResponseWriter, *http.Request, uuid.UUID) bool
+			want int
+			msg  string
+		}{
+			{"owner", s.requireCubeOwner, tc.owner, ownerOnly},
+			{"admin", s.requireCubeAdmin, tc.admin, adminOnly},
+		} {
+			w := httptest.NewRecorder()
+			ok := g.fn(w, asCaller(tc.caller, tc.role, "/"), uuid.New())
+			if ok != (g.want == http.StatusOK) || w.Code != g.want {
+				t.Errorf("%s, %s gate: ok=%v status=%d, want %d", tc.name, g.gate, ok, w.Code, g.want)
+			}
+			if g.want == http.StatusForbidden && !strings.Contains(w.Body.String(), g.msg) {
+				t.Errorf("%s, %s gate: body %s, want %q", tc.name, g.gate, w.Body, g.msg)
+			}
 		}
 	}
 }
@@ -189,6 +218,7 @@ func TestAccessHelpersDenyOnStoreError(t *testing.T) {
 	for name, check := range map[string]func(http.ResponseWriter, *http.Request, uuid.UUID) bool{
 		"access": s.requireCubeAccess,
 		"owner":  s.requireCubeOwner,
+		"admin":  s.requireCubeAdmin,
 		"member": s.requireCubeMember,
 		"deck": func(w http.ResponseWriter, r *http.Request, _ uuid.UUID) bool {
 			return s.requireDeckAccess(w, r, &domain.Decklist{ID: uuid.New()})

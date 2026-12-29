@@ -153,8 +153,10 @@ func (s *Server) Router() http.Handler {
 			r.Put("/me/pins", s.handlePutPins)
 
 			// Cubes — any signed-in user may create one and becomes its owner.
-			// Ownership actions (edit, sync, combos, invites, visibility) are
-			// gated owner-or-admin inside the handlers, not by tier.
+			// Cube administration (edit, sync, combos, invites, visibility,
+			// removing plain members) is gated owner, cube admin or site admin
+			// inside the handlers, not by tier; delete and removing an admin are
+			// owner or site admin only.
 			r.Get("/cubes", s.handleListCubes)
 			r.Post("/cubes", s.handleCreateCube)
 			r.Patch("/cubes/{id}", s.handlePatchCube)
