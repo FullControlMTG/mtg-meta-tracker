@@ -1120,7 +1120,10 @@ re-date a deck. Create stores NULL when `played_at` is omitted or `""`; deck PAT
 clears it with `""` and leaves it alone when absent or null. The deck form shows
 Date played, never required, only while the deck is in a collection or its format
 is Limited, and sends `""` while it is hidden, so a standalone constructed deck
-saves undated. Every deck is still dated by `created_at` and `updated_at`.
+saves undated. Every deck is still dated by `created_at` and `updated_at`: `DeckTable`
+has Played, Created and Updated columns (undated decks sink under Played either way),
+`deckQuery` has `date:`/`created:`/`updated:`, and a missing play date matches no
+`date` term at all.
 "Today" means today in `config.Timezone` (`APP_TIMEZONE`, default
 `America/Los_Angeles`), because the container runs in UTC where the day rolls over
 mid-afternoon locally. `GET /api/today` exposes it so a
