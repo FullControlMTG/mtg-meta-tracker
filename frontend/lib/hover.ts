@@ -1,5 +1,5 @@
-// Placement for the floating overlays — the card art on a stats row, the radar's
-// data-point tooltip.
+// Placement for the floating overlays — the card art on a stats row or a [[card]]
+// reference (components/CardPreview.tsx), the radar's data-point tooltip.
 //
 // They are positioned with `position: fixed`, i.e. in viewport coordinates, and that is
 // load-bearing: the stats tables live inside `<div style={{overflowX: "auto"}}>`, and a

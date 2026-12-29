@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { scryfallCardUrl } from "@/lib/scryfall";
 
 const DEFAULT_MIN_CARD_W = 200; // minimum readable card width in px → drives column count
 const DEFAULT_MAX_COLS = 8; // a cube section holds far more cards than a deck; more columns → shorter
@@ -45,14 +46,6 @@ function computeDims(containerW: number, maxCols: number, minCardW: number): Dim
 function imageSrc(c: FanCard): string | undefined {
   if (c.card_id) return `/api/cards/${c.card_id}/image`;
   return c.image_normal;
-}
-
-// Scryfall addresses a specific printing by set + collector number, which is what
-// we resolved the list against. Undefined for a card stored before printings were
-// resolved — it still renders, it just isn't clickable.
-function scryfallHref(c: FanCard): string | undefined {
-  if (!c.set_code || !c.collector_number) return undefined;
-  return `https://scryfall.com/card/${c.set_code}/${c.collector_number}`;
 }
 
 // Full-width, responsive, multi-column overlaid spread. The container is measured
@@ -106,7 +99,7 @@ export function CardFan({
           <div key={ci} style={{ width: dims.cardW, flexShrink: 0, position: "relative" }}>
             {col.map((c, i) => {
               const key = `${ci}-${i}`;
-              const href = scryfallHref(c);
+              const href = scryfallCardUrl(c);
               const img = (
                 <Image
                   className="fan-card"

@@ -1,6 +1,8 @@
 import ReactMarkdown, { type Components, type Options } from "react-markdown";
 import type { Element, ElementContent, Root, Text } from "hast";
+import { CardRefLink } from "@/components/CardRefLink";
 import type { CardRef } from "@/lib/api";
+import { remarkCardRefs } from "@/lib/markdown/cardRefs";
 import { isAllowedImageUrl } from "@/lib/markdown/images";
 
 // The one renderer for untrusted markdown. Every profile keeps the same safety floor:
@@ -8,20 +10,21 @@ import { isAllowedImageUrl } from "@/lib/markdown/images";
 // default urlTransform neutralises javascript: and other unsafe hrefs and srcs. Don't
 // add rehype-raw, pass a custom urlTransform, or swap in an HTML-string renderer.
 //
-// - inline: a deck description. Bold, italic, inline code and links only, with no
-//   wrapping block: paragraphs and any other block construct unwrap to their text, so
-//   the result can sit inside a sentence or a <p>. An image is a link.
+// - inline: a deck description. Bold, italic, inline code, links and `[[Card Name]]`
+//   references (lib/markdown/cardRefs.ts) only, with no wrapping block: paragraphs and
+//   any other block construct unwrap to their text, so the result can sit inside a
+//   sentence or a <p>. An image is a link.
 // - block: a deck primer. Adds lists, quotes, code blocks, rules and headings (shifted
 //   down two levels so the page's h1/h2 stay on top). Scryfall images embed; any other
-//   image is a link.
+//   image is a link. Card references as in inline.
 // - banner: an announcement banner, exactly as AnnouncementBanner always rendered it.
 export type MarkdownProfile = "inline" | "block" | "banner";
 
 interface MarkdownProps {
   source: string;
   profile: MarkdownProfile;
-  // Resolved card references. Not rendered yet: `[[…]]` stays literal text until the
-  // card-reference plugin lands.
+  // The deck's resolved card references (inline and block only). A `[[…]]` without a
+  // matching entry renders unresolved.
   cardRefs?: CardRef[];
 }
 
@@ -64,14 +67,24 @@ const BANNER_COMPONENTS: Components = {
 
 // User links leave the site and carry no endorsement. A link the sanitizer emptied
 // (javascript: and the like) becomes plain text rather than a link back to this page.
-const UserLink: Components["a"] = ({ href, title, children }) =>
-  href ? (
+// A card reference arrives as an <a> marked data-card-ref by remarkCardRefs.
+const UserLink: Components["a"] = ({ node, href, title, children }) => {
+  if (node?.properties.dataCardRef) {
+    const cardId = node.properties.dataCardId;
+    return (
+      <CardRefLink href={href} cardId={typeof cardId === "string" ? cardId : undefined}>
+        {children}
+      </CardRefLink>
+    );
+  }
+  return href ? (
     <a href={href} title={title} target="_blank" rel="noopener noreferrer nofollow ugc">
       {children}
     </a>
   ) : (
     <span>{children}</span>
   );
+};
 
 const EmbeddedImage: Components["img"] = ({ src, alt }) => (
   // Not next/image: these are remote Scryfall files the image optimiser isn't set up for.
@@ -140,9 +153,11 @@ const PROFILES: Record<MarkdownProfile, Readonly<Options>> = {
   },
 };
 
-export function Markdown({ source, profile }: MarkdownProps) {
+export function Markdown({ source, profile, cardRefs }: MarkdownProps) {
+  // Per render, not in PROFILES: the plugin closes over this deck's references.
+  const remarkPlugins = profile === "banner" ? [] : [remarkCardRefs(cardRefs)];
   const rendered = (
-    <ReactMarkdown {...PROFILES[profile]} skipHtml>
+    <ReactMarkdown {...PROFILES[profile]} remarkPlugins={remarkPlugins} skipHtml>
       {source}
     </ReactMarkdown>
   );
