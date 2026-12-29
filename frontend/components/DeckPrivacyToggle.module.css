@@ -16,3 +16,9 @@
 .hint {
   font-size: 0.85rem;
 }
+/* Rule 6: the label is the checkbox's hit area, so it is the 44px target on touch. */
+@media (pointer: coarse) {
+  .toggle {
+    min-height: 44px;
+  }
+}

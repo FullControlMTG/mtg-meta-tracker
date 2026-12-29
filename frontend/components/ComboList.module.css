@@ -5,8 +5,8 @@
 .count {
   font-weight: 400;
 }
-/* The li, not its row, carries the divider: the line goes under the whole combo, not
-   between its name and its cards. `.combo .head` outranks the global `.row`. */
+/* The divider is the li's (see ComboList.tsx); `.combo .head` outranks the global
+   `.row`'s own border. */
 .combo {
   border-bottom: 1px solid var(--border);
   padding-bottom: 0.75rem;
