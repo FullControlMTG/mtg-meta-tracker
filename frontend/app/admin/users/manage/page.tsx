@@ -5,6 +5,9 @@ import Link from "next/link";
 import { apiGetNoStore, apiPost, apiPatch, apiDelete, type PublicUser } from "@/lib/api";
 import { useSession } from "@/components/SessionProvider";
 import { PasswordInput } from "@/components/PasswordInput";
+import { Cluster, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./page.module.css";
 
 const ROLES = ["user", "admin"] as const;
 
@@ -44,17 +47,17 @@ export default function ManageUsersPage() {
   }
 
   return (
-    <main className="container" style={{ maxWidth: 820 }}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
-        <h1>Manage users</h1>
+    <Stack as="main" className={cx("container", styles.page)}>
+      <Cluster justify="between" align="baseline" gap="md">
+        <h1 className={styles.title}>Manage users</h1>
         <Link href="/admin/users/add" className="button">
           Add user
         </Link>
-      </div>
+      </Cluster>
 
-      {err && <p style={{ color: "var(--bad)" }}>{err}</p>}
+      {err && <p className={styles.error}>{err}</p>}
 
-      <ul className="row-list" style={{ marginTop: "1rem" }}>
+      <ul className="row-list">
         {users.map((u) => (
           <UserRow
             key={u.id}
@@ -66,15 +69,15 @@ export default function ManageUsersPage() {
           />
         ))}
       </ul>
-    </main>
+    </Stack>
   );
 }
 
-// One account on one line: name, then its actions at the end of the row. The name is
-// the part that gives way, so the role, password and delete controls stay on screen at
-// 375px. Resetting a password opens its form under the row rather than in it, since an
-// input and two buttons don't fit on one line — the li carries the divider so the form
-// reads as part of the same account.
+// One account: name, then its actions at the end of the line. The name gives way with
+// an ellipsis down to 12rem; past that the controls wrap under it, so they stay on
+// screen at any width. Resetting a password opens its form under the row rather than
+// in it, since an input and two buttons don't fit on one line — the li carries the
+// divider so the form reads as part of the same account.
 function UserRow({
   user,
   isMe,
@@ -92,30 +95,27 @@ function UserRow({
   const [msg, setMsg] = useState<string | null>(null);
 
   return (
-    <li style={{ borderBottom: "1px solid var(--border)" }}>
-      <div className="row" style={{ borderBottom: "none" }}>
-        <span className="row-title" title={`${user.display_name} @${user.username}`}>
-          <Link href={`/${user.username}`}>{user.display_name}</Link>{" "}
-          <span className="muted" style={{ fontWeight: 400 }}>
-            @{user.username}
+    <li className={styles.user}>
+      <Cluster justify="between" className={styles.line}>
+        <span className={styles.who}>
+          <span className="row-title" title={`${user.display_name} @${user.username}`}>
+            <Link href={`/${user.username}`}>{user.display_name}</Link>{" "}
+            <span className={cx("muted", styles.username)}>@{user.username}</span>
           </span>
+          {isMe && (
+            <span className="row-meta">
+              <span className="pill">you</span>
+            </span>
+          )}
         </span>
-        {isMe && (
-          <span className="row-meta">
-            <span className="pill">you</span>
-          </span>
-        )}
-        <span
-          className="row-aside"
-          style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem" }}
-        >
+        <Cluster as="span" className={styles.controls}>
           <select
             value={user.role}
             onChange={(e) => onRoleChange(e.target.value)}
             aria-label={`Role for ${user.username}`}
             // Demoting yourself would lock you out of this page.
             disabled={isMe}
-            style={{ width: "auto", padding: "0.25rem 0.4rem", fontSize: "0.82rem" }}
+            className={styles.role}
           >
             {ROLES.map((r) => (
               <option key={r} value={r}>
@@ -139,17 +139,16 @@ function UserRow({
               </button>
               <button
                 type="button"
-                className="ghost-button"
+                className={cx("ghost-button", styles.danger)}
                 onClick={onDelete}
                 aria-label={`Delete ${user.username}`}
-                style={{ color: "var(--bad)", borderColor: "var(--bad)" }}
               >
                 Delete
               </button>
             </>
           )}
-        </span>
-      </div>
+        </Cluster>
+      </Cluster>
       {resetting && (
         <ResetPassword
           user={user}
@@ -161,11 +160,7 @@ function UserRow({
           onCancel={() => setResetting(false)}
         />
       )}
-      {msg && (
-        <p className="muted" style={{ margin: "0 0 0.5rem", fontSize: "0.85rem" }}>
-          {msg}
-        </p>
-      )}
+      {msg && <p className={cx("muted", styles.msg)}>{msg}</p>}
     </li>
   );
 }
@@ -204,25 +199,31 @@ function ResetPassword({
   }
 
   return (
-    <form
-      onSubmit={submit}
-      style={{ margin: "0 0 0.5rem", display: "flex", gap: "0.5rem", flexWrap: "wrap" }}
-    >
-      <PasswordInput value={password} onChange={setPassword} placeholder="New password" minLength={8} required style={{ width: 220 }} />
-      <button className="button" disabled={busy}>
-        {busy ? "Saving…" : "Save"}
-      </button>
-      <button
-        type="button"
-        className="button"
-        onClick={() => {
-          setPassword("");
-          onCancel();
-        }}
-        style={{ background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)" }}
-      >
-        Cancel
-      </button>
+    <form onSubmit={submit} className={styles.reset}>
+      <Cluster>
+        <div className={styles.resetPassword}>
+          <PasswordInput
+            value={password}
+            onChange={setPassword}
+            placeholder="New password"
+            minLength={8}
+            required
+          />
+        </div>
+        <button className="button" disabled={busy}>
+          {busy ? "Saving…" : "Save"}
+        </button>
+        <button
+          type="button"
+          className={cx("button", styles.secondary)}
+          onClick={() => {
+            setPassword("");
+            onCancel();
+          }}
+        >
+          Cancel
+        </button>
+      </Cluster>
     </form>
   );
 }

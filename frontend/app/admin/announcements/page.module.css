@@ -1,0 +1,14 @@
+/* main.page outranks .container's max-width whichever stylesheet loads first. */
+main.page {
+  max-width: 960px;
+}
+.intro {
+  font-size: 0.88rem;
+}
+.error {
+  color: var(--bad);
+}
+/* p.status outranks .empty-prompt's own margin; the card's padding is the space. */
+p.status {
+  margin: 0;
+}

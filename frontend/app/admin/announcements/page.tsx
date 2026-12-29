@@ -11,6 +11,9 @@ import {
 import { AnnouncementAdminList } from "@/components/AnnouncementAdminList";
 import { AnnouncementEditor } from "@/components/AnnouncementEditor";
 import { Modal } from "@/components/Modal";
+import { Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./page.module.css";
 
 const errMsg = (e: unknown) => String(e instanceof Error ? e.message : e);
 
@@ -86,41 +89,41 @@ export default function AnnouncementsPage() {
   }
 
   return (
-    <main className="container" style={{ maxWidth: 960 }}>
-      <h1>Announcements</h1>
-      <p className="muted" style={{ marginTop: 0, fontSize: "0.88rem" }}>
-        Banners at the top of the pages they target, in this order. New ones start off.
-      </p>
+    <Stack as="main" className={cx("container", styles.page)} gap="lg">
+      <Stack gap="sm">
+        <h1>Announcements</h1>
+        <p className={cx("muted", styles.intro)}>
+          Banners at the top of the pages they target, in this order. New ones start off.
+        </p>
+      </Stack>
 
-      <div className="section-head" style={{ marginTop: "1rem" }}>
-        <h2 className="section-title">Banners</h2>
-        <button type="button" className="ghost-button" onClick={() => setEditing("new")}>
-          New announcement
-        </button>
-      </div>
+      <Stack gap="sm">
+        <div className="section-head">
+          <h2 className="section-title">Banners</h2>
+          <button type="button" className="ghost-button" onClick={() => setEditing("new")}>
+            New announcement
+          </button>
+        </div>
 
-      {err && <p style={{ color: "var(--bad)" }}>{err}</p>}
+        {err && <p className={styles.error}>{err}</p>}
 
-      <div className="card">
-        {items === null ? (
-          <p className="muted" style={{ margin: 0 }}>
-            Loading…
-          </p>
-        ) : items.length === 0 ? (
-          <p className="empty-prompt" style={{ margin: 0 }}>
-            No announcements yet.
-          </p>
-        ) : (
-          <AnnouncementAdminList
-            items={items}
-            busy={busy}
-            onReorder={reorder}
-            onToggle={toggle}
-            onEdit={setEditing}
-            onDelete={remove}
-          />
-        )}
-      </div>
+        <div className="card">
+          {items === null ? (
+            <p className={cx("muted", styles.status)}>Loading…</p>
+          ) : items.length === 0 ? (
+            <p className={cx("empty-prompt", styles.status)}>No announcements yet.</p>
+          ) : (
+            <AnnouncementAdminList
+              items={items}
+              busy={busy}
+              onReorder={reorder}
+              onToggle={toggle}
+              onEdit={setEditing}
+              onDelete={remove}
+            />
+          )}
+        </div>
+      </Stack>
 
       <Modal
         open={editing !== null}
@@ -137,6 +140,6 @@ export default function AnnouncementsPage() {
           />
         )}
       </Modal>
-    </main>
+    </Stack>
   );
 }

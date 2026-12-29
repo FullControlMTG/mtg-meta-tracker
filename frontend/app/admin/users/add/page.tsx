@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { apiPost } from "@/lib/api";
 import { PasswordInput } from "@/components/PasswordInput";
+import { Cluster, Field, FieldRow, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./page.module.css";
 
 const ROLES = ["user", "admin"] as const;
 
@@ -39,45 +42,74 @@ export default function AddUserPage() {
   }
 
   return (
-    <main className="container" style={{ maxWidth: 560 }}>
+    <Stack as="main" className={cx("container", styles.page)} gap="sm">
       <h1>Add user</h1>
       <form onSubmit={create} className="card">
-        <label htmlFor="username">Username</label>
-        <input id="username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" required />
+        <Stack>
+          <FieldRow>
+            <Field label="Username" htmlFor="username">
+              <input
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="off"
+                required
+              />
+            </Field>
 
-        <label htmlFor="display">Display name (optional)</label>
-        <input
-          id="display"
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="Defaults to the username"
-        />
+            <Field label="Display name (optional)" htmlFor="display">
+              <input
+                id="display"
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                placeholder="Defaults to the username"
+              />
+            </Field>
+          </FieldRow>
 
-        <label htmlFor="email">Email (optional)</label>
-        <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Field label="Email (optional)" htmlFor="email">
+            <input
+              id="email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
 
-        <label htmlFor="password">Password</label>
-        <PasswordInput id="password" value={password} onChange={setPassword} minLength={8} required />
-        <p className="muted" style={{ margin: "0.25rem 0 0", fontSize: "0.8rem" }}>
-          At least 8 characters. Reveal it to hand it over; they can change it later.
-        </p>
+          <Field
+            label="Password"
+            htmlFor="password"
+            hint="At least 8 characters. Reveal it to hand it over; they can change it later."
+          >
+            <PasswordInput
+              id="password"
+              value={password}
+              onChange={setPassword}
+              minLength={8}
+              required
+            />
+          </Field>
 
-        <label htmlFor="role">Role</label>
-        <select id="role" value={role} onChange={(e) => setRole(e.target.value)}>
-          {ROLES.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
+          <Field label="Role" htmlFor="role">
+            <select id="role" value={role} onChange={(e) => setRole(e.target.value)}>
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </Field>
 
-        {err && <p style={{ color: "var(--bad)", marginTop: "0.75rem" }}>{err}</p>}
-        {msg && <p className="muted" style={{ marginTop: "0.75rem" }}>{msg}</p>}
+          {err && <p className={styles.error}>{err}</p>}
+          {msg && <p className="muted">{msg}</p>}
 
-        <button className="button" style={{ marginTop: "1rem" }} disabled={busy}>
-          {busy ? "Creating…" : "Create user"}
-        </button>
+          <Cluster>
+            <button className="button" disabled={busy}>
+              {busy ? "Creating…" : "Create user"}
+            </button>
+          </Cluster>
+        </Stack>
       </form>
-    </main>
+    </Stack>
   );
 }
