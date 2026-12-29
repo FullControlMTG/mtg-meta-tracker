@@ -23,6 +23,9 @@ import {
 } from "@/lib/announcements";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { CharCount } from "@/components/CharCount";
+import { AutoGrid, Cluster, Field, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./AnnouncementEditor.module.css";
 
 const FIELDS = ["markdown", "color", "audiences", "locations"] as const;
 type Field = (typeof FIELDS)[number];
@@ -109,155 +112,164 @@ export function AnnouncementEditor({
     }
   }
 
-  const errFor = (f: Field) =>
-    fieldErr?.field === f && <p className="announcement-field-error">{fieldErr.msg}</p>;
+  const errFor = (f: Field) => (fieldErr?.field === f ? fieldErr.msg : undefined);
+  // The fieldsets aren't Fields (a legend, not a label), so they render their own.
+  const choiceErr = (msg: string | false | undefined) =>
+    msg && <p className={styles.error}>{msg}</p>;
 
   return (
     <form onSubmit={save}>
-      <label htmlFor="ann-markdown" style={{ marginTop: 0 }}>
-        Text (markdown)
-      </label>
-      <textarea
-        id="ann-markdown"
-        value={markdown}
-        onChange={(e) => setMarkdown(e.target.value)}
-        rows={4}
-        required
-        aria-describedby="ann-markdown-count"
-      />
-      <CharCount id="ann-markdown-count" length={len} max={ANNOUNCEMENT_MAX_LEN} />
-      {errFor("markdown")}
-
-      <label htmlFor="ann-color">Color</label>
-      <div className="announcement-colors">
-        {ANNOUNCEMENT_PRESETS.map((p) => (
-          <button
-            key={p.color}
-            type="button"
-            className="announcement-swatch"
-            aria-pressed={color === p.color}
-            aria-label={`${p.label} ${p.color}`}
-            title={p.label}
-            style={{ background: p.color }}
-            onClick={() => setColor(p.color)}
+      <Stack className={styles.form}>
+        <Field label="Text (markdown)" htmlFor="ann-markdown" error={errFor("markdown")}>
+          <textarea
+            id="ann-markdown"
+            value={markdown}
+            onChange={(e) => setMarkdown(e.target.value)}
+            rows={4}
+            required
+            aria-describedby="ann-markdown-count"
           />
-        ))}
-        <input
-          id="ann-color"
-          type="color"
-          className="announcement-color-input"
-          value={color}
-          onChange={(e) => setColor(e.target.value.toLowerCase())}
-        />
-        <code>{color}</code>
-      </div>
-      {errFor("color")}
+          <CharCount id="ann-markdown-count" length={len} max={ANNOUNCEMENT_MAX_LEN} />
+        </Field>
 
-      <fieldset className="announcement-choices">
-        <legend>Audience</legend>
-        <div className="announcement-shortcuts">
-          {AUDIENCE_SHORTCUTS.map((sc) => (
-            <button
-              key={sc.label}
-              type="button"
-              className="ghost-button"
-              onClick={() => setAudiences([...sc.audiences])}
-            >
-              {sc.label}
-            </button>
-          ))}
-        </div>
-        {ANNOUNCEMENT_AUDIENCES.map((a) => (
-          <label key={a.value} className="form-check">
-            <input
-              type="checkbox"
-              checked={audiences.includes(a.value)}
-              onChange={(e) =>
-                setAudiences(
-                  toggled(ANNOUNCEMENT_AUDIENCES, audiences, a.value, e.target.checked),
-                )
-              }
-            />
-            {a.label}
-          </label>
-        ))}
-        {audiences.length === 0 && (
-          <p className="announcement-field-error">Pick at least one.</p>
-        )}
-        {errFor("audiences")}
-      </fieldset>
-
-      <fieldset className="announcement-choices">
-        <legend>Shown on</legend>
-        <div className="announcement-locations">
-          {ANNOUNCEMENT_LOCATIONS.map((l) => (
-            <label key={l.value} className="form-check">
-              <input
-                type="checkbox"
-                checked={locations.includes(l.value)}
-                onChange={(e) =>
-                  setLocations(
-                    toggled(ANNOUNCEMENT_LOCATIONS, locations, l.value, e.target.checked),
-                  )
-                }
+        <Field label="Color" htmlFor="ann-color" error={errFor("color")}>
+          <Cluster>
+            {ANNOUNCEMENT_PRESETS.map((p) => (
+              <button
+                key={p.color}
+                type="button"
+                className={styles.swatch}
+                aria-pressed={color === p.color}
+                aria-label={`${p.label} ${p.color}`}
+                title={p.label}
+                style={{ background: p.color }}
+                onClick={() => setColor(p.color)}
               />
-              {l.label}
-            </label>
-          ))}
-        </div>
-        {locations.length === 0 && (
-          <p className="announcement-field-error">Pick at least one.</p>
-        )}
-        {errFor("locations")}
-      </fieldset>
-
-      {neverShows ? (
-        <p className="announcement-warning is-strong" role="status">
-          This banner will never show: {audiencePhrase} can&apos;t reach any of the chosen
-          locations.
-        </p>
-      ) : (
-        unreachable.length > 0 && (
-          <ul className="announcement-warning" role="status">
-            {unreachable.map((l) => (
-              <li key={l}>
-                {locationLabel(l)} isn&apos;t shown to {audiencePhrase}.
-              </li>
             ))}
-          </ul>
-        )
-      )}
+            <input
+              id="ann-color"
+              type="color"
+              className={styles.colorInput}
+              value={color}
+              onChange={(e) => setColor(e.target.value.toLowerCase())}
+            />
+            <code>{color}</code>
+          </Cluster>
+        </Field>
 
-      <label className="form-check">
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
-        Enabled
-      </label>
+        <fieldset className={styles.choices}>
+          <legend>Audience</legend>
+          <Stack gap="xs">
+            <Cluster gap="xs">
+              {AUDIENCE_SHORTCUTS.map((sc) => (
+                <button
+                  key={sc.label}
+                  type="button"
+                  className="ghost-button"
+                  onClick={() => setAudiences([...sc.audiences])}
+                >
+                  {sc.label}
+                </button>
+              ))}
+            </Cluster>
+            {ANNOUNCEMENT_AUDIENCES.map((a) => (
+              <label key={a.value} className="form-check">
+                <input
+                  type="checkbox"
+                  checked={audiences.includes(a.value)}
+                  onChange={(e) =>
+                    setAudiences(
+                      toggled(ANNOUNCEMENT_AUDIENCES, audiences, a.value, e.target.checked),
+                    )
+                  }
+                />
+                {a.label}
+              </label>
+            ))}
+            {choiceErr(audiences.length === 0 && "Pick at least one.")}
+            {choiceErr(errFor("audiences"))}
+          </Stack>
+        </fieldset>
 
-      <label>Preview</label>
-      {markdown.trim() ? (
-        <AnnouncementBanner preview announcement={{ id: "preview", markdown, color, revision: 0 }} />
-      ) : (
-        <p className="muted" style={{ margin: 0, fontSize: "0.85rem" }}>
-          Nothing to preview yet.
-        </p>
-      )}
+        <fieldset className={styles.choices}>
+          <legend>Shown on</legend>
+          <Stack gap="xs">
+            <AutoGrid min="10rem" gap="xs">
+              {ANNOUNCEMENT_LOCATIONS.map((l) => (
+                <label key={l.value} className="form-check">
+                  <input
+                    type="checkbox"
+                    checked={locations.includes(l.value)}
+                    onChange={(e) =>
+                      setLocations(
+                        toggled(ANNOUNCEMENT_LOCATIONS, locations, l.value, e.target.checked),
+                      )
+                    }
+                  />
+                  {l.label}
+                </label>
+              ))}
+            </AutoGrid>
+            {choiceErr(locations.length === 0 && "Pick at least one.")}
+            {choiceErr(errFor("locations"))}
+          </Stack>
+        </fieldset>
 
-      {initial && (
-        <p className="muted" style={{ margin: "0.75rem 0 0", fontSize: "0.8rem" }}>
-          Saving a change to the text, color, audience or locations shows this banner
-          again to anyone who dismissed it.
-        </p>
-      )}
-      {err && <p style={{ color: "var(--bad)", margin: "0.75rem 0 0" }}>{err}</p>}
+        {neverShows ? (
+          <p className={cx(styles.warning, styles.strong)} role="status">
+            This banner will never show: {audiencePhrase} can&apos;t reach any of the chosen
+            locations.
+          </p>
+        ) : (
+          unreachable.length > 0 && (
+            <ul className={styles.warning} role="status">
+              {unreachable.map((l) => (
+                <li key={l}>
+                  {locationLabel(l)} isn&apos;t shown to {audiencePhrase}.
+                </li>
+              ))}
+            </ul>
+          )
+        )}
 
-      <div className="announcement-editor-actions">
-        <button type="button" className="ghost-button" onClick={onCancel}>
-          Cancel
-        </button>
-        <button className="button" disabled={!canSave}>
-          {busy ? "Saving…" : initial ? "Save" : "Create"}
-        </button>
-      </div>
+        <label className="form-check">
+          <input
+            type="checkbox"
+            checked={enabled}
+            onChange={(e) => setEnabled(e.target.checked)}
+          />
+          Enabled
+        </label>
+
+        <Stack gap="xs">
+          <label>Preview</label>
+          {markdown.trim() ? (
+            <AnnouncementBanner
+              preview
+              announcement={{ id: "preview", markdown, color, revision: 0 }}
+            />
+          ) : (
+            <p className={cx("muted", styles.note)}>Nothing to preview yet.</p>
+          )}
+        </Stack>
+
+        {initial && (
+          <p className={cx("muted", styles.small)}>
+            Saving a change to the text, color, audience or locations shows this banner
+            again to anyone who dismissed it.
+          </p>
+        )}
+        {err && <p className={styles.fail}>{err}</p>}
+
+        <Cluster justify="end">
+          <button type="button" className="ghost-button" onClick={onCancel}>
+            Cancel
+          </button>
+          <button className="button" disabled={!canSave}>
+            {busy ? "Saving…" : initial ? "Save" : "Create"}
+          </button>
+        </Cluster>
+      </Stack>
     </form>
   );
 }

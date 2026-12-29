@@ -1,0 +1,8 @@
+/* Sits directly above the page's own .container, so the page's top padding is the
+   gap below it. div.back outranks .container whichever stylesheet loads first. */
+div.back {
+  padding-bottom: 0;
+}
+.back > p {
+  margin: var(--space-sm) 0 0;
+}

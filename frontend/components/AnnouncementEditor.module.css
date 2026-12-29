@@ -1,0 +1,79 @@
+/* The form's Stack owns the space between fields, so no label keeps its own margin:
+   neither the base label rule's nor .form-check's. */
+.form label {
+  margin: 0;
+}
+
+.error {
+  font-size: 0.8rem;
+  color: var(--bad);
+}
+
+/* Phone-sized first: a bigger target where the swatches are tapped. */
+.swatch {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.swatch[aria-pressed="true"] {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+/* The bare input rule is width: 100%; a colour well wants to be a swatch. */
+input.colorInput {
+  width: 3rem;
+  height: 2rem;
+  padding: 0.1rem;
+  cursor: pointer;
+}
+
+/* Audience and location multi-selects. A fieldset groups each set for screen readers;
+   its legend looks like the other field labels. */
+.choices {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.choices > legend {
+  padding: 0 0 var(--space-xs);
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.warning {
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  border-left: 3px solid var(--muted);
+}
+ul.warning {
+  padding-left: 1.5rem;
+}
+/* Every chosen location is unreachable: the banner is dead, so say it louder. */
+.warning.strong {
+  color: var(--bad);
+  border-left-color: var(--bad);
+  font-weight: 600;
+}
+
+.note {
+  font-size: 0.85rem;
+}
+.small {
+  font-size: 0.8rem;
+}
+.fail {
+  color: var(--bad);
+}
+
+@media (min-width: 641px) {
+  .swatch {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}

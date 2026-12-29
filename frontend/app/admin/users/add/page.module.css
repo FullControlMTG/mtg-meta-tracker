@@ -1,0 +1,7 @@
+/* main.page outranks .container's max-width whichever stylesheet loads first. */
+main.page {
+  max-width: 560px;
+}
+.error {
+  color: var(--bad);
+}

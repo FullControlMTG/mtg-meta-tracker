@@ -4,6 +4,9 @@ import { useState } from "react";
 import type { Announcement } from "@/lib/api";
 import { audiencesSummary, locationsSummary } from "@/lib/announcements";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
+import { Cluster } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./AnnouncementAdminList.module.css";
 
 // moveTo returns list with the item at `from` placed before what is now at index `to`
 // (0..length; length means the end). Both a drop and the ↑/↓ buttons go through it.
@@ -56,18 +59,21 @@ export function AnnouncementAdminList({
         const showDrop =
           dragFrom !== null && dropAt !== null && dropAt !== dragFrom && dropAt !== dragFrom + 1;
         const indicator = !showDrop
-          ? ""
+          ? undefined
           : dropAt === i
-            ? " drop-before"
+            ? styles.dropBefore
             : dropAt === items.length && i === items.length - 1
-              ? " drop-after"
-              : "";
+              ? styles.dropAfter
+              : undefined;
         return (
           <li
             key={a.id}
-            className={`announcement-row${a.enabled ? "" : " is-off"}${
-              dragFrom === i ? " is-dragging" : ""
-            }${indicator}`}
+            className={cx(
+              styles.row,
+              !a.enabled && styles.off,
+              dragFrom === i && styles.dragging,
+              indicator,
+            )}
             draggable={!busy}
             onDragStart={(e) => {
               e.dataTransfer.effectAllowed = "move";
@@ -89,17 +95,17 @@ export function AnnouncementAdminList({
             }}
             onDragEnd={endDrag}
           >
-            <span className="announcement-handle" aria-hidden="true" title="Drag to reorder">
+            <span className={styles.handle} aria-hidden="true" title="Drag to reorder">
               ⋮⋮
             </span>
-            <div className="announcement-row-preview">
+            <div className={styles.preview}>
               <AnnouncementBanner preview announcement={a} />
             </div>
-            <span className="announcement-row-controls">
+            <Cluster as="span" gap="xs" justify="end" className={styles.controls}>
               <AudienceAndLocations a={a} />
               <button
                 type="button"
-                className={`ghost-button${a.enabled ? " active" : ""}`}
+                className={cx("ghost-button", styles.tight, a.enabled && "active")}
                 aria-pressed={a.enabled}
                 aria-label={a.enabled ? "Enabled; turn off" : "Disabled; turn on"}
                 disabled={busy}
@@ -109,7 +115,7 @@ export function AnnouncementAdminList({
               </button>
               <button
                 type="button"
-                className="ghost-button announcement-move"
+                className={cx("ghost-button", styles.tight, styles.move)}
                 aria-label="Move up"
                 disabled={busy || i === 0}
                 onClick={() => move(i, i - 1)}
@@ -118,26 +124,29 @@ export function AnnouncementAdminList({
               </button>
               <button
                 type="button"
-                className="ghost-button announcement-move"
+                className={cx("ghost-button", styles.tight, styles.move)}
                 aria-label="Move down"
                 disabled={busy || i === items.length - 1}
                 onClick={() => move(i, i + 2)}
               >
                 ↓
               </button>
-              <button type="button" className="ghost-button" onClick={() => onEdit(a)}>
+              <button
+                type="button"
+                className={cx("ghost-button", styles.tight)}
+                onClick={() => onEdit(a)}
+              >
                 Edit
               </button>
               <button
                 type="button"
-                className="ghost-button"
+                className={cx("ghost-button", styles.tight, styles.danger)}
                 disabled={busy}
                 onClick={() => onDelete(a)}
-                style={{ color: "var(--bad)", borderColor: "var(--bad)" }}
               >
                 Delete
               </button>
-            </span>
+            </Cluster>
           </li>
         );
       })}
@@ -150,7 +159,7 @@ export function AnnouncementAdminList({
 function AudienceAndLocations({ a }: { a: Announcement }) {
   const text = `${audiencesSummary(a.audiences)} · ${locationsSummary(a.locations)}`;
   return (
-    <span className="pill announcement-target" title={text}>
+    <span className={cx("pill", styles.target)} title={text}>
       {text}
     </span>
   );

@@ -1,0 +1,67 @@
+/* main.page outranks .container's max-width whichever stylesheet loads first. */
+main.page {
+  max-width: 820px;
+}
+/* The header is a Cluster, which owns the space around the title. */
+h1.title {
+  margin: 0;
+}
+.error {
+  color: var(--bad);
+}
+
+/* One account. The li carries the divider so an open password form reads as part of
+   the same account. */
+.user {
+  border-bottom: 1px solid var(--border);
+}
+/* The name and its controls share a line while the name has at least 12rem; on a
+   narrower screen the controls wrap under it instead of pushing off the edge. */
+.line {
+  min-height: 2rem;
+  padding: 0.3rem 0;
+}
+.who {
+  flex: 1 1 12rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+.username {
+  font-weight: 400;
+}
+.controls {
+  margin-left: auto;
+}
+select.role {
+  width: auto;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.82rem;
+}
+/* The button classes' own hover colour would otherwise win over the warning red. */
+button.danger,
+button.danger:hover:not(:disabled) {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.msg {
+  margin: 0;
+  padding-bottom: var(--space-sm);
+  font-size: 0.85rem;
+}
+
+/* The reset form under a row: the password field takes what the two buttons leave,
+   up to the width it had beside them on desktop. */
+.reset {
+  padding-bottom: var(--space-sm);
+}
+.resetPassword {
+  flex: 1 1 14rem;
+  max-width: 18rem;
+}
+button.secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
