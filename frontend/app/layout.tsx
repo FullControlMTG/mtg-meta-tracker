@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { SessionProvider } from "@/components/SessionProvider";
 
@@ -16,6 +17,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SessionProvider>
           <Nav />
           {children}
+          <Footer />
         </SessionProvider>
       </body>
     </html>
