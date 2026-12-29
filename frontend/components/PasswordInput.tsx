@@ -14,7 +14,6 @@ export function PasswordInput({
   autoComplete = "new-password",
   minLength,
   required,
-  style,
 }: {
   id?: string;
   value: string;
@@ -23,7 +22,6 @@ export function PasswordInput({
   autoComplete?: string;
   minLength?: number;
   required?: boolean;
-  style?: React.CSSProperties;
 }) {
   const [shown, setShown] = useState(false);
 
@@ -44,7 +42,6 @@ export function PasswordInput({
         autoComplete={autoComplete}
         minLength={minLength}
         required={required}
-        style={style}
       />
       <button
         // Without this it defaults to submit and revealing would send the form.

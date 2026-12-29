@@ -1,9 +1,3 @@
-/* The form's Stack owns the space between fields, so no label keeps its own margin:
-   neither the base label rule's nor .form-check's. */
-.form label {
-  margin: 0;
-}
-
 .error {
   font-size: 0.8rem;
   color: var(--bad);
