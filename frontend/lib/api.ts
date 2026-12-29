@@ -337,7 +337,6 @@ export interface Decklist {
   record_updated_at?: string;
   winrate?: number;
   created_at: string;
-  // When the deck was last edited.
   updated_at: string;
 }
 export interface DecklistCard {

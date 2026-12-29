@@ -252,8 +252,8 @@ export function DeckForm(props: Props) {
     try {
       // A record typed and then hidden (box unchecked, or every cube removed) must not
       // be sent, and neither must a hidden date: "" stores none, or clears an old one.
-      let values = showRecord && trackRecord ? v : { ...v, wins: "", losses: "" };
-      if (!showPlayed) values = { ...values, playedAt: "" };
+      const withRecord = showRecord && trackRecord ? v : { ...v, wins: "", losses: "" };
+      const values = showPlayed ? withRecord : { ...withRecord, playedAt: "" };
       const d = await props.onSubmit({ values, canAssign });
       const refs = d.unresolved_refs ?? [];
       if (refs.length > 0) setSaved({ id: d.decklist.id, refs });
