@@ -86,17 +86,22 @@ const parsePercent = (v: string) => Number(v.replace(/%$/, "")) / 100;
 
 // Dates are ISO days, which compare correctly as plain strings — so the same
 // lexicographic comparison serves `date>=2026-01-01` and, with ":", the prefix match
-// that makes `date:2026-07` mean "in July".
+// that makes `date:2026-07` mean "in July". An undated deck ("") matches no
+// comparison, in either direction, the same as a null in number().
 function date(get: (d: DecklistListItem) => string) {
   return (op: QueryOp, value: string): DeckPredicate | string => {
     const want = value.trim();
     if (!/^\d{4}(-\d{2}(-\d{2})?)?$/.test(want)) {
       return `“${value}” is not a date (YYYY, YYYY-MM or YYYY-MM-DD)`;
     }
-    if (op === ":") return (d) => get(d).startsWith(want);
-    if (op === "!=") return (d) => !get(d).startsWith(want);
+    const match = (test: (day: string) => boolean) => (d: DecklistListItem) => {
+      const day = get(d);
+      return day !== "" && test(day);
+    };
+    if (op === ":") return match((day) => day.startsWith(want));
+    if (op === "!=") return match((day) => !day.startsWith(want));
     const cmp = compareOp(op);
-    return (d) => cmp(compareStrings(get(d), want), 0);
+    return match((day) => cmp(compareStrings(day, want), 0));
   };
 }
 
@@ -177,9 +182,24 @@ export const FIELDS: FieldDef[] = [
   {
     key: "date",
     aliases: ["played"],
-    hint: "The day the deck was played. “:” matches a prefix, so a year or a month works.",
+    hint:
+      "The day a limited or collection deck was played. “:” matches a prefix, so a year or a month works.",
     example: "date>=2026-01",
     build: date((d) => isoDay(d.decklist.played_at)),
+  },
+  {
+    key: "created",
+    aliases: [],
+    hint: "The day the deck was created.",
+    example: "created>=2026-01",
+    build: date((d) => isoDay(d.decklist.created_at)),
+  },
+  {
+    key: "updated",
+    aliases: [],
+    hint: "The day the deck was last edited.",
+    example: "updated>=2026-12",
+    build: date((d) => isoDay(d.decklist.updated_at)),
   },
   {
     key: "record",

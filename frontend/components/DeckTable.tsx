@@ -23,6 +23,8 @@ const isStandalone = (d: DecklistListItem) => !d.collections?.length;
 const byName = (a: DecklistListItem, b: DecklistListItem) =>
   a.decklist.name.localeCompare(b.decklist.name, undefined, { sensitivity: "base" });
 
+const byTime = (a: string, b: string) => Date.parse(a) - Date.parse(b);
+
 // See lib/tableSort.ts for the rules these obey: comparators ascending, blanks last,
 // numeric columns descending on the first click.
 const COLUMNS: SortColumn<DecklistListItem>[] = [
@@ -34,11 +36,27 @@ const COLUMNS: SortColumn<DecklistListItem>[] = [
   },
   {
     key: "played",
-    label: "Date",
+    label: "Played",
     // Not a number, but read newest-first like one, so the first click points down.
     // ISO days sort correctly as plain strings, which is why they are compared as such.
+    // Only limited and collection decks carry a play date; the rest sink either way.
     descFirst: true,
+    unknown: (d) => !d.decklist.played_at,
     compare: (a, b) => isoDay(a.decklist.played_at).localeCompare(isoDay(b.decklist.played_at)),
+  },
+  {
+    key: "created",
+    label: "Created",
+    descFirst: true,
+    // Full timestamps, parsed rather than string-compared: two decks made on the same
+    // day still order by the minute, and a fractional second can't misorder them.
+    compare: (a, b) => byTime(a.decklist.created_at, b.decklist.created_at),
+  },
+  {
+    key: "updated",
+    label: "Updated",
+    descFirst: true,
+    compare: (a, b) => byTime(a.decklist.updated_at, b.decklist.updated_at),
   },
   {
     key: "record",
@@ -90,7 +108,14 @@ const COLLECTIONS_COLUMN: SortColumn<DecklistListItem> = {
 
 // Dropped under 640px, header and cells alike (.hide-mobile). Each stays reachable on
 // the deck's own page, which every row links to.
-const MOBILE_HIDDEN = new Set(["played", "archetype", "collections", "record"]);
+const MOBILE_HIDDEN = new Set([
+  "played",
+  "created",
+  "updated",
+  "archetype",
+  "collections",
+  "record",
+]);
 const mobileClass = (key: string) => (MOBILE_HIDDEN.has(key) ? "hide-mobile" : undefined);
 
 // A sort named in a URL (`?sort=record&dir=desc`), which is how a stat elsewhere in the
@@ -167,9 +192,9 @@ export function DeckTable({
     return [...COLUMNS.slice(0, i + 1), ...extra, ...COLUMNS.slice(i + 1)];
   }, [showArchetype, showCollections]);
 
-  // No initial sort unless one was asked for: the server returns most-recently-played
-  // first, which is the default view — and matches what the Date column would give on
-  // one click.
+  // No initial sort unless one was asked for: the server returns most recently created
+  // first, which is the default view — and matches what the Created column would give
+  // on one click.
   const { rows, sort, toggle } = useTableSort(matches, columns, {
     initial: parseSort(columns, initialSort?.key, initialSort?.dir),
     tiebreak: byName,
@@ -294,6 +319,8 @@ export function DeckTable({
                     </td>
                   )}
                   <td className="hide-mobile">{fmtDate(d.played_at)}</td>
+                  <td className="hide-mobile">{fmtDate(d.created_at)}</td>
+                  <td className="hide-mobile">{fmtDate(d.updated_at)}</td>
                   <td className="num hide-mobile">
                     {showRecord && d.games_played > 0 ? `${d.wins}-${d.losses}` : "—"}
                   </td>

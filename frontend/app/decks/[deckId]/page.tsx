@@ -15,7 +15,7 @@ import type { CardGroupKey } from "@/lib/colors";
 import { StatTile } from "@/components/StatTile";
 import { OwnerActions } from "@/components/OwnerActions";
 import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
-import { fmtDate, pct } from "@/lib/format";
+import { fmtDate, isoDay, pct } from "@/lib/format";
 import { formatLabel } from "@/lib/formats";
 import { AutoGrid, PageHeader, Stack } from "@/components/layout";
 import styles from "./page.module.css";
@@ -74,7 +74,11 @@ export default async function DeckPage({ params }: { params: { deckId: string } 
                     ·{" "}
                   </>
                 )}
-                {fmtDate(d.played_at)} · {d.card_count} cards
+                {d.played_at && <>Played {fmtDate(d.played_at)} · </>}
+                Created {fmtDate(d.created_at)} · {d.card_count} cards
+                {isoDay(d.updated_at) !== isoDay(d.created_at) && (
+                  <> · Updated {fmtDate(d.updated_at)}</>
+                )}
                 {d.format && <> · {formatLabel(d.format)}</>}
                 {d.archetype && <> · {d.archetype}</>}
               </span>
