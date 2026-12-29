@@ -646,7 +646,8 @@ and the picks after a sync finishes, and shows the featured-card 400 on the fiel
   admin): cube settings + pool sync, visibility (with the confirm-impact modal,
   `CubeVisibilityPanel`), members + invites with each member's `RoleBadge`, combos.
   Owner-level users (the owner or a site admin) also get Make admin / Remove admin on
-  member rows, transfer ownership and the Danger zone; a cube admin may only remove
+  member rows, transfer ownership (a two-step modal: pick an admin, then type the cube
+  name, `TransferOwnershipSection`) and the Danger zone; a cube admin may only remove
   plain members and step themselves down. Who sees which control is
   `lib/cubeRole.ts`, which falls back to `owner_id` when the backend omits
   `viewer_role`/`cube_role`; the backend still enforces every rule. *(client)*

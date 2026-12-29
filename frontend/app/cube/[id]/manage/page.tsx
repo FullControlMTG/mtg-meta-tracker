@@ -14,6 +14,7 @@ import { SettingsSection } from "./SettingsSection";
 import { MembersSection } from "./MembersSection";
 import { CombosSection } from "./CombosSection";
 import { DangerZoneSection } from "./DangerZoneSection";
+import { TransferOwnershipSection } from "./TransferOwnershipSection";
 import styles from "./manage.module.css";
 
 // The control panel for one cube: its settings + pool sync, its visibility, its members
@@ -25,6 +26,8 @@ export default function ManageCubePage({ params }: { params: { id: string } }) {
   const { me, refresh: refreshSession } = useSession();
   const router = useRouter();
   const [view, setView] = useState<CubeView | null | undefined>(undefined);
+  // Bumped when the members panel changes a role, so the transfer picker refetches.
+  const [membersRev, setMembersRev] = useState(0);
 
   const loadView = useCallback(() => {
     apiGetOptional<CubeView>(`/cubes/${cubeId}`, 0).then((v) => setView(v));
@@ -36,6 +39,13 @@ export default function ManageCubePage({ params }: { params: { id: string } }) {
   function onSteppedDown() {
     loadView();
     router.refresh();
+  }
+
+  // After a transfer the old owner is an admin: reload the view, and the session, which
+  // also re-renders the server layout, so the owner-only sections close.
+  function onTransferred() {
+    loadView();
+    refreshSession();
   }
 
   if (me === undefined || view === undefined) return <p className={styles.root}>Loading…</p>;
@@ -68,10 +78,19 @@ export default function ManageCubePage({ params }: { params: { id: string } }) {
         viewerRole={viewerCubeRole(me, ownerId, view.viewer_role)}
         ownerLevel={ownerLevel}
         onSteppedDown={onSteppedDown}
+        onChanged={() => setMembersRev((r) => r + 1)}
       />
       <CombosSection cubeId={cubeId} />
-      {/* TRANSFER OWNERSHIP SLOT: the transfer section (Cube admins 5/5) renders here,
-          owner-level only, just above the Danger zone. */}
+      {ownerLevel && (
+        <TransferOwnershipSection
+          cubeId={cubeId}
+          cubeName={view.cube.name}
+          ownerId={ownerId}
+          isOwner={me?.id === ownerId}
+          membersRev={membersRev}
+          onTransferred={onTransferred}
+        />
+      )}
       {ownerLevel && <DangerZoneSection cubeId={cubeId} cubeName={view.cube.name} />}
     </Stack>
   );
