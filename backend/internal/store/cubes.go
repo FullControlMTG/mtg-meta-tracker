@@ -282,11 +282,13 @@ func (s *Store) TransferCubeOwnership(ctx context.Context, cubeID, newOwnerID uu
 	var role string
 	err = tx.QueryRow(ctx, `SELECT role FROM cube_members WHERE cube_id=$1 AND user_id=$2`,
 		cubeID, newOwnerID).Scan(&role)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && role != domain.CubeRoleAdmin) {
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
 		return nil, ErrConflict
-	}
-	if err != nil {
+	case err != nil:
 		return nil, err
+	case role != domain.CubeRoleAdmin:
+		return nil, ErrConflict
 	}
 
 	if _, err := tx.Exec(ctx, `UPDATE cubes SET owner_id=$2 WHERE id=$1`, cubeID, newOwnerID); err != nil {
