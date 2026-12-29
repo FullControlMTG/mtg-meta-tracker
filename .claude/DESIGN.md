@@ -560,7 +560,9 @@ shrink to its content. On `/` it renders nothing until the session resolves, lik
 `Home`.
 
 Deck and cube tiles are `DeckTile` and `CubeTile`, the only tile markup: Explore and
-profile pins both use them, in a `.tile-grid` (one column at ≤640px). A tile with
+profile pins both use them: Explore in an `AutoGrid min="13.75rem"`, profile pins
+still in the older `.tile-grid` (one column at ≤640px either way). Their meta line
+never widens a tile: a long archetype truncates (`ItemTile.module.css`). A tile with
 `cover_card_ids` gets `.item-tile--art` (text in `--on-marquee` over the art); an
 empty list keeps the plain surface tile. Tile art is two shared components; tiles
 and forms reuse them rather than fork them.

@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation";
 import { getInboxUnread, type PublicUser } from "@/lib/api";
 import { useSignOut } from "@/components/SignOutButton";
 import { Avatar } from "@/components/Avatar";
+import { cx } from "@/lib/cx";
+import styles from "./UserMenu.module.css";
 
 // The account control in the top-right: a single name button that opens a dropdown.
 // Everything about the signed-in user hangs off it, Admin included — the nav bar
@@ -53,39 +55,41 @@ export function UserMenu({ me }: { me: PublicUser }) {
   const home = `/${encodeURIComponent(me.username)}`;
 
   return (
-    <div className="user-menu" ref={ref}>
+    <div className={styles.menu} ref={ref}>
       <button
         type="button"
-        className="user-menu-button"
+        className={styles.button}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
         <Avatar avatar={me.avatar} size={24} />
-        <span className="user-menu-name">{me.display_name || me.username}</span>
-        <span aria-hidden className="user-menu-caret">
+        <span className={styles.name}>{me.display_name || me.username}</span>
+        <span aria-hidden className={styles.caret}>
           ▾
         </span>
       </button>
       {open && (
-        <div className="user-menu-panel" role="menu">
-          <Link href="/decks/new" role="menuitem" className="user-menu-item">
+        // user-menu-panel is a bare hook: the nav's hide-on-scroll rule in globals.css
+        // keeps the bar pinned while it is open (:has(.user-menu-panel)).
+        <div className={cx("user-menu-panel", styles.panel)} role="menu">
+          <Link href="/decks/new" role="menuitem" className={styles.item}>
             Create deck
           </Link>
-          <Link href="/collections/new" role="menuitem" className="user-menu-item">
+          <Link href="/collections/new" role="menuitem" className={styles.item}>
             Create collection
           </Link>
-          <div className="user-menu-divider" role="separator" />
-          <Link href={home} role="menuitem" className="user-menu-item">
+          <div className={styles.divider} role="separator" />
+          <Link href={home} role="menuitem" className={styles.item}>
             Profile
           </Link>
-          <Link href={`${home}/decks`} role="menuitem" className="user-menu-item">
+          <Link href={`${home}/decks`} role="menuitem" className={styles.item}>
             My decks
           </Link>
-          <Link href={`${home}/cubes`} role="menuitem" className="user-menu-item">
+          <Link href={`${home}/cubes`} role="menuitem" className={styles.item}>
             My cubes
           </Link>
-          <Link href="/inbox" role="menuitem" className="user-menu-item user-menu-item-row">
+          <Link href="/inbox" role="menuitem" className={styles.item}>
             Inbox
             {unread > 0 && (
               <span className="unread-badge" aria-label={`${unread} unread`}>
@@ -93,16 +97,16 @@ export function UserMenu({ me }: { me: PublicUser }) {
               </span>
             )}
           </Link>
-          <Link href="/settings" role="menuitem" className="user-menu-item">
+          <Link href="/settings" role="menuitem" className={styles.item}>
             Settings
           </Link>
-          <div className="user-menu-divider" role="separator" />
+          <div className={styles.divider} role="separator" />
           {me.role === "admin" && (
-            <Link href="/admin" role="menuitem" className="user-menu-item">
+            <Link href="/admin" role="menuitem" className={styles.item}>
               Admin
             </Link>
           )}
-          <button type="button" role="menuitem" className="user-menu-item" onClick={signOut}>
+          <button type="button" role="menuitem" className={styles.item} onClick={signOut}>
             Sign out
           </button>
         </div>

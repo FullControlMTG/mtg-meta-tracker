@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useSession } from "@/components/SessionProvider";
 import { UserMenu } from "@/components/UserMenu";
 import { useHideOnScroll } from "@/lib/useHideOnScroll";
+import { cx } from "@/lib/cx";
+import styles from "./Nav.module.css";
 
 // The bar's height in pixels; keep it equal to --nav-h in globals.css. The bar only
 // hides once the page has scrolled past its own height.
@@ -20,9 +22,7 @@ export function Nav() {
   const overlay = pathname === "/explore" || (pathname === "/" && me === null);
   // Only the phone layout acts on nav--hidden; see the 640px block in globals.css.
   const hidden = useHideOnScroll(NAV_H);
-  const className = ["nav", overlay && "nav--overlay", hidden && "nav--hidden"]
-    .filter(Boolean)
-    .join(" ");
+  const className = cx("nav", overlay && "nav--overlay", hidden && "nav--hidden");
 
   return (
     <nav className={className}>
@@ -35,20 +35,19 @@ export function Nav() {
           <img className="nav-logo" src="/icon.png" alt="" width={24} height={24} />
         </Link>
         <span className="nav-spacer" />
-        {/* For everyone, signed in or out: Explore is the public showcase. */}
+        {/* For everyone, signed in or out: Explore is the public showcase. The links
+            are tap-target so a touch screen gets 44px without a taller bar. */}
         <Link
           href="/explore"
-          className="nav-link"
+          className="nav-link tap-target"
           aria-current={pathname === "/explore" ? "page" : undefined}
         >
           Explore
         </Link>
         {me === undefined ? (
-          <span className="nav-link" style={{ opacity: 0.5 }}>
-            …
-          </span>
+          <span className={cx("nav-link", styles.pending)}>…</span>
         ) : me === null ? (
-          <Link href="/login" className="nav-link">
+          <Link href="/login" className="nav-link tap-target">
             Sign in
           </Link>
         ) : (

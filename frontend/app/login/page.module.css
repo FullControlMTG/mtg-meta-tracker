@@ -1,0 +1,23 @@
+/* main.shell, not .shell: .container's 1040px max-width is one class too, and global
+   and module stylesheets aren't guaranteed to load in a fixed order. */
+main.shell {
+  max-width: 420px;
+}
+/* A Stack stretches its children; the submit button keeps its own width. */
+.submit {
+  align-self: flex-start;
+}
+.error {
+  color: var(--bad);
+  overflow-wrap: anywhere;
+}
+.note {
+  font-size: 0.85rem;
+}
+/* The marquee is positioned, so it paints over the shell's static children: the
+   heading and the closing note were hidden under its overlay. Lifting them puts them
+   on the art, like the form card (.login-card) already was. */
+.above {
+  position: relative;
+  z-index: 1;
+}

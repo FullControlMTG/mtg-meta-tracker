@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/components/SessionProvider";
+import { Cluster } from "@/components/layout";
+import styles from "./Footer.module.css";
 
 const COPYRIGHT = "© 2026 FullControlMTG. Magic: The Gathering is © Wizards of the Coast.";
 
@@ -29,22 +31,34 @@ export function Footer() {
 
   return (
     <footer className="site-footer">
-      <div className="site-footer-row">
+      <Cluster justify="between" className={styles.row}>
         <p className="site-footer-copy">{COPYRIGHT}</p>
-        <nav className="site-footer-links" aria-label="Footer">
-          <a href="https://fullcontrolmtg.com" target="_blank" rel="noopener noreferrer">
-            FullControlMTG
-          </a>
-          <Link href="/explore">Explore</Link>
-          <a
-            href="https://github.com/FullControlMTG/mtg-meta-tracker"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub
-          </a>
+        {/* Cluster passes no aria props, so the landmark wraps it. The links are
+            tap-target: 44px on a touch screen without a taller footer. */}
+        <nav aria-label="Footer">
+          <Cluster gap="lg" className={styles.links}>
+            <a
+              href="https://fullcontrolmtg.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tap-target"
+            >
+              FullControlMTG
+            </a>
+            <Link href="/explore" className="tap-target">
+              Explore
+            </Link>
+            <a
+              href="https://github.com/FullControlMTG/mtg-meta-tracker"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tap-target"
+            >
+              GitHub
+            </a>
+          </Cluster>
         </nav>
-      </div>
+      </Cluster>
     </footer>
   );
 }

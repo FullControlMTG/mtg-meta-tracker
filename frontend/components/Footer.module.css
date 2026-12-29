@@ -1,0 +1,15 @@
+/* Aligned with .nav-row and .container: the same 1040px column and side padding. On a
+   phone the Cluster wraps the links under the © line on their own. */
+.row {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: var(--space-md);
+}
+.links a {
+  color: var(--text-secondary);
+}
+@media (min-width: 641px) {
+  .row {
+    padding: var(--space-md) var(--space-lg);
+  }
+}

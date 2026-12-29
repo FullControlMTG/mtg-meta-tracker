@@ -10,6 +10,11 @@ import {
 } from "@/lib/api";
 import { DeckTile } from "@/components/DeckTile";
 import { CubeTile } from "@/components/CubeTile";
+import { AutoGrid, Stack } from "@/components/layout";
+
+// The tile column minimum: four across the 1040px container, three on a tablet, one on
+// a phone.
+const TILE_MIN = "13.75rem";
 
 const ROW_SIZE = 12;
 
@@ -49,33 +54,40 @@ export default function Explore() {
   }, []);
 
   return (
-    <main className="container explore">
+    <Stack as="main" className="container explore" gap="lg">
       <h1>Explore</h1>
 
-      <section className="explore-section">
-        <div className="section-head">
-          <h2 className="section-title">Decks</h2>
-        </div>
+      <ExploreSection title="Decks">
         <ExploreRow title="Popular" items={decks.popular} empty="No public decks yet.">
           {(d) => <DeckTile key={d.decklist.id} item={d} />}
         </ExploreRow>
         <ExploreRow title="Recent" items={decks.recent} empty="No public decks yet.">
           {(d) => <DeckTile key={d.decklist.id} item={d} />}
         </ExploreRow>
-      </section>
+      </ExploreSection>
 
-      <section className="explore-section">
-        <div className="section-head">
-          <h2 className="section-title">Cubes</h2>
-        </div>
+      <ExploreSection title="Cubes">
         <ExploreRow title="Popular" items={cubes.popular} empty="No public cubes yet.">
           {exploreCubeTile}
         </ExploreRow>
         <ExploreRow title="Recent" items={cubes.recent} empty="No public cubes yet.">
           {exploreCubeTile}
         </ExploreRow>
-      </section>
-    </main>
+      </ExploreSection>
+    </Stack>
+  );
+}
+
+// A titled group of rows: the section head, then its rows a step further apart than
+// the head is from the first one.
+function ExploreSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Stack as="section" gap="sm">
+      <div className="section-head">
+        <h2 className="section-title">{title}</h2>
+      </div>
+      <Stack gap="md">{children}</Stack>
+    </Stack>
   );
 }
 
@@ -109,30 +121,29 @@ function ExploreRow<T>({
 }) {
   let body: ReactNode;
   if (items === undefined) {
+    // AutoGrid takes no aria props, so the busy state sits on a wrapper.
     body = (
-      <div
-        className="tile-grid"
-        aria-busy="true"
-        aria-label={`Loading ${title.toLowerCase()}`}
-      >
-        {Array.from({ length: ROW_SIZE }, (_, i) => (
-          <div
-            key={i}
-            className="item-tile item-tile--skeleton"
-            aria-hidden="true"
-          />
-        ))}
+      <div aria-busy="true" aria-label={`Loading ${title.toLowerCase()}`}>
+        <AutoGrid min={TILE_MIN}>
+          {Array.from({ length: ROW_SIZE }, (_, i) => (
+            <div
+              key={i}
+              className="item-tile item-tile--skeleton"
+              aria-hidden="true"
+            />
+          ))}
+        </AutoGrid>
       </div>
     );
   } else if (!items || items.length === 0) {
     body = <p className="empty-prompt">{empty}</p>;
   } else {
-    body = <div className="tile-grid">{items.map(children)}</div>;
+    body = <AutoGrid min={TILE_MIN}>{items.map(children)}</AutoGrid>;
   }
   return (
-    <div className="explore-row">
+    <Stack gap="sm">
       <h3 className="explore-row-title">{title}</h3>
       {body}
-    </div>
+    </Stack>
   );
 }

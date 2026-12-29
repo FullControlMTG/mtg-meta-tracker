@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { Cluster, Stack } from "@/components/layout";
+import { cx } from "@/lib/cx";
+import styles from "./error.module.css";
 
 // Without this boundary a client throw renders only "Application error: a
 // client-side exception has occurred", with the cause reachable solely from the
@@ -18,24 +21,22 @@ export default function Error({
   }, [error]);
 
   return (
-    <main className="container">
+    <Stack as="main" className="container">
       <h1>Something went wrong</h1>
-      <div className="card" style={{ marginTop: "1rem" }}>
-        <p style={{ margin: 0, fontFamily: "ui-monospace, monospace", fontSize: "0.9rem" }}>
-          {error.message || "Unknown error"}
-        </p>
+      <Stack className="card" gap="sm">
+        <p className={styles.message}>{error.message || "Unknown error"}</p>
         {error.digest && (
-          <p className="muted" style={{ fontSize: "0.8rem", marginBottom: 0 }}>
-            digest {error.digest}
-          </p>
+          <p className={cx("muted", styles.digest)}>digest {error.digest}</p>
         )}
-      </div>
-      <p style={{ marginTop: "1rem", display: "flex", gap: "1rem", alignItems: "center" }}>
+      </Stack>
+      <Cluster gap="md">
         <button onClick={reset} className="button">
           Try again
         </button>
-        <Link href="/">Back to the meta</Link>
-      </p>
-    </main>
+        <Link href="/" className="tap-target">
+          Back to the meta
+        </Link>
+      </Cluster>
+    </Stack>
   );
 }

@@ -15,6 +15,8 @@ import { InviteBanner } from "@/components/InviteBanner";
 import { AnnouncementBanners } from "@/components/AnnouncementBanners";
 import { DashboardDecks } from "@/components/DashboardDecks";
 import { DashboardCubes } from "@/components/DashboardCubes";
+import { Cluster, Stack } from "@/components/layout";
+import styles from "./page.module.css";
 
 // Anonymous visitors get the one-screen landing over the card marquee; a signed-in
 // user gets their dashboard — their latest decks and cubes, a link to their public
@@ -71,19 +73,19 @@ function Dashboard({ me }: { me: PublicUser }) {
     <>
       {/* Keyed on the account, so a different sign-in refetches for its audience. */}
       <AnnouncementBanners key={myId} locations={["dashboard"]} />
-      <main className="container">
-        <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: "0.5rem 1rem" }}>
-          <h1 style={{ margin: 0 }}>Welcome, {me.display_name || me.username}</h1>
+      <Stack as="main" className="container" gap="lg">
+        <Cluster justify="between" align="baseline">
+          <h1 className={styles.title}>Welcome, {me.display_name || me.username}</h1>
           <Link href={`/${me.username}`} className="tap-target">
             View your public profile
           </Link>
-        </div>
+        </Cluster>
 
         <InviteBanner />
 
         <DashboardDecks decks={decks} username={me.username} />
         <DashboardCubes cubes={cubes} username={me.username} />
-      </main>
+      </Stack>
     </>
   );
 }

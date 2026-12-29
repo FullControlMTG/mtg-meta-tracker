@@ -5,6 +5,8 @@ import { ColorPips } from "@/components/ColorPips";
 import { Avatar } from "@/components/Avatar";
 import { EngagementStats } from "@/components/EngagementStats";
 import { formatLabel } from "@/lib/formats";
+import { cx } from "@/lib/cx";
+import styles from "./ItemTile.module.css";
 
 // One deck as a tile (Explore, profile pins): name, colors, format, archetype, owner
 // and its counts over the deck's cover art. The whole tile is the link, so a phone gets
@@ -29,10 +31,15 @@ export function DeckTile({
       <span className="item-tile-title" title={d.name}>
         {d.name}
       </span>
-      <span className="item-tile-meta">
+      <span className={cx("item-tile-meta", styles.meta)}>
         <ColorPips bits={d.color_identity} splash={d.splash_colors} />
+        {/* The format label is short and fixed; only the free-text archetype gives way. */}
         {d.format && <span className="item-tile-tag">{formatLabel(d.format)}</span>}
-        {d.archetype && <span className="item-tile-tag">{d.archetype}</span>}
+        {d.archetype && (
+          <span className={cx("item-tile-tag", styles.truncate)} title={d.archetype}>
+            {d.archetype}
+          </span>
+        )}
       </span>
       {owner && (
         <span className="item-tile-owner" title={owner}>
