@@ -46,6 +46,7 @@ export default function NewDeckPage({
       name: v.name,
       decklist_raw: v.raw,
       format: v.format,
+      // "" (the field hidden or cleared) stores no date.
       played_at: v.playedAt,
       collection_ids: v.collectionIds,
       is_public: v.isPublic,

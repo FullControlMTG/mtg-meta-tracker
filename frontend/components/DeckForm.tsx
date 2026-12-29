@@ -101,6 +101,9 @@ export function DeckForm(props: Props) {
   const [addToCollection, setAddToCollection] = useState(initial.collectionIds.length > 0);
   const [trackRecord, setTrackRecord] = useState(false);
   const showRecord = mode === "create" && v.collectionIds.length > 0;
+  // A play date only means something for a deck played in a collection or a limited
+  // event; a standalone constructed deck is dated by its upload and edits.
+  const showPlayed = v.collectionIds.length > 0 || v.format === "limited";
 
   const [options, setOptions] = useState<CollectionOption[]>([]);
   const [users, setUsers] = useState<Record<string, PublicUser[]>>({});
@@ -248,8 +251,9 @@ export function DeckForm(props: Props) {
     setSaved(null);
     try {
       // A record typed and then hidden (box unchecked, or every cube removed) must not
-      // be sent.
-      const values = showRecord && trackRecord ? v : { ...v, wins: "", losses: "" };
+      // be sent, and neither must a hidden date: "" stores none, or clears an old one.
+      let values = showRecord && trackRecord ? v : { ...v, wins: "", losses: "" };
+      if (!showPlayed) values = { ...values, playedAt: "" };
       const d = await props.onSubmit({ values, canAssign });
       const refs = d.unresolved_refs ?? [];
       if (refs.length > 0) setSaved({ id: d.decklist.id, refs });
@@ -315,7 +319,8 @@ export function DeckForm(props: Props) {
 
         {/* Short fields share a row when there's room and stack on a phone. Each sits in
             its own grid track, which it can't push past, so Date played and Status no
-            longer overlap at 360px. */}
+            longer overlap at 360px. Date played shows only for collection or limited
+            decks, and may be left empty. */}
         <FieldRow>
           <Field label="Format" htmlFor="format">
             <select
@@ -352,15 +357,16 @@ export function DeckForm(props: Props) {
             </select>
           </Field>
 
-          <Field label="Date played" htmlFor="played">
-            <input
-              id="played"
-              type="date"
-              value={v.playedAt}
-              onChange={(e) => set("playedAt", e.target.value)}
-              required
-            />
-          </Field>
+          {showPlayed && (
+            <Field label="Date played" htmlFor="played">
+              <input
+                id="played"
+                type="date"
+                value={v.playedAt}
+                onChange={(e) => set("playedAt", e.target.value)}
+              />
+            </Field>
+          )}
 
           {mode === "edit" && (
             <Field label="Status" htmlFor="status">
