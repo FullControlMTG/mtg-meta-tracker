@@ -325,10 +325,11 @@ export interface Decklist {
   decklist_raw: string;
   card_count: number;
   status: string;
-  // The day the deck was played. Always set — it defaults to the upload date — and
-  // served as an RFC3339 timestamp whose time is a meaningless midnight UTC, so read
-  // the calendar day off the string (see lib/format.ts) rather than through Date.
-  played_at: string;
+  // The day the deck was played, or null. Optional, and only asked for on collection
+  // or limited decks. Served as an RFC3339 timestamp whose time is a meaningless
+  // midnight UTC, so read the calendar day off the string (see lib/format.ts) rather
+  // than through Date.
+  played_at: string | null;
   games_played: number;
   wins: number;
   losses: number;
@@ -336,6 +337,7 @@ export interface Decklist {
   record_updated_at?: string;
   winrate?: number;
   created_at: string;
+  updated_at: string;
 }
 export interface DecklistCard {
   card_id?: string;
@@ -655,12 +657,13 @@ export interface CubeVisibilityResult {
   impact: VisibilityImpact;
 }
 
-export type DeckSort = "updated" | "played";
+export type DeckSort = "created" | "updated" | "played";
 export interface DecklistQuery {
   cube?: string;
   user?: string;
   limit?: number;
-  // "played" (the default) is the long-standing order; "updated" is newest edit first.
+  // "created" (the default) is newest upload first, "updated" newest edit first, and
+  // "played" newest play date first with undated decks last.
   sort?: DeckSort;
 }
 // The body of POST /decklists. `cube_id` is the deprecated alias for a single
@@ -669,6 +672,8 @@ export interface DecklistCreate {
   name: string;
   decklist_raw: string;
   archetype?: Archetype;
+  // "YYYY-MM-DD". Omitted or "" stores no date; on an update, "" clears it and
+  // omitted keeps it.
   played_at?: string;
   user_id?: string;
   wins?: number;

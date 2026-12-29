@@ -166,6 +166,8 @@ export default function EditDeckPage({ params }: { params: { deckId: string } })
           // Always set once the format migration has run; older servers may omit it.
           format: d.format || DEFAULT_FORMAT,
           status: d.status,
+          // An undated deck starts empty, and stays empty if it gains a collection or
+          // turns Limited here: a date is never invented for it.
           playedAt: isoDay(d.played_at),
           raw: d.decklist_raw,
           userId: d.user_id,

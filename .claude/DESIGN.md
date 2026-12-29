@@ -1117,10 +1117,13 @@ lands root-owned and unwritable (`226efd3`, and the earlier fixes `2f1770f`,
 `decklists.played_at` is an optional deck field, not part of the win/loss record;
 the record PATCH deliberately does not touch it, so entering a record later cannot
 re-date a deck. Create stores NULL when `played_at` is omitted or `""`; deck PATCH
-clears it with `""` and leaves it alone when absent or null. Every deck is still
-dated by `created_at` and `updated_at`. "Today" means today in `config.Timezone`
-(`APP_TIMEZONE`, default `America/Los_Angeles`), because the container runs in UTC
-where the day rolls over mid-afternoon locally. `GET /api/today` exposes it so a
+clears it with `""` and leaves it alone when absent or null. The deck form shows
+Date played, never required, only while the deck is in a collection or its format
+is Limited, and sends `""` while it is hidden, so a standalone constructed deck
+saves undated. Every deck is still dated by `created_at` and `updated_at`.
+"Today" means today in `config.Timezone` (`APP_TIMEZONE`, default
+`America/Los_Angeles`), because the container runs in UTC where the day rolls over
+mid-afternoon locally. `GET /api/today` exposes it so a
 date picker opens on the playgroup's day. `time/tzdata` is compiled into the binary
 because the deploy image has no `/usr/share/zoneinfo`.
 
