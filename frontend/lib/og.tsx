@@ -3,7 +3,7 @@
 
 import { ImageResponse } from "next/og";
 import sharp from "sharp";
-import { SITE_DESCRIPTION, SITE_NAME } from "./site";
+import { BRAND_THEME_COLOR, SITE_DESCRIPTION, SITE_NAME } from "./site";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 // JPEG, not Satori's PNG: a photo-like 1200x630 PNG is ~1 MB, which some crawlers
@@ -13,15 +13,33 @@ export const OG_CONTENT_TYPE = "image/jpeg";
 const JPEG_QUALITY = 80;
 // The dark-mode --page in globals.css.
 const BACKGROUND = "#0d0d0d";
+const TITLE_COLOR = "#ffffff";
 const SUBTITLE_COLOR = "#c3c2b7";
-const WORDMARK_COLOR = "#2a78d6";
 const PADDING = 64;
+const MAX_ART = 3;
 const ART_TIMEOUT_MS = 5000;
+// Card images are immutable per id (the proxy serves them `immutable`).
+const ART_REVALIDATE_SECONDS = 86400;
 // Satori decodes only PNG and JPEG; anything else would fail the whole render.
 const ART_MIME_TYPES = new Set(["image/png", "image/jpeg"]);
 
-function backendOrigin(): string {
-  return process.env.BACKEND_ORIGIN ?? "http://localhost:8080";
+export interface ShareImage {
+  title: string;
+  subtitle?: string;
+  artSrcs: string[];
+}
+
+type CaptionProps = Pick<ShareImage, "title" | "subtitle"> & { centered: boolean };
+
+// renderShareImage draws a 1200x630 JPEG preview: up to three art crops side by
+// side under a dark scrim with the title bottom-left, or with no art the title
+// centered on the page color. Text uses next/og's default font, so no font file.
+export function renderShareImage(props: ShareImage): Promise<Response> {
+  return toJpegResponse(new ImageResponse(<ShareLayout {...props} />, OG_SIZE));
+}
+
+export function siteDefaultImage(): Promise<Response> {
+  return renderShareImage({ title: SITE_NAME, subtitle: SITE_DESCRIPTION, artSrcs: [] });
 }
 
 // loadCardArt returns a card's art crop as a data: URI, or null on any failure. A
@@ -31,8 +49,7 @@ export async function loadCardArt(cardId: string): Promise<string | null> {
   try {
     const url = `${backendOrigin()}/api/cards/${encodeURIComponent(cardId)}/image?v=art_crop`;
     const res = await fetch(url, {
-      // Card images are immutable per id (the proxy serves them `immutable`).
-      next: { revalidate: 86400 },
+      next: { revalidate: ART_REVALIDATE_SECONDS },
       signal: AbortSignal.timeout(ART_TIMEOUT_MS),
     });
     if (!res.ok) return null;
@@ -40,7 +57,8 @@ export async function loadCardArt(cardId: string): Promise<string | null> {
     if (!ART_MIME_TYPES.has(mime)) return null;
     const data = Buffer.from(await res.arrayBuffer());
     return `data:${mime};base64,${data.toString("base64")}`;
-  } catch {
+  } catch (e) {
+    console.warn(`card art ${cardId}: fetch failed`, e);
     return null;
   }
 }
@@ -58,10 +76,8 @@ export function truncateDescription(s: string | null | undefined, max = 200): st
   return head.replace(/[\s.,;:!?—–-]+$/, "") + "…";
 }
 
-export interface ShareImage {
-  title: string;
-  subtitle?: string;
-  artSrcs: string[];
+function backendOrigin(): string {
+  return process.env.BACKEND_ORIGIN ?? "http://localhost:8080";
 }
 
 function Wordmark() {
@@ -73,7 +89,7 @@ function Wordmark() {
         left: PADDING,
         fontSize: 24,
         fontWeight: 700,
-        color: WORDMARK_COLOR,
+        color: BRAND_THEME_COLOR,
         // Keeps the blue legible over bright art; the scrim only covers the bottom.
         textShadow: "0 2px 8px rgba(0,0,0,0.7)",
       }}
@@ -128,7 +144,7 @@ function Scrim() {
   );
 }
 
-function Caption({ title, subtitle, centered }: ShareImage & { centered: boolean }) {
+function Caption({ title, subtitle, centered }: CaptionProps) {
   return (
     <div
       style={{
@@ -148,7 +164,7 @@ function Caption({ title, subtitle, centered }: ShareImage & { centered: boolean
           fontSize: 72,
           fontWeight: 700,
           lineHeight: 1.1,
-          color: "#ffffff",
+          color: TITLE_COLOR,
         }}
       >
         {title}
@@ -161,7 +177,7 @@ function Caption({ title, subtitle, centered }: ShareImage & { centered: boolean
 }
 
 function ShareLayout(props: ShareImage) {
-  const art = props.artSrcs.slice(0, 3);
+  const art = props.artSrcs.slice(0, MAX_ART);
   const hasArt = art.length > 0;
   return (
     <div
@@ -179,7 +195,7 @@ function ShareLayout(props: ShareImage) {
       {hasArt ? <Scrim /> : null}
       {/* The site default's title is the wordmark, so it isn't drawn twice. */}
       {props.title !== SITE_NAME ? <Wordmark /> : null}
-      <Caption {...props} centered={!hasArt} />
+      <Caption title={props.title} subtitle={props.subtitle} centered={!hasArt} />
     </div>
   );
 }
@@ -193,15 +209,4 @@ async function toJpegResponse(image: ImageResponse): Promise<Response> {
   const headers = new Headers(image.headers);
   headers.set("Content-Type", OG_CONTENT_TYPE);
   return new Response(jpeg, { headers });
-}
-
-// renderShareImage draws a 1200x630 JPEG preview: up to three art crops side by
-// side under a dark scrim with the title bottom-left, or with no art the title
-// centered on the page color. Text uses next/og's default font, so no font file.
-export function renderShareImage(props: ShareImage): Promise<Response> {
-  return toJpegResponse(new ImageResponse(<ShareLayout {...props} />, OG_SIZE));
-}
-
-export function siteDefaultImage(): Promise<Response> {
-  return renderShareImage({ title: SITE_NAME, subtitle: SITE_DESCRIPTION, artSrcs: [] });
 }
