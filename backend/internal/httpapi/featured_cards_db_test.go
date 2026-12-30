@@ -263,10 +263,18 @@ func TestDeckDetailCover(t *testing.T) {
 		}
 		var items []featuredDeckView
 		f.send("member", http.MethodGet, "/api/decklists?user="+f.users["member"].String(), "", &items)
+		listed := false
 		for _, it := range items {
-			if it.Decklist.ID == created.Decklist.ID && !reflect.DeepEqual(it.CoverCardIDs, v.CoverCardIDs) {
+			if it.Decklist.ID != created.Decklist.ID {
+				continue
+			}
+			listed = true
+			if !reflect.DeepEqual(it.CoverCardIDs, v.CoverCardIDs) {
 				t.Errorf("detail cover %v, listing cover %v", v.CoverCardIDs, it.CoverCardIDs)
 			}
+		}
+		if !listed {
+			t.Errorf("deck %s missing from the listing", created.Decklist.ID)
 		}
 		return v.CoverCardIDs
 	}
