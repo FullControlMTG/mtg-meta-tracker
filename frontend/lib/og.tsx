@@ -28,15 +28,16 @@ const ART_MIME_TYPES = new Set(["image/png", "image/jpeg"]);
 // side by side, split by "/" diagonals 20° off vertical, each panel after the first
 // fading in across its seam. Each panel is clip-pathed to its band, widened by
 // SEAM_W past every inner seam, and masked by a gradient perpendicular to the seam.
-const { width: W, height: H } = OG_SIZE;
+const { width: FRAME_W, height: FRAME_H } = OG_SIZE;
+const SEAM_ANGLE_DEG = 20;
+// The fade gradient runs perpendicular to the seam.
+const MASK_ANGLE_DEG = 90 + SEAM_ANGLE_DEG;
 // How far a seam leans either side of its midpoint.
-const HALF_LEAN = (Math.tan((20 * Math.PI) / 180) * H) / 2;
-const SEAM_W = 0.03 * W; // horizontal overlap on each side of a seam
-const FADE_W = SEAM_W * Math.cos((20 * Math.PI) / 180); // that overlap across the seam
-// Where a seam at fraction f of the width falls on a 110deg gradient line over W×H.
-const SEAM_SIN = Math.sin((110 * Math.PI) / 180);
-const SEAM_COS = Math.abs(Math.cos((110 * Math.PI) / 180));
-const seamPos = (f: number) => f * W * SEAM_SIN + (H * SEAM_COS) / 2;
+const HALF_LEAN = (Math.tan(toRadians(SEAM_ANGLE_DEG)) * FRAME_H) / 2;
+const SEAM_W = 0.03 * FRAME_W; // horizontal overlap on each side of a seam
+const FADE_W = SEAM_W * Math.cos(toRadians(SEAM_ANGLE_DEG)); // that overlap across the seam
+const MASK_SIN = Math.sin(toRadians(MASK_ANGLE_DEG));
+const MASK_COS = Math.abs(Math.cos(toRadians(MASK_ANGLE_DEG)));
 
 export interface ShareImage {
   title: string;
@@ -115,28 +116,37 @@ function Wordmark() {
   );
 }
 
-function panelStyle(i: number, n: number): CSSProperties {
-  const lo = (i / n) * W;
-  const hi = ((i + 1) / n) * W;
+function toRadians(degrees: number): number {
+  return (degrees * Math.PI) / 180;
+}
+
+// Where a seam at the given fraction of the width falls on the mask's gradient line.
+function seamPos(fraction: number): number {
+  return fraction * FRAME_W * MASK_SIN + (FRAME_H * MASK_COS) / 2;
+}
+
+function panelStyle(i: number, count: number): CSSProperties {
+  const lo = (i / count) * FRAME_W;
+  const hi = ((i + 1) / count) * FRAME_W;
   const leftTop = i === 0 ? 0 : lo + HALF_LEAN - SEAM_W;
   const leftBot = i === 0 ? 0 : lo - HALF_LEAN - SEAM_W;
-  const rightTop = i === n - 1 ? W : hi + HALF_LEAN + SEAM_W;
-  const rightBot = i === n - 1 ? W : hi - HALF_LEAN + SEAM_W;
+  const rightTop = i === count - 1 ? FRAME_W : hi + HALF_LEAN + SEAM_W;
+  const rightBot = i === count - 1 ? FRAME_W : hi - HALF_LEAN + SEAM_W;
   const style: CSSProperties = {
     position: "absolute",
     top: 0,
     left: 0,
-    width: W,
-    height: H,
+    width: FRAME_W,
+    height: FRAME_H,
     display: "flex",
     clipPath:
       `polygon(${leftTop}px 0, ${rightTop}px 0, ` +
-      `${rightBot}px ${H}px, ${leftBot}px ${H}px)`,
+      `${rightBot}px ${FRAME_H}px, ${leftBot}px ${FRAME_H}px)`,
   };
   if (i > 0) {
-    const seam = seamPos(i / n);
+    const seam = seamPos(i / count);
     style.maskImage =
-      `linear-gradient(110deg, transparent ${seam - FADE_W}px, ` +
+      `linear-gradient(${MASK_ANGLE_DEG}deg, transparent ${seam - FADE_W}px, ` +
       `#000 ${seam + FADE_W}px)`;
   }
   return style;
@@ -144,31 +154,31 @@ function panelStyle(i: number, n: number): CSSProperties {
 
 // The art box spans the panel's whole slanted band, so object-fit centers each art
 // in its own panel rather than on the frame.
-function artBox(i: number, n: number): { left: number; width: number } {
+function artBox(i: number, count: number): { left: number; width: number } {
   const pad = HALF_LEAN + SEAM_W;
-  const lo = i === 0 ? 0 : (i / n) * W - pad;
-  const hi = i === n - 1 ? W : ((i + 1) / n) * W + pad;
+  const lo = i === 0 ? 0 : (i / count) * FRAME_W - pad;
+  const hi = i === count - 1 ? FRAME_W : ((i + 1) / count) * FRAME_W + pad;
   return { left: Math.round(lo), width: Math.round(hi - lo) };
 }
 
 // An array, not a component returning a fragment: Satori drops a fragment's children.
 function artPanels(srcs: string[]) {
-  const n = srcs.length;
+  const count = srcs.length;
   return srcs.map((src, i) => {
-    const box = artBox(i, n);
+    const box = artBox(i, count);
     return (
-      <div key={i} style={panelStyle(i, n)}>
+      <div key={i} style={panelStyle(i, count)}>
         <img
           src={src}
           alt=""
           width={box.width}
-          height={H}
+          height={FRAME_H}
           style={{
             position: "absolute",
             top: 0,
             left: box.left,
             width: box.width,
-            height: H,
+            height: FRAME_H,
             objectFit: "cover",
           }}
         />
