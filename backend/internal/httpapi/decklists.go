@@ -53,6 +53,9 @@ func (s *Server) decklistView(r *http.Request, d *domain.Decklist) map[string]an
 		"collections":   s.deckCollections(r, []uuid.UUID{d.ID})[d.ID],
 		// The picks by name, so the edit form can show them without a card lookup.
 		"featured_cards": featuredCards(d.FeaturedCardIDs, cards),
+		// The same cover the listings show, so a share preview can draw the deck's
+		// art from the one detail read it already makes.
+		"cover_card_ids": s.deckCovers(r, []uuid.UUID{d.ID})[d.ID],
 	}
 	if u, err := s.store.GetUserByID(r.Context(), d.UserID); err == nil {
 		view["user"] = u.Public()

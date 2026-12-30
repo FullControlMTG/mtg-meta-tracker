@@ -216,7 +216,8 @@ Deck create and `PATCH` take `featured_card_names` (0–3 unique names, matched
 case-insensitively against the saved list's resolved main-board cards, as written
 or canonical); omitting it keeps the picks, `[]` clears them, and a list edit
 silently drops picks it removed (`httpapi/featured_cards.go`). The deck detail
-returns them as `featured_cards: {card_id, name}[]`. Every deck list item carries
+returns them as `featured_cards: {card_id, name}[]`. Every deck list item, and the
+deck detail (`decklistView`, so the create and `PATCH` responses too), carries
 `cover_card_ids`: the picks, else the first resolved main-board card by
 `position` that isn't a basic land (`type_line ILIKE 'Basic%'`), else `[]` —
 `store.DeckCovers` answers a whole listing in one query (`store/covers.go`).
