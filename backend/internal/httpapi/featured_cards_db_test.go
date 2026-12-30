@@ -233,3 +233,78 @@ func TestCubeFeaturedCards(t *testing.T) {
 		}
 	}
 }
+
+// The deck detail, and the create and update responses that share its view, carry
+// the same cover_card_ids as the listings: picks in order, else the fallback, else
+// []. A failed cover lookup answers [] and leaves the request a 200.
+func TestDeckDetailCover(t *testing.T) {
+	f := newFilingFixture(t)
+	f.exec(`UPDATE cards SET type_line = 'Basic Land — Island' WHERE scryfall_id = $1`, f.cardID)
+	f.exec(`UPDATE cards SET type_line = 'Instant' WHERE scryfall_id = $1`, f.bolt)
+	pub := `"collection_ids":["` + f.pubCube.ID.String() + `"]`
+
+	var created featuredDeckView
+	w := f.send("member", http.MethodPost, "/api/decklists", createBody("Burn",
+		`1 Island\n1 Lightning Bolt`, pub+`,"featured_card_names":["Island","Lightning Bolt"]`), &created)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create: %d %s", w.Code, w.Body)
+	}
+	picks := []uuid.UUID{f.cardID, f.bolt}
+	if !reflect.DeepEqual(created.CoverCardIDs, picks) {
+		t.Errorf("create: cover %v, want %v", created.CoverCardIDs, picks)
+	}
+	path := "/api/decklists/" + created.Decklist.ID.String()
+	// detail answers the detail's cover, and checks it against the listing's.
+	detail := func() []uuid.UUID {
+		t.Helper()
+		var v featuredDeckView
+		if w := f.send("", http.MethodGet, path, "", &v); w.Code != http.StatusOK {
+			t.Fatalf("get: %d %s", w.Code, w.Body)
+		}
+		var items []featuredDeckView
+		f.send("member", http.MethodGet, "/api/decklists?user="+f.users["member"].String(), "", &items)
+		for _, it := range items {
+			if it.Decklist.ID == created.Decklist.ID && !reflect.DeepEqual(it.CoverCardIDs, v.CoverCardIDs) {
+				t.Errorf("detail cover %v, listing cover %v", v.CoverCardIDs, it.CoverCardIDs)
+			}
+		}
+		return v.CoverCardIDs
+	}
+	patch := func(body string) []uuid.UUID {
+		t.Helper()
+		var v featuredDeckView
+		if w := f.send("member", http.MethodPatch, path, body, &v); w.Code != http.StatusOK {
+			t.Fatalf("patch %s: %d %s", body, w.Code, w.Body)
+		}
+		return v.CoverCardIDs
+	}
+
+	if got := detail(); !reflect.DeepEqual(got, picks) {
+		t.Errorf("detail with picks: %v, want %v", got, picks)
+	}
+	// Cleared picks fall back past the basic to the first non-basic.
+	if got, want := patch(`{"featured_card_names":[]}`), []uuid.UUID{f.bolt}; !reflect.DeepEqual(got, want) {
+		t.Errorf("patch fallback: %v, want %v", got, want)
+	}
+	if got, want := detail(), []uuid.UUID{f.bolt}; !reflect.DeepEqual(got, want) {
+		t.Errorf("detail fallback: %v, want %v", got, want)
+	}
+	// Nothing but basics: [], never null.
+	if got := patch(`{"decklist_raw":"4 Island"}`); got == nil || len(got) != 0 {
+		t.Errorf("patch basics-only: %#v, want []", got)
+	}
+	if got := detail(); got == nil || len(got) != 0 {
+		t.Errorf("detail basics-only: %#v, want []", got)
+	}
+
+	// Only the cover query reads decklist_cards.position on this path, so renaming it
+	// breaks the lookup and nothing else.
+	f.exec(`ALTER TABLE decklist_cards RENAME COLUMN position TO position_gone`)
+	w = f.send("", http.MethodGet, path, "", nil)
+	if w.Code != http.StatusOK {
+		t.Fatalf("get with failed cover lookup: %d %s", w.Code, w.Body)
+	}
+	if !strings.Contains(w.Body.String(), `"cover_card_ids":[]`) {
+		t.Errorf("failed cover lookup: body lacks \"cover_card_ids\":[]: %s", w.Body)
+	}
+}
