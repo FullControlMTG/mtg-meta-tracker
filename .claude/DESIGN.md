@@ -1035,8 +1035,10 @@ inherits. A page that sets its own `openGraph` or `twitter` object replaces the
 root's wholesale, so it repeats the site-wide fields.
 
 Images are drawn by `frontend/lib/og.tsx`: `renderShareImage` lays up to three
-card art crops (`loadCardArt`, from the backend's public image proxy) in plain
-vertical columns — Satori can't do the tiles' diagonal seams — and re-encodes the
+card art crops (`loadCardArt`, from the backend's public image proxy) side by side
+with the tiles' soft 20° diagonal seams (`CardArtBackground`'s geometry in pixels:
+Satori takes `clipPath` and a gradient `maskImage`, but drops a fragment's
+children, so the panels are a plain array) and re-encodes the
 PNG to a JPEG with `sharp`, because crawlers like WhatsApp drop images over ~300 KB.
 Text uses `next/og`'s bundled default font (regular weight only), so no font file
 is committed.
