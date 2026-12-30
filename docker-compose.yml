@@ -81,10 +81,13 @@ services:
       context: .
       args:
         BACKEND_ORIGIN: http://backend:8080
+        # Empty when unset; frontend/lib/site.ts falls back to the prod origin.
+        SITE_URL: ${SITE_URL:-}
     container_name: mtg-cube-frontend
     restart: unless-stopped
     environment:
       BACKEND_ORIGIN: http://backend:8080
+      SITE_URL: ${SITE_URL:-}
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:?REVALIDATE_SECRET is required}
     depends_on:
       - backend
