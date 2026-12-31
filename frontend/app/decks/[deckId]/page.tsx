@@ -1,6 +1,7 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getDecklist, type Collection, type Combo } from "@/lib/api";
+import { getDecklist, getPublicDecklist, type Collection, type Combo } from "@/lib/api";
 import { Avatar } from "@/components/Avatar";
 import { ColorPips } from "@/components/ColorPips";
 import { CardBrowser } from "@/components/CardBrowser";
@@ -17,6 +18,8 @@ import { OwnerActions } from "@/components/OwnerActions";
 import { SessionAnnouncementBanners } from "@/components/SessionAnnouncementBanners";
 import { fmtDate, isoDay, pct } from "@/lib/format";
 import { formatLabel } from "@/lib/formats";
+import { truncateDescription } from "@/lib/og";
+import { SITE_NAME, absoluteUrl } from "@/lib/site";
 import { AutoGrid, PageHeader, Stack } from "@/components/layout";
 import styles from "./page.module.css";
 
@@ -32,6 +35,36 @@ function combosByCollection(collections: Collection[], combos: Combo[]) {
   return collections
     .map((c) => ({ collection: c, combos: combos.filter((k) => k.cube_id === c.id) }))
     .filter((g) => g.combos.length > 0);
+}
+
+// Share metadata reads the deck as a signed-out visitor, apart from the page's own
+// per-viewer read: a private or missing deck returns {} and keeps the site defaults,
+// so an owner unfurling their private deck leaks nothing. The image comes from the
+// opengraph-image file convention. openGraph and twitter replace the root layout's
+// wholesale, so the site-wide fields are repeated here.
+export async function generateMetadata({
+  params,
+}: {
+  params: { deckId: string };
+}): Promise<Metadata> {
+  const detail = await getPublicDecklist(params.deckId);
+  if (!detail) return {};
+  const name = detail.decklist.name;
+  const description =
+    truncateDescription(detail.decklist.description) || `A deck on ${SITE_NAME}`;
+  return {
+    title: `${name} — ${SITE_NAME}`,
+    description,
+    openGraph: {
+      title: name,
+      description,
+      url: absoluteUrl(`/decks/${encodeURIComponent(detail.decklist.id)}`),
+      siteName: SITE_NAME,
+      type: "website",
+      locale: "en_US",
+    },
+    twitter: { title: name, description, card: "summary_large_image" },
+  };
 }
 
 // The deck's own page. The read is per viewer (privacy), so it renders per request;

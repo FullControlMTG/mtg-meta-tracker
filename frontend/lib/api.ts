@@ -458,6 +458,9 @@ export interface DecklistDetail extends Engagement {
   // ref_keys the save could not resolve, in first-seen order. Present on the
   // create/update responses when non-empty; absent on plain reads.
   unresolved_refs?: string[];
+  // 0–3 Scryfall ids for the share preview's art, as on DecklistListItem. A backend
+  // that predates them omits the field, so readers treat it as `?? []`.
+  cover_card_ids: string[];
 }
 
 // An Explore cube tile: the cube, its public active deck count, and its owner.
@@ -771,6 +774,10 @@ export const listDecklists = (q: DecklistQuery) =>
   apiGetOptional<DecklistListItem[]>(`/decklists${query({ ...q })}`, 0);
 export const getDecklist = (id: string) =>
   apiGetOptional<DecklistDetail>(`/decklists/${seg(id)}`, 0);
+// The deck as a signed-out visitor sees it: null for a private or missing deck. For
+// share metadata and preview images only — never the page render, which is per viewer.
+export const getPublicDecklist = (id: string) =>
+  apiGetPublic<DecklistDetail>(`/decklists/${seg(id)}`);
 export const createDecklist = (body: DecklistCreate) =>
   apiPost<DecklistDetail>("/decklists", body);
 export const updateDecklist = (id: string, body: DecklistUpdate) =>
