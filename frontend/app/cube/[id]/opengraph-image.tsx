@@ -15,6 +15,7 @@ export default async function CubeOpengraphImage({ params }: { params: { id: str
   return renderShareImage({
     title: view.cube.name,
     subtitle: `Cube · ${view.card_count} cards`,
+    // The backend sends null, not [], for a cube with no covers.
     artSrcs: await loadCoverArt(view.cover_card_ids ?? []),
   });
 }
