@@ -1033,7 +1033,10 @@ Open Graph and Twitter-card tags come from Next's metadata API. The root layout 
 images come only from the `opengraph-image.tsx`/`twitter-image.tsx` file convention,
 never `openGraph.images`. `app/opengraph-image.tsx` is the site default every page
 inherits. A page that sets its own `openGraph` or `twitter` object replaces the
-root's wholesale, so it repeats the site-wide fields.
+root's wholesale, so it repeats the site-wide fields. A cube's tags come from
+`generateMetadata` in `app/cube/[id]/layout.tsx` and its image from the
+`opengraph-image.tsx` beside it, so every tab under `/cube/<id>` shares one preview;
+a tab page that sets its own `title` still overrides the layout's.
 
 Images are drawn by `frontend/lib/og.tsx`: `renderShareImage` lays up to three
 card art crops (`loadCardArt`, from the backend's public image proxy) side by side
