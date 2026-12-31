@@ -1,12 +1,41 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { apiGetOptional, type CubeView } from "@/lib/api";
+import { apiGetOptional, apiGetPublic, type CubeView } from "@/lib/api";
 import { CubeTabs } from "@/components/CubeTabs";
 import { CubeAnnouncementBanners } from "@/components/CubeAnnouncementBanners";
 import { CubeManageLink } from "@/components/CubeManageLink";
 import { ObjectEngagement } from "@/components/ObjectEngagement";
 import { PrivacyBadge } from "@/components/PrivacyBadge";
 import { PageHeader, Stack } from "@/components/layout";
+import { truncateDescription } from "@/lib/og";
+import { SITE_NAME } from "@/lib/site";
+
+const FALLBACK_DESCRIPTION = `A cube on ${SITE_NAME}`;
+
+// The share tags every tab of the cube inherits; the image is the segment's
+// opengraph-image. The cube is read as a signed-out visitor, so a private or missing
+// cube returns {} and the root's site-default tags apply. The openGraph and twitter
+// objects replace the root's, so they repeat its site-wide fields.
+export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
+  const view = await apiGetPublic<CubeView>(`/cubes/${encodeURIComponent(params.id)}`);
+  if (!view) return {};
+  const name = view.cube.name;
+  const description = truncateDescription(view.cube.description) || FALLBACK_DESCRIPTION;
+  return {
+    title: `${name} — ${SITE_NAME}`,
+    description,
+    openGraph: {
+      title: name,
+      description,
+      url: `/cube/${params.id}`,
+      siteName: SITE_NAME,
+      type: "website",
+      locale: "en_US",
+    },
+    twitter: { title: name, description, card: "summary_large_image" },
+  };
+}
 
 // The chrome shared by every page inside a cube: the cube's name and privacy badge, a
 // Manage button (for owner/admin), and the tab bar. Switching cubes is done from the
