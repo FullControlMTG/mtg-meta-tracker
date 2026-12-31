@@ -87,6 +87,22 @@ export async function apiGetOptional<T>(path: string, revalidate = 60): Promise<
   return (await res.json()) as T;
 }
 
+// apiGetPublic is a server-side GET as a signed-out visitor: it never forwards the
+// caller's cookies and never redirects, and any non-2xx or network error is null.
+// Share metadata and preview images use it so a link preview shows only what a
+// crawler could see — never a private deck its owner happened to unfurl — and so
+// the response is safe to keep in the ISR cache shared by every visitor.
+export async function apiGetPublic<T>(path: string, revalidate = 300): Promise<T | null> {
+  try {
+    const res = await fetch(base() + "/api" + path, cacheOpts(revalidate));
+    if (!res.ok) return null;
+    return (await res.json()) as T;
+  } catch (e) {
+    console.warn(`GET ${path} (public): backend unreachable`, e);
+    return null;
+  }
+}
+
 // apiGetNoStore is a client-only GET that skips caching and sends the session
 // cookie — for polling authenticated, fast-changing endpoints (e.g. sync status)
 // where apiGet's ISR caching and cookie-less fetch are both wrong.

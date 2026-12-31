@@ -17,6 +17,11 @@ FROM deps AS build
 # must be set before `npm run build` — a runtime env var is too late.
 ARG BACKEND_ORIGIN=http://backend:8080
 ENV BACKEND_ORIGIN=${BACKEND_ORIGIN}
+# The canonical origin in share metadata (frontend/lib/site.ts). Static pages
+# render their og:image URLs during the build, so it is needed here as well as at
+# runtime. Empty means the prod origin.
+ARG SITE_URL=
+ENV SITE_URL=${SITE_URL}
 # .next/cache is Next's incremental build cache. Kept in a mount, it survives the
 # COPY above being invalidated by every frontend change.
 RUN --mount=type=cache,target=/app/.next/cache npm run build

@@ -1025,6 +1025,31 @@ Consequence: with `REVALIDATE_URL` unset — the default in dev — the webhook 
 silent no-op and pages fall back to their ISR window. A page that looks stale in
 dev is usually this, not a slow job.
 
+### Link previews
+
+Open Graph and Twitter-card tags come from Next's metadata API. The root layout sets
+`metadataBase` (`SITE_URL` from `frontend/lib/site.ts`, defaulting to
+`https://decks.fullcontrolmtg.com`) and the site-wide `openGraph`/`twitter` fields;
+images come only from the `opengraph-image.tsx`/`twitter-image.tsx` file convention,
+never `openGraph.images`. `app/opengraph-image.tsx` is the site default every page
+inherits. A page that sets its own `openGraph` or `twitter` object replaces the
+root's wholesale, so it repeats the site-wide fields.
+
+Images are drawn by `frontend/lib/og.tsx`: `renderShareImage` lays up to three
+card art crops (`loadCardArt`, from the backend's public image proxy) side by side
+with the tiles' soft 20° diagonal seams (`CardArtBackground`'s geometry in pixels:
+Satori takes `clipPath` and a gradient `maskImage`, but drops a fragment's
+children, so the panels are a plain array) and re-encodes the
+PNG to a JPEG with `sharp`, because crawlers like WhatsApp drop images over ~300 KB.
+Text uses `next/og`'s bundled default font (regular weight only), so no font file
+is committed.
+
+Share data is read with `apiGetPublic`, which never forwards cookies and never
+redirects: a preview shows only what a signed-out crawler can see, and the result
+is safe in the shared ISR cache. A private or missing item falls back to the site
+default. `SITE_URL` is read at build time by static pages, so the Dockerfile and
+compose pass it to the build as well as the runtime.
+
 ### Schema as versioned migrations
 
 Schema changes are numbered files in `backend/internal/store/migrations/`
@@ -1357,9 +1382,13 @@ schema has no columns the old code reads.
 Backend: `go-chi/chi/v5`, `google/uuid`, `jackc/pgx/v5`, `golang.org/x/crypto`,
 `golang.org/x/sync`. Nothing else direct.
 
-Frontend: `next`, `react`, `react-dom` and `react-markdown` at runtime;
+Frontend: `next`, `react`, `react-dom`, `react-markdown` and `sharp` at runtime;
 `typescript` and `@types/*` in dev. No UI, styling, charting, or data-fetching
 library.
+
+`sharp` (pinned, with its prebuilt `@img/*-linuxmusl-x64` binaries in the lockfile
+for `node:20-alpine`) only re-encodes link-preview images from Satori's PNG to JPEG;
+see [Link previews](#link-previews).
 
 `react-markdown` (v9) renders all untrusted markdown, through one shared element,
 `components/Markdown.tsx` (`<Markdown source profile cardRefs?>`). It was added rather

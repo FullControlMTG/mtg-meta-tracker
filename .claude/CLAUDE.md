@@ -22,7 +22,7 @@ for one playgroup at `decks.fullcontrolmtg.com`, not as a multi-tenant product.
 |---|---|
 | Backend | Go 1.22 — chi v5 (router), pgx v5 (Postgres driver), `golang.org/x/crypto` (argon2id) |
 | Database | PostgreSQL 16 (`postgres:16-alpine`) |
-| Frontend | Next.js 14.2.5 (App Router), React 18.3.1, TypeScript 5.5.3, react-markdown 9 (announcements and deck text, via `components/Markdown.tsx`) |
+| Frontend | Next.js 14.2.5 (App Router), React 18.3.1, TypeScript 5.5.3, react-markdown 9 (announcements and deck text, via `components/Markdown.tsx`), sharp 0.33 (link-preview JPEGs) |
 | CI/CD | Jenkins (`Jenkinsfile`), Docker Compose, Traefik reverse proxy |
 | External API | Scryfall (`POST /cards/collection`) |
 
